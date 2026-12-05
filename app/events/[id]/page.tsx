@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import { supabaseAdmin } from "@/lib/supabase";
 import EventDetailClient from "./EventDetailClient";
+import { londonISODate } from "@/lib/time-slots";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
 
@@ -63,7 +64,7 @@ export default async function EventPage({ params }: { params: Promise<{ id: stri
   }
 
   // Fetch upcoming instances
-  const today = new Date().toISOString().split("T")[0];
+  const today = londonISODate();
   const { data: instances } = await supabaseAdmin
     .from("special_event_instances")
     .select("*")

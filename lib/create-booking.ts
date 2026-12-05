@@ -394,48 +394,59 @@ export async function awardLoyaltyStamp(name: string, email: string, count = 1) 
   if (!siteSettings?.loyalty_enabled) return;
 
   const stampsPerReward = siteSettings.stamps_per_reward || STAMPS_PER_REWARD;
-  const { data: existingCard } = await supabaseAdmin
-    .from("loyalty_cards")
-    .select("id, stamps, total_stamps, rewards_earned, reward_code")
-    .eq("email", email.toLowerCase())
-    .single();
-
-  if (!existingCard) {
-    const rewards = Math.floor(count / stampsPerReward);
+  // Optimistic-concurrency update: two bookings landing at once must not
+  // lose stamps. Retry once on a lost race with fresh values.
+  for (let attempt = 0; attempt < 2; attempt++) {
     const { data: card } = await supabaseAdmin
       .from("loyalty_cards")
-      .insert({
-        email: email.toLowerCase(),
-        name,
-        stamps: count % stampsPerReward,
-        total_stamps: count,
-        rewards_earned: rewards,
-        rewards_redeemed: 0,
-      })
-      .select("id")
+      .select("id, stamps, total_stamps, rewards_earned, reward_code")
+      .eq("email", email.toLowerCase())
       .single();
-    if (rewards > 0 && card) {
-      await generateRewardCode(card.id, email, name);
+
+    if (!card) {
+      const rewards = Math.floor(count / stampsPerReward);
+      const { data: newCard } = await supabaseAdmin
+        .from("loyalty_cards")
+        .insert({
+          email: email.toLowerCase(),
+          name,
+          stamps: count % stampsPerReward,
+          total_stamps: count,
+          rewards_earned: rewards,
+          rewards_redeemed: 0,
+        })
+        .select("id")
+        .single();
+      if (rewards > 0 && newCard) {
+        await generateRewardCode(newCard.id, email, name);
+      }
+      return;
     }
-    return;
-  }
 
-  const newTotal = existingCard.stamps + count;
-  const earnedRewards = Math.floor(newTotal / stampsPerReward);
-  const stampCount = newTotal % stampsPerReward;
+    const newTotal = card.stamps + count;
+    const earnedRewards = Math.floor(newTotal / stampsPerReward);
+    const stampCount = newTotal % stampsPerReward;
 
-  await supabaseAdmin
-    .from("loyalty_cards")
-    .update({
-      stamps: stampCount,
-      total_stamps: existingCard.total_stamps + count,
-      rewards_earned: existingCard.rewards_earned + earnedRewards,
-      name,
-      updated_at: new Date().toISOString(),
-    })
-    .eq("id", existingCard.id);
+    const { data: updated } = await supabaseAdmin
+      .from("loyalty_cards")
+      .update({
+        stamps: stampCount,
+        total_stamps: card.total_stamps + count,
+        rewards_earned: card.rewards_earned + earnedRewards,
+        name,
+        updated_at: new Date().toISOString(),
+      })
+      .eq("id", card.id)
+      .eq("stamps", card.stamps)
+      .eq("total_stamps", card.total_stamps)
+      .select("id");
 
-  if (earnedRewards > 0 && !existingCard.reward_code) {
-    await generateRewardCode(existingCard.id, email, name);
+    if (updated && updated.length > 0) {
+      if (earnedRewards > 0 && !card.reward_code) {
+        await generateRewardCode(card.id, email, name);
+      }
+      return;
+    }
+    // Lost the race — loop and re-read.
   }
 }

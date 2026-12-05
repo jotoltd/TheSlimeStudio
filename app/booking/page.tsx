@@ -10,6 +10,7 @@ import Calendar from "@/components/Calendar";
 import { supabase, TIME_SLOTS as DEFAULT_SLOTS, SLOT_CAPACITY as DEFAULT_CAP, PRICE_PER_PERSON, MAX_DAILY_BOOKINGS as DEFAULT_MAX, STUDIO_MAPS_URL, PARKING_NOTE } from "@/lib/supabase";
 import type { BookingSettings, OpeningHour, DateOverride } from "@/lib/supabase";
 import { useContent } from "@/lib/useContent";
+import { localISODate } from "@/lib/time-slots";
 import { trackPurchase, trackInitiateCheckout, getMetaCookies, getAdSource, setAdSource, getGclid } from "@/lib/ad-tracking";
 
 const InlinePayment = lazy(() => import("@/components/InlinePayment"));
@@ -119,6 +120,13 @@ function BookingPageInner() {
   // and uses these values as fallbacks when the API doesn't echo them back.
   const mount = useRef({ date, email, people, timeSlot, finalPrice: people * pricePerPerson }).current;
 
+  // One id per booking attempt — retries/double-submits reuse it so the
+  // server can dedupe (mainly matters for free bookings, which have no
+  // payment intent to key idempotency on).
+  const bookingRef = useRef(
+    `bk_${Date.now().toString(36)}${Math.random().toString(36).slice(2, 10)}`
+  ).current;
+
   // The booking card switches between full-height views (form → payment →
   // confirmation); scroll it into view whenever the view changes so mobile
   // users aren't left staring at a blank area.
@@ -209,7 +217,7 @@ function BookingPageInner() {
       if (d.blockedDates) setBlockedDates(d.blockedDates.map((b: { date: string }) => b.date));
     }).catch(() => {});
     // Fetch upcoming event dates directly from supabase
-    const today = new Date().toISOString().split("T")[0];
+    const today = localISODate();
     supabase.from("special_event_instances")
       .select("date, status")
       .eq("status", "open")
@@ -418,9 +426,19 @@ function BookingPageInner() {
       if (eventDates.includes(iso)) continue;
       const dow = d.getDay();
       const weekly = openingHours.find((w) => w.day_of_week === dow);
-      if (weekly && !weekly.is_open) closed.push(iso);
+      if (weekly && (!weekly.is_open || (weekly.time_slots || []).length === 0)) closed.push(iso);
     }
     return closed;
+  }
+
+  // Dates the admin explicitly closed via a date override (is_open=false, or
+  // open with no slots). getClosedDates() skips every overridden date, so
+  // without this they'd render as normal bookable days and only reveal
+  // "We're closed" after the customer picks them.
+  function getClosedOverrideDates(): string[] {
+    return dateOverrides
+      .filter((o) => !o.is_open || (o.time_slots || []).length === 0)
+      .map((o) => o.date);
   }
 
   useEffect(() => {
@@ -686,6 +704,7 @@ function BookingPageInner() {
           discountCode: appliedDiscount?.code,
           giftCardCode: giftCardBalance !== null ? giftCardCode : null,
           giftCardAmount: giftCardCover,
+          bookingRef,
           adSource,
           gclid: getGclid(),
           ...getMetaCookies(),
@@ -986,7 +1005,7 @@ function BookingPageInner() {
                   // Don't block dates that have events
                   if (eventDates.includes(bd)) return false;
                   return true;
-                }), ...getClosedDates().filter((d) => !eventDates.includes(d))]} />
+                }), ...getClosedDates().filter((d) => !eventDates.includes(d)), ...getClosedOverrideDates().filter((d) => !eventDates.includes(d))]} />
               </div>
 
               {/* Choose a session card — /go skips this unless the day has events,

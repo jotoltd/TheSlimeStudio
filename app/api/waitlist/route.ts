@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { supabaseAdmin } from "@/lib/supabase";
 import { verifyToken } from "@/lib/auth";
+import { londonISODate } from "@/lib/time-slots";
 
 export const runtime = "nodejs";
 
@@ -28,7 +29,7 @@ export async function POST(req: NextRequest) {
   if (!cleanSlot || cleanSlot.length > 30) {
     return NextResponse.json({ error: "Missing time slot" }, { status: 400 });
   }
-  if (date < new Date().toISOString().slice(0, 10)) {
+  if (date < londonISODate()) {
     return NextResponse.json({ error: "That date has already passed" }, { status: 400 });
   }
 
@@ -68,7 +69,7 @@ export async function GET(req: NextRequest) {
   if (!isAdmin(req)) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
-  const today = new Date().toISOString().slice(0, 10);
+  const today = londonISODate();
   const { data, error } = await supabaseAdmin
     .from("waitlist").select("*").gte("date", today)
     .order("date", { ascending: true }).order("time_slot", { ascending: true });

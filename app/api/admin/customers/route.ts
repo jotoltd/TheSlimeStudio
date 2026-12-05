@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { supabaseAdmin } from "@/lib/supabase";
 import { verifyToken } from "@/lib/auth";
+import { londonISODate } from "@/lib/time-slots";
 
 export const runtime = "nodejs";
 
@@ -47,7 +48,7 @@ export async function GET(req: NextRequest) {
         .in("email", customerEmails),
     ]);
 
-    const todayStr = new Date().toISOString().split("T")[0];
+    const todayStr = londonISODate();
     (bookings || []).forEach((b) => {
       const existing = bookingsMap[b.email] || { count: 0, total: 0, upcoming: 0 };
       existing.count += 1;

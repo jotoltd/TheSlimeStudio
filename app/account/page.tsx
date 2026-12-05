@@ -6,6 +6,7 @@ import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
 import type { Booking, LoyaltyCard } from "@/lib/supabase";
 import { paymentMethodFor, PAYMENT_METHOD_LABELS, TIME_SLOTS as DEFAULT_SLOTS, SLOT_CAPACITY as DEFAULT_CAP } from "@/lib/supabase";
+import { localISODate } from "@/lib/time-slots";
 
 type Customer = {
   id: string;
@@ -161,7 +162,7 @@ export default function AccountDashboardPage() {
   if (!customer) return null;
 
   const now = new Date();
-  const todayStr = now.toISOString().split("T")[0];
+  const todayStr = localISODate(now);
 
   const upcoming = bookings
     .filter((b) => b.date >= todayStr)

@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { verifyToken } from "@/lib/auth";
 import { supabaseAdmin } from "@/lib/supabase";
-import { nextHourSlotWithDate } from "@/lib/time-slots";
+import { nextHourSlotWithDate, londonISODate } from "@/lib/time-slots";
 import {
   getResend,
   EMAIL_FROM,
@@ -49,7 +49,7 @@ export async function POST(req: NextRequest) {
   if (isNaN(target.getTime()) || target < today) {
     return NextResponse.json({ error: "New date cannot be in the past" }, { status: 400 });
   }
-  if (newDate === new Date().toISOString().slice(0, 10)) {
+  if (newDate === londonISODate()) {
     const slotHour = parseInt(newTimeSlot.split(":")[0]);
     if (new Date().getHours() >= slotHour) {
       return NextResponse.json({ error: "That time slot has already passed today" }, { status: 400 });

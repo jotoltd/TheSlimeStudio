@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { supabaseAdmin } from "@/lib/supabase";
+import { londonISODate } from "@/lib/time-slots";
 
 export const runtime = "nodejs";
 
@@ -17,7 +18,7 @@ export async function GET(req: NextRequest) {
   const { searchParams } = new URL(req.url);
   const category = searchParams.get("category");
   const specificDate = searchParams.get("date");
-  const today = new Date().toISOString().split("T")[0];
+  const today = londonISODate();
 
   // Whitelist public columns — special_events may carry admin-only fields we
   // don't want exposed to anonymous callers.

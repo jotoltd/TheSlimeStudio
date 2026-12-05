@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { supabaseAdmin } from "@/lib/supabase";
 import { verifyToken } from "@/lib/auth";
+import { reverseShopOrderEffects, type ShopOrderRow } from "@/lib/order-settlement";
 
 export const runtime = "nodejs";
 
@@ -50,7 +51,26 @@ export async function PATCH(req: NextRequest) {
     return NextResponse.json({ error: "Nothing to update" }, { status: 400 });
   }
 
+  // Transitioning into "refunded" (e.g. confirming a manual SumUp refund)
+  // reverses settlement side-effects. Only on a real transition — re-saving
+  // an already-refunded order must not restock/credit twice.
+  let reverseOrder: ShopOrderRow | null = null;
+  if (patch.payment_status === "refunded") {
+    const { data: prev } = await supabaseAdmin
+      .from("shop_orders")
+      .select("*")
+      .eq("id", id)
+      .single();
+    if (prev && prev.payment_status !== "refunded") reverseOrder = prev as ShopOrderRow;
+  }
+
   const { error } = await supabaseAdmin.from("shop_orders").update(patch).eq("id", id);
   if (error) return NextResponse.json({ error: error.message }, { status: 500 });
+
+  if (reverseOrder) {
+    await reverseShopOrderEffects(reverseOrder).catch((e) =>
+      console.error("Refund reversal error:", e)
+    );
+  }
   return NextResponse.json({ ok: true });
 }

@@ -14,6 +14,32 @@ export function isValidDateString(date: unknown): date is string {
   return !isNaN(d.getTime()) && d.toISOString().slice(0, 10) === date;
 }
 
+// "Today" as YYYY-MM-DD in UK time. toISOString() is UTC — on Vercel (UTC
+// servers) and in browsers it returns yesterday's date during the BST
+// midnight hour (and server-side it never matches UK local at all near
+// boundaries). Europe/London is the business timezone.
+export function londonISODate(d: Date = new Date()): string {
+  const parts = new Intl.DateTimeFormat("en-GB", {
+    timeZone: "Europe/London",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).formatToParts(d);
+  const get = (t: string) => parts.find((p) => p.type === t)?.value || "";
+  return `${get("year")}-${get("month")}-${get("day")}`;
+}
+
+// Same, but in the *browser's* local timezone — for client components where
+// the admin/customer is in the UK anyway, and it avoids a hydration
+// server/client mismatch that a fixed London zone could cause for visitors
+// elsewhere.
+export function localISODate(d: Date = new Date()): string {
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, "0");
+  const day = String(d.getDate()).padStart(2, "0");
+  return `${y}-${m}-${day}`;
+}
+
 // The slot one hour after `slot`, preserving minutes (18:30 → 19:30).
 // Returns null when the result would fall on the next day (23:xx starts).
 export function nextHourSlot(slot: string): string | null {

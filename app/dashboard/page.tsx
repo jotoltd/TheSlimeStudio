@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { type Product, type Enquiry, type Booking } from "@/lib/supabase";
 import { classifyBookingSource } from "@/lib/ad-tracking";
+import { localISODate } from "@/lib/time-slots";
 
 export default function DashboardPage() {
   const [products, setProducts] = useState<Product[]>([]);
@@ -169,10 +170,10 @@ export default function DashboardPage() {
   for (let i = 7; i >= 0; i--) {
     const weekStart = new Date();
     weekStart.setDate(weekStart.getDate() - i * 7);
-    const weekStartStr = weekStart.toISOString().split("T")[0];
+    const weekStartStr = localISODate(weekStart);
     const weekEnd = new Date(weekStart);
     weekEnd.setDate(weekEnd.getDate() + 7);
-    const weekEndStr = weekEnd.toISOString().split("T")[0];
+    const weekEndStr = localISODate(weekEnd);
     const weekBookings = bookings.filter((b) => b.date >= weekStartStr && b.date < weekEndStr);
     last8Weeks.push({
       label: weekStart.toLocaleDateString("en-GB", { day: "numeric", month: "short" }),
@@ -405,11 +406,11 @@ export default function DashboardPage() {
           </div>
           {loadingData ? (
             <div className="text-center py-8 text-ink-soft text-[0.9rem]">Loading...</div>
-          ) : bookings.filter((b) => b.date > new Date().toISOString().split("T")[0] && b.payment_status === "paid").length === 0 ? (
+          ) : bookings.filter((b) => b.date > localISODate() && b.payment_status === "paid").length === 0 ? (
             <div className="text-center py-8 text-ink-soft text-[0.9rem]">No upcoming bookings yet.</div>
           ) : (
             <ul className="space-y-3">
-              {bookings.filter((b) => b.date > new Date().toISOString().split("T")[0] && b.payment_status === "paid").slice(0, 5).map((b) => (
+              {bookings.filter((b) => b.date > localISODate() && b.payment_status === "paid").slice(0, 5).map((b) => (
                 <li key={b.id} className="flex items-center justify-between border-b border-ink/[0.06] pb-3 last:border-0 last:pb-0">
                   <div>
                     <div className="text-[0.9rem] font-medium">{b.name}</div>

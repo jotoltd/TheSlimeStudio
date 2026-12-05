@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { supabaseAdmin } from "@/lib/supabase";
 import { verifyToken } from "@/lib/auth";
+import { londonISODate } from "@/lib/time-slots";
 
 export const runtime = "nodejs";
 
@@ -36,7 +37,7 @@ export async function GET(req: NextRequest) {
       .order("date", { ascending: true });
 
     if (!includePast) {
-      const today = new Date().toISOString().split("T")[0];
+      const today = londonISODate();
       instanceQuery = instanceQuery.gte("date", today);
     }
 

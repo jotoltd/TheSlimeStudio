@@ -3,6 +3,7 @@ import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
 import Link from "next/link";
 import type { Metadata } from "next";
+import { londonISODate } from "@/lib/time-slots";
 
 export const dynamic = "force-dynamic";
 
@@ -12,7 +13,7 @@ export const metadata: Metadata = {
 };
 
 export default async function EventsPage() {
-  const today = new Date().toISOString().split("T")[0];
+  const today = londonISODate();
 
   const { data: events } = await supabaseAdmin
     .from("special_events")

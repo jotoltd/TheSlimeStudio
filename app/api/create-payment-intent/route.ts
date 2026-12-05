@@ -20,7 +20,7 @@ export async function POST(req: NextRequest) {
   }
 
   const body = await req.json();
-  const { name, email: rawEmail, date, timeSlot, totalPrice, discountCode, giftCardCode } = body as {
+  const { name, email: rawEmail, date, timeSlot, totalPrice, discountCode, giftCardCode, bookingRef } = body as {
     name: string;
     email: string;
     date: string;
@@ -30,6 +30,7 @@ export async function POST(req: NextRequest) {
     isParty?: boolean;
     discountCode?: string;
     giftCardCode?: string;
+    bookingRef?: string;
   };
   let { people } = body as { people: number };
   // Party status is decided server-side, never by the client — a self-declared
@@ -158,6 +159,16 @@ export async function POST(req: NextRequest) {
 
   // Free booking after discount/gift card — create booking directly, no payment needed
   if (price.finalTotal === 0) {
+    // Idempotency key for the free path — there's no payment intent to dedupe
+    // on, so a client-supplied attempt ref becomes the booking's payment ref.
+    // The unique index on stripe_session_id makes a double-submit a no-op
+    // instead of a duplicate booking + duplicate emails/stamps.
+    const safeRef =
+      typeof bookingRef === "string" && /^[a-zA-Z0-9_-]{8,80}$/.test(bookingRef)
+        ? bookingRef
+        : null;
+    const freeRef = `free_${safeRef || `${Date.now()}_${Math.random().toString(36).slice(2, 10)}`}`;
+
     const { data: booking, error: bookingError } = await supabaseAdmin
       .from("bookings")
       .insert({
@@ -169,7 +180,7 @@ export async function POST(req: NextRequest) {
         people,
         total_price: 0,
         payment_status: "paid",
-        stripe_session_id: `free_${Date.now()}`,
+        stripe_session_id: freeRef,
         is_party: false,
         discount_code: price.discountCode,
         discount_amount: price.discountAmount,
@@ -180,6 +191,16 @@ export async function POST(req: NextRequest) {
       .single();
 
     if (bookingError) {
+      // Unique-violation on the idempotency ref means a retry of an
+      // already-completed booking — return it instead of erroring.
+      const { data: dup } = await supabaseAdmin
+        .from("bookings")
+        .select("id")
+        .eq("stripe_session_id", freeRef)
+        .limit(1);
+      if (dup && dup.length > 0) {
+        return NextResponse.json({ free: true, bookingId: dup[0].id });
+      }
       return NextResponse.json({ error: "Failed to create booking: " + bookingError.message }, { status: 500 });
     }
 

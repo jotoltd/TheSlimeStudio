@@ -186,3 +186,64 @@ export async function redeemGiftCard(
 
   return { success: true, remainingBalance: newBalance, redeemedAmount: amount };
 }
+
+/**
+ * Returns funds to a gift card — used when a paid order/booking is refunded.
+ * Credits are capped at initial_value so a card can't be inflated past what
+ * was purchased, and recorded as a negative redemption for audit.
+ */
+export async function creditGiftCard(
+  code: string,
+  amount: number,
+  refs: { bookingId?: string; shopOrderId?: string }
+): Promise<{ success: boolean; error?: string }> {
+  if (!code || !amount || amount <= 0) {
+    return { success: false, error: "Gift card code and a positive amount are required" };
+  }
+
+  const { data: giftCard, error } = await supabaseAdmin
+    .from("gift_cards")
+    .select("id, code, balance, initial_value, status, redeemed_at")
+    .eq("code", code.trim().toUpperCase())
+    .single();
+
+  if (error || !giftCard) return { success: false, error: "Gift card not found" };
+
+  const cap = Number(giftCard.initial_value) || Infinity;
+  const newBalance = Math.min(cap, giftCard.balance + amount);
+  if (newBalance <= giftCard.balance) return { success: true }; // already at cap
+
+  // Conditional update — same optimistic-concurrency pattern as redeem.
+  const { data: updated, error: updateError } = await supabaseAdmin
+    .from("gift_cards")
+    .update({
+      balance: newBalance,
+      status: giftCard.status === "used" ? "active" : giftCard.status,
+      redeemed_at: null,
+    })
+    .eq("id", giftCard.id)
+    .eq("balance", giftCard.balance)
+    .select("id");
+
+  if (updateError || !updated || updated.length === 0) {
+    return { success: false, error: "Failed to credit gift card — balance changed, retry" };
+  }
+
+  const { error: redemptionError } = await supabaseAdmin.from("gift_card_redemptions").insert({
+    gift_card_id: giftCard.id,
+    amount: -amount,
+    booking_id: refs.bookingId || null,
+    shop_order_id: refs.shopOrderId || null,
+  });
+  if (redemptionError) {
+    // Roll the credit back — an audit-less balance bump is worse.
+    await supabaseAdmin
+      .from("gift_cards")
+      .update({ balance: giftCard.balance, status: giftCard.status, redeemed_at: giftCard.redeemed_at })
+      .eq("id", giftCard.id)
+      .eq("balance", newBalance);
+    return { success: false, error: "Failed to record credit" };
+  }
+
+  return { success: true };
+}

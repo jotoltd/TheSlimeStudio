@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { supabaseAdmin } from "@/lib/supabase";
 import { verifyToken } from "@/lib/auth";
 import { getStripeAsync } from "@/lib/stripe";
+import { reverseShopOrderEffects } from "@/lib/order-settlement";
 
 export const runtime = "nodejs";
 
@@ -74,6 +75,11 @@ export async function POST(req: NextRequest) {
   if (refunded) {
     await supabaseAdmin
       .from("shop_orders").update({ payment_status: "refunded" }).eq("id", orderId);
+    // Money went back — put the goods back on the shelf, return any gift-card
+    // cover to the card, and release the discount usage.
+    await reverseShopOrderEffects(order as Parameters<typeof reverseShopOrderEffects>[0]).catch((e) =>
+      console.error("Refund reversal error:", e)
+    );
     return NextResponse.json({ success: true, refunded: true });
   }
 

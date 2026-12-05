@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import PageHeader from "@/components/PageHeader";
 import { useToast } from "@/components/Toast";
+import { localISODate } from "@/lib/time-slots";
 
 type TaskCard = {
   id: string;
@@ -43,7 +44,7 @@ function fmtDue(d: string) {
 }
 
 function isOverdue(d: string) {
-  return d < new Date().toISOString().slice(0, 10);
+  return d < localISODate();
 }
 
 export default function TasksPage() {
