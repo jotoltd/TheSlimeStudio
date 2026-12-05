@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { expireStalePendingBookings, expireStalePendingEventBookings, expireStalePendingGiftCards } from "@/lib/create-booking";
+import { runMarketingAutomation } from "@/lib/marketing-automation";
 import { verifyToken } from "@/lib/auth";
 
 export const runtime = "nodejs";
@@ -16,5 +17,8 @@ export async function GET(req: NextRequest) {
   }
 
   await Promise.all([expireStalePendingBookings(), expireStalePendingEventBookings(), expireStalePendingGiftCards()]);
+  // Marketing sweeps (abandoned checkout + win-back) — fire and forget so a
+  // slow Resend batch can't delay the expiry response.
+  runMarketingAutomation().catch((e) => console.error("Marketing automation error:", e));
   return NextResponse.json({ success: true });
 }
