@@ -60,6 +60,64 @@ export async function activateGiftCard(code: string, orderId: string) {
 export const GIFT_CARD_EXPIRY_KEY = "gift_card_expiry_date";
 
 /**
+ * Generates a unique SS-XXXXX code. Throws rather than returning a
+ * non-unique code — callers fail the purchase instead of issuing a
+ * colliding card.
+ */
+export async function generateGiftCardCode(): Promise<string> {
+  for (let attempt = 0; attempt < 10; attempt++) {
+    const code = `SS-${Math.random().toString(36).substring(2, 7).toUpperCase()}`;
+    const { data: existing } = await supabaseAdmin
+      .from("gift_cards")
+      .select("id")
+      .eq("code", code)
+      .maybeSingle();
+    if (!existing) return code;
+  }
+  throw new Error("Failed to generate unique gift card code");
+}
+
+/**
+ * Activates every pending gift card sharing a payment_reference (Stripe
+ * checkout session id, PaymentIntent id, or SumUp checkout ref). Batches
+ * bought in one checkout all carry the same reference. Safe to call from
+ * the webhook, the success page, and the client confirm endpoint — each
+ * card's pending → active transition fires its email exactly once.
+ * Returns the codes that were activated by this call.
+ */
+export async function activateGiftCardsForPayment(
+  paymentRef: string
+): Promise<string[]> {
+  const { data: pending } = await supabaseAdmin
+    .from("gift_cards")
+    .select("code")
+    .eq("payment_reference", paymentRef)
+    .eq("status", "pending");
+
+  const activated: string[] = [];
+  for (const card of pending ?? []) {
+    // activateGiftCard only sends the email when its own conditional
+    // update wins, so repeat calls are harmless.
+    await activateGiftCard(card.code, card.code);
+    activated.push(card.code);
+  }
+  return activated;
+}
+
+/**
+ * Cancels pending gift cards for a payment that will never complete
+ * (e.g. Stripe checkout.session.expired). Already-active cards are
+ * untouched — their payment did complete.
+ */
+export async function cancelPendingGiftCards(paymentRef: string) {
+  await supabaseAdmin
+    .from("gift_cards")
+    .update({ status: "cancelled" })
+    .eq("payment_reference", paymentRef)
+    .eq("status", "pending");
+}
+
+/**
  * Resolves the expiry applied to NEW gift-card purchases.
  * site_content.gift_card_expiry_date wins when set to "none" (never expires)
  * or a future date; anything else falls back to 3 months from purchase.

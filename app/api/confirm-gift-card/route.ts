@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getStripeAsync } from "@/lib/stripe";
-import { activateGiftCard } from "@/lib/gift-cards";
+import { activateGiftCardsForPayment } from "@/lib/gift-cards";
 import { sendPushToCustomerOrDevice } from "@/lib/apns";
 import { supabaseAdmin } from "@/lib/supabase";
 
@@ -29,14 +29,19 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: "Not a gift card payment" }, { status: 400 });
   }
 
-  await activateGiftCard(intent.metadata.gift_card_code, intent.metadata.gift_card_code);
+  // A cart order creates several pending cards sharing this PaymentIntent id.
+  const codes = await activateGiftCardsForPayment(intent.id);
+  const firstCode = codes[0] || intent.metadata.gift_card_code || "";
+  if (!firstCode) {
+    return NextResponse.json({ error: "No gift card found for this payment" }, { status: 404 });
+  }
 
   // Confirmation push to the purchaser — best-effort.
   try {
     const { data: card } = await supabaseAdmin
       .from("gift_cards")
       .select("purchaser_email, initial_value, device_token")
-      .eq("code", intent.metadata.gift_card_code)
+      .eq("code", firstCode)
       .single();
     if (card?.purchaser_email || card?.device_token) {
       const { data: customer } = card?.purchaser_email
@@ -48,13 +53,15 @@ export async function POST(req: NextRequest) {
         : { data: null };
       await sendPushToCustomerOrDevice(customer?.id, card?.device_token || intent.metadata.deviceToken, {
         title: "Gift card on its way",
-        body: `Your £${Number(card?.initial_value || 0).toFixed(0)} gift card ${intent.metadata.gift_card_code} is active — check your email.`,
-        data: { kind: "gift_card", code: intent.metadata.gift_card_code, link: "giftcards" },
+        body: codes.length > 1
+          ? `Your ${codes.length} gift cards are active — check your email.`
+          : `Your £${Number(card?.initial_value || 0).toFixed(0)} gift card ${firstCode} is active — check your email.`,
+        data: { kind: "gift_card", code: firstCode, link: "giftcards" },
       });
     }
   } catch (e) {
     console.error("Gift card push failed:", e);
   }
 
-  return NextResponse.json({ ok: true, code: intent.metadata.gift_card_code });
+  return NextResponse.json({ ok: true, code: firstCode, codes });
 }

@@ -3,14 +3,34 @@ import { getStripeAsync, getStripeModeAsync } from "@/lib/stripe";
 import { supabaseAdmin } from "@/lib/supabase";
 import { withGclidTag, sanitizeAdSource } from "@/lib/google-ads";
 import { sanitizePushToken } from "@/lib/apns";
-import { resolveGiftCardExpiry } from "@/lib/gift-cards";
+import { resolveGiftCardExpiry, generateGiftCardCode } from "@/lib/gift-cards";
 
 export const runtime = "nodejs";
 
+const MIN_CARD_AMOUNT = 10;
+const MAX_CARD_AMOUNT = 500;
+const MAX_CARDS_PER_ORDER = 10;
+const MAX_ORDER_TOTAL = 5000;
+
+type CartItem = {
+  amount: number;
+  recipientName?: string;
+  recipientEmail?: string;
+  message?: string;
+};
+
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
 export async function POST(req: NextRequest) {
   const body = await req.json();
-  const { amount, purchaserName, purchaserEmail: rawPurchaserEmail, recipientName, recipientEmail: rawRecipientEmail, message, paymentMethod, customerId, adSource } = body as {
-    amount: number;
+  const {
+    purchaserName,
+    purchaserEmail: rawPurchaserEmail,
+    paymentMethod,
+    customerId,
+    adSource,
+  } = body as {
+    amount?: number;
     purchaserName: string;
     purchaserEmail: string;
     recipientName?: string;
@@ -19,50 +39,66 @@ export async function POST(req: NextRequest) {
     paymentMethod: "stripe" | "sumup" | "intent";
     customerId?: string;
     adSource?: string;
+    cards?: CartItem[];
   };
 
   const purchaserEmail = String(rawPurchaserEmail || "").trim().toLowerCase();
-  const recipientEmail = rawRecipientEmail ? String(rawRecipientEmail).trim().toLowerCase() : undefined;
 
-  if (!amount || amount < 10) {
-    return NextResponse.json({ error: "Gift card amount must be at least £10" }, { status: 400 });
-  }
-  if (amount > 500) {
-    return NextResponse.json({ error: "Gift card amount cannot exceed £500" }, { status: 400 });
-  }
-  if (!purchaserName || !purchaserEmail) {
-    return NextResponse.json({ error: "Purchaser name and email are required" }, { status: 400 });
+  // Normalize to a cart: the web checkout sends `cards[]`; the iOS app and
+  // older clients send a single amount + recipient fields.
+  let items: CartItem[];
+  if (Array.isArray(body.cards) && body.cards.length > 0) {
+    items = (body.cards as CartItem[]).map((c: CartItem) => ({
+      amount: Number(c?.amount),
+      recipientName: c?.recipientName ? String(c.recipientName).trim() : undefined,
+      recipientEmail: c?.recipientEmail ? String(c.recipientEmail).trim().toLowerCase() : undefined,
+      message: c?.message ? String(c.message).trim() : undefined,
+    }));
+  } else {
+    items = [{
+      amount: Number(body.amount),
+      recipientName: body.recipientName ? String(body.recipientName).trim() : undefined,
+      recipientEmail: body.recipientEmail ? String(body.recipientEmail).trim().toLowerCase() : undefined,
+      message: body.message ? String(body.message).trim() : undefined,
+    }];
   }
 
-  // Validate email format
-  const emailOk = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(purchaserEmail);
-  if (!emailOk) {
-    return NextResponse.json({ error: "Invalid purchaser email address" }, { status: 400 });
+  if (items.length > MAX_CARDS_PER_ORDER) {
+    return NextResponse.json({ error: `You can buy at most ${MAX_CARDS_PER_ORDER} gift cards at once` }, { status: 400 });
   }
 
-  if (recipientEmail) {
-    const recipientEmailOk = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(recipientEmail);
-    if (!recipientEmailOk) {
+  const totalAmount = items.reduce((sum, i) => sum + (Number.isFinite(i.amount) ? i.amount : 0), 0);
+  if (totalAmount > MAX_ORDER_TOTAL) {
+    return NextResponse.json({ error: `Order total cannot exceed £${MAX_ORDER_TOTAL}` }, { status: 400 });
+  }
+
+  for (const item of items) {
+    if (!item.amount || item.amount < MIN_CARD_AMOUNT) {
+      return NextResponse.json({ error: `Each gift card must be at least £${MIN_CARD_AMOUNT}` }, { status: 400 });
+    }
+    if (item.amount > MAX_CARD_AMOUNT) {
+      return NextResponse.json({ error: `Each gift card cannot exceed £${MAX_CARD_AMOUNT}` }, { status: 400 });
+    }
+    if (item.recipientEmail && !EMAIL_RE.test(item.recipientEmail)) {
       return NextResponse.json({ error: "Invalid recipient email address" }, { status: 400 });
+    }
+    if (item.message && item.message.length > 200) {
+      return NextResponse.json({ error: "Message must be 200 characters or fewer" }, { status: 400 });
     }
   }
 
-  // Generate unique gift card code in SS-XXXXX format
-  let code = "";
-  let exists = true;
-  let attempts = 0;
-  while (exists && attempts < 10) {
-    const randomPart = Math.random().toString(36).substring(2, 7).toUpperCase();
-    code = `SS-${randomPart}`;
-    const { data: existing } = await supabaseAdmin
-      .from("gift_cards")
-      .select("id")
-      .eq("code", code)
-      .single();
-    exists = !!existing;
-    attempts++;
+  if (!purchaserName || !purchaserEmail) {
+    return NextResponse.json({ error: "Purchaser name and email are required" }, { status: 400 });
   }
-  if (exists || !code) {
+  if (!EMAIL_RE.test(purchaserEmail)) {
+    return NextResponse.json({ error: "Invalid purchaser email address" }, { status: 400 });
+  }
+
+  // One code per card in the order.
+  let codes: string[];
+  try {
+    codes = await Promise.all(items.map(() => generateGiftCardCode()));
+  } catch {
     return NextResponse.json({ error: "Failed to generate unique gift card code" }, { status: 500 });
   }
 
@@ -78,21 +114,51 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: "Failed to configure gift card" }, { status: 500 });
   }
 
-  // Insert with ad_source + device_token; retry without either if a column
-  // hasn't been added yet so an older schema never blocks the purchase.
-  const insertCard = async (record: Record<string, unknown>) => {
-    const withSource = {
-      ...record,
-      ad_source: withGclidTag(sanitizeAdSource(adSource), body.gclid),
-      device_token: sanitizePushToken(body.deviceToken),
-    };
-    const { error } = await supabaseAdmin.from("gift_cards").insert(withSource);
+  const adSourceTag = withGclidTag(sanitizeAdSource(adSource), body.gclid);
+  const deviceToken = sanitizePushToken(body.deviceToken);
+
+  // Insert pending card rows. ad_source + device_token are included when the
+  // columns exist; retry without them so an older schema never blocks a sale.
+  const insertError = await (async () => {
+    const rows = items.map((item, i) => ({
+      code: codes[i],
+      balance: item.amount,
+      initial_value: item.amount,
+      purchaser_email: purchaserEmail,
+      purchaser_name: purchaserName,
+      recipient_email: item.recipientEmail || null,
+      recipient_name: item.recipientName || null,
+      message: item.message || null,
+      status: "pending",
+      expiry_date: expiryDate ? expiryDate.toISOString() : null,
+      customer_id: customerId || null,
+    }));
+    const withMeta = rows.map((r) => ({ ...r, ad_source: adSourceTag, device_token: deviceToken }));
+    const { error } = await supabaseAdmin.from("gift_cards").insert(withMeta);
     if (error && (String(error.message).includes("ad_source") || String(error.message).includes("device_token"))) {
-      const { error: retry } = await supabaseAdmin.from("gift_cards").insert(record);
+      const { error: retry } = await supabaseAdmin.from("gift_cards").insert(rows);
       return retry;
     }
     return error;
+  })();
+
+  if (insertError) {
+    console.error("Failed to create gift card records:", insertError);
+    return NextResponse.json({ error: "Failed to create gift card" }, { status: 500 });
+  }
+
+  // Stamps payment_reference on every pending row for this order so the
+  // webhook / success page / confirm endpoint can find the whole batch.
+  const stampReference = async (ref: string) => {
+    await supabaseAdmin
+      .from("gift_cards")
+      .update({ payment_reference: ref })
+      .in("code", codes)
+      .eq("status", "pending");
   };
+
+  const orderLabel = items.length > 1 ? `Gift Cards ×${items.length}` : "Gift Card";
+  const totalStr = `£${totalAmount.toFixed(2)}`;
 
   // Create Stripe checkout session
   if (paymentMethod === "stripe") {
@@ -111,10 +177,10 @@ export async function POST(req: NextRequest) {
             price_data: {
               currency: "gbp",
               product_data: {
-                name: "Slime Studio Gift Card",
-                description: `£${amount.toFixed(2)} Gift Card${recipientName ? ` for ${recipientName}` : ""}`,
+                name: `Slime Studio ${orderLabel}`,
+                description: `${totalStr} in gift cards${items.length > 1 ? ` (${items.length} cards)` : items[0].recipientName ? ` for ${items[0].recipientName}` : ""}`,
               },
-              unit_amount: Math.round(amount * 100),
+              unit_amount: Math.round(totalAmount * 100),
             },
             quantity: 1,
           },
@@ -123,43 +189,22 @@ export async function POST(req: NextRequest) {
         cancel_url: `${origin}/gift-card?cancelled=true`,
         customer_email: purchaserEmail,
         payment_intent_data: {
-          description: `Gift Card — £${amount.toFixed(2)} — ${code}`,
-          metadata: { type: "gift_card", gift_card_code: code },
+          description: `${orderLabel} — ${totalStr} — ${codes.join(",")}`,
+          metadata: { type: "gift_card", gift_card_code: codes[0], gift_card_count: String(items.length) },
         },
         metadata: {
           type: "gift_card",
-          gift_card_code: code,
-          amount: String(amount),
+          gift_card_code: codes[0],
+          gift_card_count: String(items.length),
+          amount: String(totalAmount),
           purchaser_name: purchaserName,
           purchaser_email: purchaserEmail,
-          recipient_name: recipientName || "",
-          recipient_email: recipientEmail || "",
-          message: message || "",
         },
       });
 
-      // Create pending gift card record — activated when payment is confirmed
-      const insertError = await insertCard({
-        code,
-        balance: amount,
-        initial_value: amount,
-        purchaser_email: purchaserEmail,
-        purchaser_name: purchaserName,
-        recipient_email: recipientEmail || null,
-        recipient_name: recipientName || null,
-        message: message || null,
-        status: "pending",
-        expiry_date: expiryDate ? expiryDate.toISOString() : null,
-        payment_reference: session.id,
-        customer_id: customerId || null,
-      });
+      await stampReference(session.id);
 
-      if (insertError) {
-        console.error("Failed to create gift card record:", insertError);
-        return NextResponse.json({ error: "Failed to create gift card" }, { status: 500 });
-      }
-
-      return NextResponse.json({ url: session.url, code });
+      return NextResponse.json({ url: session.url, code: codes[0], codes });
     } catch (err) {
       console.error("Gift card checkout error:", err);
       return NextResponse.json({ error: "Failed to create checkout session" }, { status: 500 });
@@ -183,10 +228,10 @@ export async function POST(req: NextRequest) {
           "Content-Type": "application/json",
         },
         body: JSON.stringify({
-          amount: amount,
+          amount: totalAmount,
           currency: "GBP",
           checkout_reference: checkoutRef,
-          description: `Slime Studio Gift Card - £${amount.toFixed(2)}`,
+          description: `Slime Studio ${orderLabel} - ${totalStr}`,
           merchant_code: process.env.SUMUP_MERCHANT_CODE,
           redirect_url: `${req.nextUrl.origin}/gift-card/success?ref=${checkoutRef}`,
         }),
@@ -200,28 +245,9 @@ export async function POST(req: NextRequest) {
 
       const checkoutData = await res.json();
 
-      // Create pending gift card record — activated when payment is confirmed
-      const insertError = await insertCard({
-        code,
-        balance: amount,
-        initial_value: amount,
-        purchaser_email: purchaserEmail,
-        purchaser_name: purchaserName,
-        recipient_email: recipientEmail || null,
-        recipient_name: recipientName || null,
-        message: message || null,
-        status: "pending",
-        expiry_date: expiryDate ? expiryDate.toISOString() : null,
-        payment_reference: checkoutRef,
-        customer_id: customerId || null,
-      });
+      await stampReference(checkoutRef);
 
-      if (insertError) {
-        console.error("Failed to create gift card record:", insertError);
-        return NextResponse.json({ error: "Failed to create gift card" }, { status: 500 });
-      }
-
-      return NextResponse.json({ url: checkoutData.checkout_url, code });
+      return NextResponse.json({ url: checkoutData.checkout_url, code: codes[0], codes });
     } catch (err) {
       console.error("SumUp gift card checkout error:", err);
       return NextResponse.json({ error: "Failed to create SumUp checkout" }, { status: 500 });
@@ -229,7 +255,7 @@ export async function POST(req: NextRequest) {
   }
 
   // Native in-app payment (iOS PaymentSheet) — returns a PaymentIntent
-  // client secret instead of a hosted checkout URL. The pending card is
+  // client secret instead of a hosted checkout URL. The pending cards are
   // activated by the stripe webhook or /api/confirm-gift-card.
   if (paymentMethod === "intent") {
     const stripe = await getStripeAsync();
@@ -240,40 +266,23 @@ export async function POST(req: NextRequest) {
 
     try {
       const intent = await stripe.paymentIntents.create({
-        amount: Math.round(amount * 100),
+        amount: Math.round(totalAmount * 100),
         currency: "gbp",
         automatic_payment_methods: { enabled: true },
         receipt_email: purchaserEmail,
-        description: `Gift Card — £${amount.toFixed(2)} — ${code}`,
+        description: `${orderLabel} — ${totalStr} — ${codes.join(",")}`,
         metadata: {
           type: "gift_card",
-          gift_card_code: code,
+          gift_card_code: codes[0],
+          gift_card_count: String(items.length),
           stripeMode: mode,
-          deviceToken: sanitizePushToken(body.deviceToken) || "",
+          deviceToken: deviceToken || "",
         },
       });
 
-      const insertError = await insertCard({
-        code,
-        balance: amount,
-        initial_value: amount,
-        purchaser_email: purchaserEmail,
-        purchaser_name: purchaserName,
-        recipient_email: recipientEmail || null,
-        recipient_name: recipientName || null,
-        message: message || null,
-        status: "pending",
-        expiry_date: expiryDate ? expiryDate.toISOString() : null,
-        payment_reference: intent.id,
-        customer_id: customerId || null,
-      });
+      await stampReference(intent.id);
 
-      if (insertError) {
-        console.error("Failed to create gift card record:", insertError);
-        return NextResponse.json({ error: "Failed to create gift card" }, { status: 500 });
-      }
-
-      return NextResponse.json({ clientSecret: intent.client_secret, paymentIntentId: intent.id, code, mode });
+      return NextResponse.json({ clientSecret: intent.client_secret, paymentIntentId: intent.id, code: codes[0], codes, mode });
     } catch (err) {
       console.error("Gift card intent error:", err);
       return NextResponse.json({ error: "Failed to create payment" }, { status: 500 });

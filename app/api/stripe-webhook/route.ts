@@ -3,7 +3,7 @@ import { getStripeAsync, getStripeModeAsync, getStripeKeysForMode } from "@/lib/
 import { supabaseAdmin } from "@/lib/supabase";
 import { createPaidBooking } from "@/lib/create-booking";
 import { claimShopOrder, settleShopOrder } from "@/lib/order-settlement";
-import { activateGiftCard } from "@/lib/gift-cards";
+import { activateGiftCardsForPayment, cancelPendingGiftCards } from "@/lib/gift-cards";
 import { sendCapiEvent } from "@/lib/capi";
 import { gclidFromNotes, uploadClickConversion, sanitizeGclid } from "@/lib/google-ads";
 
@@ -118,12 +118,14 @@ export async function POST(req: NextRequest) {
           }
         }
 
-        // Gift card purchase — activate the pending card on payment
-        if (session.metadata?.type === "gift_card" && session.metadata?.gift_card_code) {
-          // Only the request that flips pending → active sends the email, so
+        // Gift card purchase — activate every pending card on this payment.
+        // A cart order creates N cards sharing payment_reference = session.id;
+        // single-card orders resolve the same way.
+        if (session.metadata?.type === "gift_card") {
+          // Only the request that flips pending → active sends each email, so
           // it goes out exactly once whether the webhook or the success page
           // confirms payment first.
-          await activateGiftCard(session.metadata.gift_card_code, session.metadata.gift_card_code);
+          await activateGiftCardsForPayment(session.id);
         }
 
         if (session.metadata?.bookingId && session.metadata?.type !== "subscription") {
@@ -189,6 +191,7 @@ export async function POST(req: NextRequest) {
 
       case "checkout.session.expired": {
         const session = event.data.object as {
+          id: string;
           metadata?: { bookingId?: string; subscriberId?: string; type?: string; order_number?: string; booking_type?: string; event_booking_id?: string };
         };
 
@@ -213,6 +216,12 @@ export async function POST(req: NextRequest) {
             .from("shop_orders")
             .update({ payment_status: "expired" })
             .eq("order_number", session.metadata.order_number);
+        }
+
+        // Gift card checkout abandoned — cancel its pending cards now rather
+        // than waiting for the 24h sweeper.
+        if (session.metadata?.type === "gift_card") {
+          await cancelPendingGiftCards(session.id);
         }
         break;
       }
@@ -265,8 +274,8 @@ export async function POST(req: NextRequest) {
         // hosted checkout flow; also confirmed client-side via
         // /api/confirm-gift-card, and only the pending → active transition
         // sends the email so a double-fire is harmless.
-        if (intent.metadata?.type === "gift_card" && intent.metadata?.gift_card_code) {
-          await activateGiftCard(intent.metadata.gift_card_code, intent.metadata.gift_card_code);
+        if (intent.metadata?.type === "gift_card") {
+          await activateGiftCardsForPayment(intent.id);
           break;
         }
 

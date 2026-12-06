@@ -2,12 +2,12 @@ import { NextRequest, NextResponse } from "next/server";
 import { getStripeAsync } from "@/lib/stripe";
 import { supabaseAdmin } from "@/lib/supabase";
 import { verifySumUpPayment } from "@/lib/payment";
-import { gclidFromNotes, uploadClickConversion } from "@/lib/google-ads";
-import { sendGiftCardEmail } from "@/lib/email";
+import { activateGiftCardsForPayment } from "@/lib/gift-cards";
 
 export const runtime = "nodejs";
 
 type GiftCardRow = {
+  id: string;
   code: string;
   balance: number;
   initial_value: number | null;
@@ -16,26 +16,39 @@ type GiftCardRow = {
   purchaser_email: string;
   recipient_name: string | null;
   recipient_email: string | null;
-  message: string | null;
+  status: string;
 };
 
-// Sends the purchase email. Callers only invoke this when their update won
-// the pending → active race, so it can't double-send.
-async function notifyGiftCardPurchase(card: GiftCardRow) {
-  try {
-    await sendGiftCardEmail({
-      code: card.code,
-      amount: Number(card.initial_value ?? card.balance) || 0,
-      expiryDate: card.expiry_date,
-      purchaserName: card.purchaser_name || "there",
-      purchaserEmail: card.purchaser_email,
-      recipientName: card.recipient_name,
-      recipientEmail: card.recipient_email,
-      message: card.message,
-    });
-  } catch (e) {
-    console.error("Failed to send gift card email:", e);
-  }
+// Loads every card on a payment (single or cart order), activates any still
+// pending, and returns display rows. Activation is idempotent — the webhook
+// and this endpoint can race safely.
+async function loadOrderCards(paymentRef: string): Promise<GiftCardRow[] | null> {
+  const { data: cards } = await supabaseAdmin
+    .from("gift_cards")
+    .select("id, code, balance, initial_value, expiry_date, purchaser_name, purchaser_email, recipient_name, recipient_email, status")
+    .eq("payment_reference", paymentRef)
+    .order("created_at", { ascending: true });
+
+  if (!cards || cards.length === 0) return null;
+
+  await activateGiftCardsForPayment(paymentRef);
+  return cards;
+}
+
+function toResponse(cards: GiftCardRow[]) {
+  const giftCards = cards.map((c) => ({
+    code: c.code,
+    amount: Number(c.initial_value ?? c.balance) || 0,
+    expiryDate: c.expiry_date,
+    recipientName: c.recipient_name,
+    purchaserEmail: c.purchaser_email,
+  }));
+  return {
+    giftCards,
+    // Single-card shape kept for older clients.
+    giftCard: giftCards[0] ? { ...giftCards[0], amount: giftCards[0].amount } : null,
+    total: giftCards.reduce((s, c) => s + c.amount, 0),
+  };
 }
 
 export async function GET(req: NextRequest) {
@@ -50,38 +63,11 @@ export async function GET(req: NextRequest) {
       if (!verification.paid) {
         return NextResponse.json({ error: "Payment not completed" }, { status: 400 });
       }
-      const { data: card } = await supabaseAdmin
-        .from("gift_cards")
-        .select("id, code, balance, initial_value, expiry_date, purchaser_name, purchaser_email, recipient_name, recipient_email, message, ad_source")
-        .eq("payment_reference", sumupRef)
-        .single();
-      if (!card) {
+      const cards = await loadOrderCards(sumupRef);
+      if (!cards) {
         return NextResponse.json({ error: "Gift card not found" }, { status: 404 });
       }
-      // Payment verified — activate the card
-      const { data: activated } = await supabaseAdmin
-        .from("gift_cards")
-        .update({ status: "active" })
-        .eq("id", card.id)
-        .eq("status", "pending")
-        .select("id");
-      if (activated && activated.length > 0) {
-        await notifyGiftCardPurchase(card);
-      }
-      // Google Ads offline conversion — orderId matches the browser tag's
-      // transaction_id (the card code shown on the success page).
-      const gclid = gclidFromNotes(card.ad_source);
-      if (gclid) {
-        await uploadClickConversion({ gclid, value: card.balance, orderId: card.code }).catch(() => {});
-      }
-      return NextResponse.json({
-        giftCard: {
-          code: card.code,
-          amount: card.balance,
-          expiryDate: card.expiry_date,
-          purchaserEmail: card.purchaser_email,
-        },
-      });
+      return NextResponse.json(toResponse(cards));
     } catch (err) {
       console.error("SumUp gift card success error:", err);
       return NextResponse.json({ error: "Failed to retrieve gift card" }, { status: 500 });
@@ -104,47 +90,12 @@ export async function GET(req: NextRequest) {
       return NextResponse.json({ error: "Payment not completed" }, { status: 400 });
     }
 
-    const giftCardCode = session.metadata?.gift_card_code;
-    const amount = session.metadata?.amount;
-
-    if (!giftCardCode || !amount) {
-      return NextResponse.json({ error: "Invalid session metadata" }, { status: 400 });
-    }
-
-    const { data: giftCard } = await supabaseAdmin
-      .from("gift_cards")
-      .select("id, code, balance, initial_value, expiry_date, purchaser_name, purchaser_email, recipient_name, recipient_email, message, ad_source")
-      .eq("code", giftCardCode)
-      .single();
-
-    if (!giftCard) {
+    const cards = await loadOrderCards(session.id);
+    if (!cards) {
       return NextResponse.json({ error: "Gift card not found" }, { status: 404 });
     }
 
-    // Payment verified — activate the card
-    const { data: activated } = await supabaseAdmin
-      .from("gift_cards")
-      .update({ status: "active" })
-      .eq("id", giftCard.id)
-      .eq("status", "pending")
-      .select("id");
-    if (activated && activated.length > 0) {
-      await notifyGiftCardPurchase(giftCard);
-    }
-
-    const gclid = gclidFromNotes(giftCard.ad_source);
-    if (gclid) {
-      await uploadClickConversion({ gclid, value: giftCard.balance, orderId: giftCard.code }).catch(() => {});
-    }
-
-    return NextResponse.json({
-      giftCard: {
-        code: giftCard.code,
-        amount: giftCard.balance,
-        expiryDate: giftCard.expiry_date,
-        purchaserEmail: giftCard.purchaser_email,
-      },
-    });
+    return NextResponse.json(toResponse(cards));
   } catch (err) {
     console.error("Gift card success error:", err);
     return NextResponse.json({ error: "Failed to retrieve gift card" }, { status: 500 });
