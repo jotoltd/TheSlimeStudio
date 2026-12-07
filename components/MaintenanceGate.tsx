@@ -8,6 +8,7 @@ import HalloweenDecor from "@/components/HalloweenDecor";
 import XmasDecor from "@/components/XmasDecor";
 import Fireworks from "@/components/Fireworks";
 import MobileBookBar from "@/components/MobileBookBar";
+import SpinWheel from "@/components/SpinWheel";
 
 const SEASONAL: SiteTheme[] = ["halloween", "lab", "mono", "xmas"];
 
@@ -120,6 +121,7 @@ export default function MaintenanceGate({ children }: { children: React.ReactNod
         {festive && <XmasDecor />}
         {isPublicRoute && <Fireworks />}
         {isPublicRoute && <MobileBookBar />}
+        {isPublicRoute && <SpinWheel />}
         {children}
       </>
     );
@@ -136,6 +138,7 @@ export default function MaintenanceGate({ children }: { children: React.ReactNod
         {festive && <XmasDecor />}
         {isPublicRoute && <Fireworks />}
         {isPublicRoute && <MobileBookBar />}
+        {isPublicRoute && <SpinWheel />}
         {children}
       </>
     );
