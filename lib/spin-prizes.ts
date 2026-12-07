@@ -41,13 +41,16 @@ export function parseSpinSegments(raw: string | null | undefined): SpinSegment[]
       const win = !!(item as Record<string, unknown>).win;
       const discountType = (item as Record<string, unknown>).discountType;
       const value = Number((item as Record<string, unknown>).value);
+      const hasDiscount =
+        (discountType === "percentage" || discountType === "fixed") &&
+        Number.isFinite(value) && value > 0;
       clean.push({
         label,
-        win,
+        // A "win" without a valid discount can't mint a code — demote it to a
+        // losing segment so nobody is promised a prize that doesn't exist.
+        win: win && hasDiscount,
         weight: Math.min(weight, 1000),
-        ...(win && (discountType === "percentage" || discountType === "fixed") && Number.isFinite(value) && value > 0
-          ? { discountType, value: Math.min(value, 10000) }
-          : {}),
+        ...(win && hasDiscount ? { discountType, value: Math.min(value, 10000) } : {}),
       });
     }
     // Need at least one winnable and one losing segment for the wheel to make sense.
