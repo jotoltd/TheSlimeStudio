@@ -266,7 +266,8 @@ const PressieScene = forwardRef<PressieSceneHandle, Props>(function PressieScene
     window.addEventListener("pointermove", onMove);
 
     function resize() {
-      const w = renderer.domElement.clientWidth, h = renderer.domElement.clientHeight;
+      const parent = renderer.domElement.parentElement;
+      const w = parent?.clientWidth || 0, h = parent?.clientHeight || 0;
       if (!w || !h) return;
       camera.aspect = w / h;
       camera.updateProjectionMatrix();
