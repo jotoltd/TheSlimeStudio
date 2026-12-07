@@ -345,7 +345,7 @@ export default function SpinWheel() {
                 </button>
                 <p className="text-[0.72rem] text-ink-soft">
                   {played > 0 ? `${played} spin${played === 1 ? "" : "s"} so far — ` : ""}
-                  Prizes are saved to this device; create a free account to claim them. Codes are single-use, valid 30 days.
+                  Win a prize? Sign in or register to claim it. Codes are single-use, valid 30 days.
                 </p>
               </div>
             )}
@@ -360,11 +360,11 @@ export default function SpinWheel() {
                   <>
                     <p className="font-display text-[1.4rem] text-ink mb-1">You won {result.label}!</p>
                     <p className="text-ink-soft text-[0.85rem] mb-4">
-                      Your prize is saved on this device.
+                      {authed ? "Claim your prize below." : "Sign in or register to claim your prize."}
                     </p>
                     {needsLogin || authed === false ? (
                       <Link href="/account/login" className="btn-primary w-full block">
-                        Create Free Account to Claim Prize
+                        Sign In or Register
                       </Link>
                     ) : (
                       <button onClick={handleClaim} disabled={claiming} className="btn-primary w-full">
@@ -373,7 +373,7 @@ export default function SpinWheel() {
                     )}
                     {needsLogin && (
                       <p className="text-[0.78rem] text-ink-soft mt-2">
-                        Log in and reopen the wheel — your prize will be waiting.
+                        Sign in and reopen the wheel — your prize will be waiting.
                       </p>
                     )}
                     {error && <p className="text-hot-pink text-[0.85rem] mt-2">{error}</p>}
