@@ -258,7 +258,11 @@ export default function Navbar() {
                     >
                       <span
                         className="w-2.5 h-2.5 rounded-full flex-shrink-0"
-                        style={{ background: ["rgb(var(--c-hot-pink))", "rgb(var(--c-sky-blue-light))", "rgb(var(--c-blush-pop))", "rgb(var(--c-aquamarine))"][i % 4] }}
+                        style={{
+                          background: pathname === link.href
+                            ? ["rgb(var(--c-hot-pink))", "rgb(var(--c-sky-blue-light))", "rgb(var(--c-blush-pop))", "rgb(var(--c-aquamarine))"][i % 4]
+                            : "transparent",
+                        }}
                       />
                       {link.label}
                       <span className="ml-auto text-ink/30 text-sm">›</span>
