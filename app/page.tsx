@@ -64,6 +64,7 @@ export default async function HomePage() {
               sizes="(max-width: 768px) 240px, 480px"
               className="w-full max-w-[240px] md:max-w-[480px] mx-auto mb-6 md:mb-10 object-contain rounded-full shadow-lg bg-white"
             />
+            <div className="xmas-hero-badge">🎄 Christmas at the Slime Studio 🎄</div>
             <h1 className="font-display text-[1.5rem] md:text-[2.4rem] leading-[1.15] mb-4 md:mb-5 text-ink">
               {c.hero_title}
             </h1>

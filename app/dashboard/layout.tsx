@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import Image from "next/image";
 import { useRouter, usePathname } from "next/navigation";
 import Link from "next/link";
 import { ToastProvider } from "@/components/Toast";
@@ -117,8 +118,14 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
       <div className="min-h-screen bg-cream md:flex">
         {/* Mobile top bar */}
         <div className="md:hidden bg-ink flex items-center justify-between px-5 py-4 sticky top-0 z-50 border-b border-white/10">
-          <Link href="/dashboard" className="font-display text-[1.2rem] font-bold tracking-tight text-white">
-            Slime Studio
+          <Link href="/dashboard">
+            <Image
+              src="/images/header_logo.png"
+              alt="The Slime Studio"
+              width={120}
+              height={38}
+              className="h-9 w-auto rounded-md bg-white px-2 py-1"
+            />
           </Link>
           <div className="flex items-center gap-2">
             <Link
@@ -156,13 +163,14 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
           {/* Desktop header */}
           <div className="hidden md:block px-6 pt-8 pb-6">
             <div className="flex items-center gap-3">
-              <div className="w-11 h-11 rounded-xl bg-gradient-to-br from-bright-lavender to-sky-blue-light grid place-items-center text-white font-display text-[1.05rem] font-bold shadow-lg">
-                S
-              </div>
-              <div>
-                <h1 className="font-display text-[1.35rem] font-bold tracking-tight text-white leading-tight">Slime Studio</h1>
-                <p className="text-[0.72rem] font-medium uppercase tracking-[0.14em] text-white/40 mt-0.5">Admin Console</p>
-              </div>
+              <Image
+                src="/images/header_logo.png"
+                alt="The Slime Studio"
+                width={150}
+                height={47}
+                className="w-[150px] h-auto rounded-lg bg-white px-2 py-1.5"
+              />
+              <p className="text-[0.72rem] font-medium uppercase tracking-[0.14em] text-white/40 mt-0.5">Admin Console</p>
             </div>
           </div>
 

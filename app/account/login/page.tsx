@@ -4,6 +4,7 @@ import { useState, useEffect, Suspense } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
+import PageSkeleton from "@/components/PageSkeleton";
 
 function AccountLoginInner() {
   const router = useRouter();
@@ -275,7 +276,7 @@ function AccountLoginInner() {
 
 export default function AccountLoginPage() {
   return (
-    <Suspense fallback={<div className="min-h-[50vh] grid place-items-center text-ink-soft">Loading...</div>}>
+    <Suspense fallback={<PageSkeleton />}>
       <AccountLoginInner />
     </Suspense>
   );

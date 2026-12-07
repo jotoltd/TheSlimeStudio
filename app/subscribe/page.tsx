@@ -7,6 +7,7 @@ import Footer from "@/components/Footer";
 import { supabase, type SubscriptionSettings } from "@/lib/supabase";
 import { useContent } from "@/lib/useContent";
 import { trackPurchase, stashPurchaseEmail, getGclid } from "@/lib/ad-tracking";
+import PageSkeleton from "@/components/PageSkeleton";
 
 function SubscribePageInner() {
   const searchParams = useSearchParams();
@@ -98,7 +99,7 @@ function SubscribePageInner() {
     return (
       <>
         <Navbar />
-        <div className="min-h-[60vh] grid place-items-center text-ink-soft">Loading...</div>
+        <PageSkeleton />
         <Footer />
       </>
     );
@@ -277,7 +278,7 @@ function SubscribePageInner() {
 
 export default function SubscribePage() {
   return (
-    <Suspense fallback={<div className="min-h-[60vh] grid place-items-center text-ink-soft">Loading...</div>}>
+    <Suspense fallback={<PageSkeleton />}>
       <SubscribePageInner />
     </Suspense>
   );

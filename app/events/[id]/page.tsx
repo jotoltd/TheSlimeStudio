@@ -4,6 +4,7 @@ import EventDetailClient from "./EventDetailClient";
 import { londonISODate } from "@/lib/time-slots";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
+import PageSkeleton from "@/components/PageSkeleton";
 
 // Look up an event by slug first, then fall back to ID
 async function getEvent(slugOrId: string) {
@@ -101,7 +102,7 @@ export default async function EventPage({ params }: { params: Promise<{ id: stri
   return (
     <>
       <Navbar />
-      <Suspense fallback={<div className="min-h-[50vh] grid place-items-center text-ink-soft">Loading...</div>}>
+      <Suspense fallback={<PageSkeleton />}>
         <EventDetailClient event={event} instances={instancesWithCounts} />
       </Suspense>
       <Footer />

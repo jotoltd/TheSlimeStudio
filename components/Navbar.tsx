@@ -193,7 +193,7 @@ export default function Navbar() {
             </button>
           )}
           <Link href="/booking" className="btn-primary btn-book-now">
-            Book Now
+            Book
           </Link>
         </div>
 

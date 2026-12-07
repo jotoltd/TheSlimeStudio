@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Script from "next/script";
 import { unstable_cache } from "next/cache";
-import { Poppins, Creepster, Titan_One, Mountains_of_Christmas } from "next/font/google";
+import { Poppins, Creepster, Titan_One, Fredoka } from "next/font/google";
 import "./globals.css";
 import { supabaseAdmin, type SiteTheme } from "@/lib/supabase";
 import MaintenanceGate from "@/components/MaintenanceGate";
@@ -64,8 +64,10 @@ const titanOne = Titan_One({
 });
 
 // Display font used by the Christmas theme (html[data-theme="xmas"]).
-const xmas = Mountains_of_Christmas({
-  weight: "400",
+// Fredoka — rounded and bold like the rest of the brand, unlike the old
+// script face which was hard to read at heading sizes.
+const xmas = Fredoka({
+  weight: ["400", "500", "600", "700"],
   subsets: ["latin"],
   variable: "--font-xmas",
   display: "swap",

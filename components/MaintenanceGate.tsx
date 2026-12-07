@@ -1,11 +1,13 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import Image from "next/image";
 import { usePathname } from "next/navigation";
 import { supabase, type SiteSettings, type SiteTheme } from "@/lib/supabase";
 import HalloweenDecor from "@/components/HalloweenDecor";
 import XmasDecor from "@/components/XmasDecor";
 import Fireworks from "@/components/Fireworks";
+import MobileBookBar from "@/components/MobileBookBar";
 
 const SEASONAL: SiteTheme[] = ["halloween", "lab", "mono", "xmas"];
 
@@ -117,6 +119,7 @@ export default function MaintenanceGate({ children }: { children: React.ReactNod
         {spooky && <HalloweenDecor />}
         {festive && <XmasDecor />}
         {isPublicRoute && <Fireworks />}
+        {isPublicRoute && <MobileBookBar />}
         {children}
       </>
     );
@@ -132,6 +135,7 @@ export default function MaintenanceGate({ children }: { children: React.ReactNod
         {spooky && <HalloweenDecor />}
         {festive && <XmasDecor />}
         {isPublicRoute && <Fireworks />}
+        {isPublicRoute && <MobileBookBar />}
         {children}
       </>
     );
@@ -143,11 +147,13 @@ export default function MaintenanceGate({ children }: { children: React.ReactNod
       {festive && <XmasDecor />}
       <div className="max-w-2xl mx-auto">
         <div className="text-5xl mb-6">🫧✨🫧</div>
-        <div className="flex items-center justify-center gap-3 mb-4">
-          <span className="text-sky-blue-light text-2xl">↝</span>
-          <h2 className="font-display text-[1.3rem] tracking-wide text-sky-blue-light uppercase">The Slime Studio</h2>
-          <span className="text-sky-blue-light text-2xl">↜</span>
-        </div>
+        <Image
+          src="/images/header_logo.png"
+          alt="The Slime Studio"
+          width={260}
+          height={81}
+          className="h-14 w-auto mx-auto mb-5 rounded-xl bg-white px-4 py-2"
+        />
         <h1 className="font-display text-[2.4rem] md:text-[3.4rem] leading-[1.1] mb-4 text-ink">
           We&apos;ll Be Back Soon!
         </h1>

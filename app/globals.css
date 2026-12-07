@@ -1042,43 +1042,45 @@ html[data-theme="mono"] .bg-sky-blue-light.text-ink {
 }
 
 /* ==================== Christmas theme ==================== */
-/* html[data-theme="xmas"] — deep pine green, santa red, gold trim,
-   snow-speckle background, festive script display font. Dark theme —
-   gets the same surface remaps as halloween/lab. */
+/* html[data-theme="xmas"] — pastel winter wonderland: cream/mint
+   background, white cards, cranberry red + gold accents, icy pastel
+   snow. Light theme — same surface remaps as the default palette. */
 html[data-theme="xmas"] {
-  --c-aquamarine: 26 77 46;        /* holly green */
-  --c-sky-blue-light: 190 30 40;   /* santa red */
-  --c-bright-lavender: 250 204 21; /* gold */
-  --c-blush-pop: 248 113 113;
+  --c-aquamarine: 34 120 80;         /* pine green */
+  --c-sky-blue-light: 200 30 48;     /* cranberry */
+  --c-bright-lavender: 190 140 30;   /* antique gold */
+  --c-blush-pop: 240 150 160;
   --c-canary-yellow: 250 204 21;
-  --c-peach: 190 30 40;
-  --c-ink: 245 240 230;            /* warm white */
-  --c-ink-soft: 163 190 168;       /* sage */
-  --c-cream: 15 32 24;             /* deep pine */
-  --c-body-bg: 15 32 24;
-  --c-body-text: 235 242 235;
-  --c-card: 26 48 36;
-  --c-on-accent: 255 255 255;      /* white on red accents */
-  --c-hot-pink: 220 38 38;         /* santa red primary */
-  --c-magenta: 248 113 113;
+  --c-peach: 250 200 170;
+  --c-ink: 25 45 35;                 /* deep pine — text */
+  --c-ink-soft: 95 125 110;          /* sage */
+  --c-cream: 226 242 232;            /* mint cream — footer */
+  --c-body-bg: 247 251 246;          /* near-white mint */
+  --c-body-text: 25 45 35;
+  --c-card: 255 255 255;
+  --c-on-accent: 255 255 255;        /* white on red accents */
+  --c-hot-pink: 200 30 48;           /* cranberry primary */
+  --c-magenta: 235 130 150;
   --c-pink-soft: 250 204 21;
-  --c-soft-pink: 20 40 28;
-  --hero-grad: linear-gradient(135deg, rgba(13, 30, 21, 0.96) 0%, rgba(26, 60, 40, 0.92) 55%, rgba(70, 25, 25, 0.9) 100%);
-  --hero-overlay: linear-gradient(135deg, rgba(15, 32, 24, 0.9) 0%, rgba(26, 60, 40, 0.8) 100%);
-  --shadow-sm: 0 4px 14px rgba(0, 0, 0, 0.4);
-  --shadow-md: 0 10px 30px rgba(0, 0, 0, 0.5);
-  --shadow-lg: 0 20px 50px rgba(0, 0, 0, 0.6);
+  --c-soft-pink: 255 240 246;        /* blush panel */
+  --hero-grad: linear-gradient(135deg, rgba(255, 255, 255, 0.96) 0%, rgba(226, 242, 232, 0.92) 55%, rgba(254, 240, 246, 0.94) 100%);
+  --hero-overlay: linear-gradient(135deg, rgba(247, 251, 246, 0.85) 0%, rgba(226, 242, 232, 0.75) 100%);
+  --shadow-sm: 0 4px 14px rgba(21, 60, 40, 0.08);
+  --shadow-md: 0 10px 30px rgba(21, 60, 40, 0.12);
+  --shadow-lg: 0 20px 50px rgba(21, 60, 40, 0.16);
 }
 
 html[data-theme="xmas"] body {
   background-color: rgb(var(--c-body-bg));
   color: rgb(var(--c-body-text));
-  /* Warm candlelight glows — gold spilling from the top corner, a faint
-     cranberry ember low on the other side. Real falling snow lives in
-     components/XmasDecor.tsx. */
+  /* Soft winter glows — blush pink top-right, mint low left, plus a
+     faint pine-speckle so the cream isn't flat. Real falling snow lives
+     in components/XmasDecor.tsx. */
   background-image:
-    radial-gradient(1000px 520px at 85% -10%, rgba(253, 230, 138, 0.09), transparent 62%),
-    radial-gradient(900px 540px at 6% 108%, rgba(220, 38, 38, 0.1), transparent 62%);
+    radial-gradient(1000px 520px at 85% -10%, rgba(250, 200, 210, 0.35), transparent 62%),
+    radial-gradient(900px 540px at 6% 108%, rgba(180, 230, 200, 0.4), transparent 62%),
+    radial-gradient(rgba(21, 128, 61, 0.06) 1px, transparent 1.4px);
+  background-size: auto, auto, 22px 22px;
 }
 @media (hover: hover) and (min-width: 768px) {
   html[data-theme="xmas"] body { background-attachment: fixed; }
@@ -1089,7 +1091,12 @@ html[data-theme="xmas"] ::selection {
   color: #fff;
 }
 
-html[data-theme="xmas"] .bg-white { background-color: rgb(var(--c-card)); }
+html[data-theme="xmas"] .bg-white {
+  background-color: rgb(var(--c-card));
+  /* Faint pine-speckle so white cards aren't flat */
+  background-image: radial-gradient(rgba(21, 128, 61, 0.05) 1px, transparent 1.4px);
+  background-size: 18px 18px;
+}
 html[data-theme="xmas"] .bg-white\/70 { background-color: rgb(var(--c-card) / 0.72); }
 html[data-theme="xmas"] .bg-white\/60 { background-color: rgb(var(--c-card) / 0.62); }
 html[data-theme="xmas"] .bg-white\/50 { background-color: rgb(var(--c-card) / 0.55); }
@@ -1103,8 +1110,8 @@ html[data-theme="xmas"] .via-white {
 html[data-theme="xmas"] .bg-ink\/80 { background-color: rgb(0 0 0 / 0.8); }
 html[data-theme="xmas"] .bg-ink\/40 { background-color: rgb(0 0 0 / 0.45); }
 html[data-theme="xmas"] .bg-\[\#2ba7c4\] { background-color: #166534; }
-html[data-theme="xmas"] .text-\[\#2ba7c4\] { color: #4ade80; }
-html[data-theme="xmas"] .text-\[\#8b5fbf\] { color: #facc15; }
+html[data-theme="xmas"] .text-\[\#2ba7c4\] { color: #15803d; }
+html[data-theme="xmas"] .text-\[\#8b5fbf\] { color: #b45309; }
 html[data-theme="xmas"] .hover\:bg-\[\#4cc5db\]:hover { background-color: #16a34a; }
 html[data-theme="xmas"] .bg-sky-blue-light .text-ink,
 html[data-theme="xmas"] .bg-sky-blue-light.text-ink {
@@ -1115,18 +1122,18 @@ html[data-theme="xmas"] .bg-sky-blue-light.text-ink {
 html[data-theme="xmas"] .shadow-sm,
 html[data-theme="xmas"] .shadow-md,
 html[data-theme="xmas"] .shadow-lg {
-  border: 1px solid rgba(253, 230, 138, 0.16);
+  border: 1px solid rgba(180, 130, 20, 0.18);
 }
 
-/* Festive script display font */
+/* Festive display font — Fredoka reads cleanly at every size */
 html[data-theme="xmas"] .font-display,
 html[data-theme="xmas"] h1,
 html[data-theme="xmas"] h2,
 html[data-theme="xmas"] h3,
 html[data-theme="xmas"] h4 {
   font-family: var(--font-xmas), "Avenir", "Avenir Next", var(--font-poppins), system-ui, sans-serif;
-  font-weight: 400;
-  letter-spacing: 0.02em;
+  font-weight: 600;
+  letter-spacing: 0.01em;
 }
 /* Section headings get a holly divider */
 html[data-theme="xmas"] .section .text-center h2::after,
@@ -1136,67 +1143,109 @@ html[data-theme="xmas"] .text-center h2.font-display::after {
   margin: 12px auto 0;
   font-size: 0.8rem;
   letter-spacing: 0.55em;
-  color: #fde68a;
+  color: #b45309;
+}
+/* Centered h1s (gift card, success pages) get a smaller gold rule */
+html[data-theme="xmas"] .text-center h1.font-display::after {
+  content: "— ❦ —";
+  display: block;
+  margin: 10px auto 0;
+  font-size: 0.75rem;
+  letter-spacing: 0.4em;
+  color: #b45309;
+  opacity: 0.8;
 }
 
-/* Logo tile gets a gold frame */
+/* Xmas theme swaps the wide transparent wordmark for the circular badge
+   (components render both; CSS picks one). Fallback: any stray wordmark
+   still gets a white tile so it doesn't dissolve into the pine. */
+.xmas-logo { display: none; }
+html[data-theme="xmas"] .xmas-logo { display: block; }
+html[data-theme="xmas"] .default-logo { display: none; }
+
+/* Hero badge keeps its circle + gets a gold frame */
 html[data-theme="xmas"] header .max-w-lg img {
-  border: 3px solid rgba(253, 230, 138, 0.5);
-  box-shadow: 0 10px 40px rgba(253, 230, 138, 0.14);
+  border: 3px solid rgba(180, 130, 20, 0.4);
+  box-shadow: 0 10px 40px rgba(180, 130, 20, 0.18);
 }
 
 /* Buttons */
 html[data-theme="xmas"] .btn-primary {
-  background: linear-gradient(135deg, #dc2626, #991b1b);
+  background: linear-gradient(135deg, #e11d48, #be123c);
   color: #fff;
-  box-shadow: 0 8px 24px rgba(220, 38, 38, 0.38);
+  box-shadow: 0 8px 24px rgba(225, 29, 72, 0.3), inset 0 1px 0 rgba(255, 255, 255, 0.28);
 }
 html[data-theme="xmas"] .btn-primary:hover {
-  background: linear-gradient(135deg, #ef4444, #b91c1c);
-  box-shadow: 0 14px 36px rgba(220, 38, 38, 0.52);
+  background: linear-gradient(135deg, #f43f5e, #dc2626);
+  box-shadow: 0 14px 36px rgba(225, 29, 72, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.35);
 }
 html[data-theme="xmas"] .btn-secondary {
   background: linear-gradient(135deg, #16a34a, #14532d);
-  box-shadow: 0 8px 24px rgba(22, 163, 74, 0.34);
+  box-shadow: 0 8px 24px rgba(22, 163, 74, 0.3), inset 0 1px 0 rgba(255, 255, 255, 0.22);
 }
 html[data-theme="xmas"] .btn-secondary:hover {
   background: linear-gradient(135deg, #22c55e, #166534);
-  box-shadow: 0 14px 36px rgba(22, 163, 74, 0.48);
+  box-shadow: 0 14px 36px rgba(22, 163, 74, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.28);
 }
 html[data-theme="xmas"] .btn-ghost {
   color: rgb(var(--c-body-text));
-  border-color: rgba(245, 240, 230, 0.3);
+  border-color: rgba(25, 45, 35, 0.3);
 }
 html[data-theme="xmas"] .btn-ghost:hover {
-  background: rgba(245, 240, 230, 0.08);
-  border-color: rgba(245, 240, 230, 0.5);
+  background: rgba(25, 45, 35, 0.06);
+  border-color: rgba(25, 45, 35, 0.5);
+}
+/* Nav links — keep them pine-dark with a cranberry hover on the light theme */
+html[data-theme="xmas"] .navbar-bg a.text-ink\/70 {
+  color: rgb(var(--c-ink) / 0.85);
+}
+html[data-theme="xmas"] .navbar-bg a.text-ink\/70:hover {
+  color: #be123c;
+  background: rgba(225, 29, 72, 0.08);
 }
 html[data-theme="xmas"] .eyebrow {
-  color: #fde68a;
-  background: rgba(253, 230, 138, 0.12);
+  color: #b45309;
+  background: rgba(217, 119, 6, 0.12);
 }
 
-/* Book Now → cranberry-gold pulse */
+/* Book Now → soft cranberry-gold pulse that suits the pastel theme */
 html[data-theme="xmas"] .btn-book-now { animation-name: bookNowPulseXmas; }
 html[data-theme="xmas"] .btn-book-now::before {
-  background: linear-gradient(135deg, #dc2626, #facc15, #dc2626);
+  background: linear-gradient(135deg, #f43f5e, #fbbf24, #f43f5e);
   background-size: 200% 200%;
+}
+/* Sign In gets a soft pine pill so it reads as a button, not stray text */
+html[data-theme="xmas"] .navbar-bg a[href="/account/login"] {
+  background: rgba(255, 255, 255, 0.65);
+  border: 1px solid rgba(21, 128, 61, 0.18);
+  color: rgb(var(--c-ink));
+  padding: 8px 16px;
+  font-size: 0.9rem;
+}
+html[data-theme="xmas"] .navbar-bg a[href="/account/login"]:hover {
+  background: rgba(255, 255, 255, 0.9);
+  border-color: rgba(21, 128, 61, 0.35);
+}
+/* Book Now is a hero-sized btn-primary — shrink it to menu scale under xmas */
+html[data-theme="xmas"] .navbar-bg .btn-book-now {
+  padding: 9px 22px;
+  font-size: 0.95rem;
 }
 @keyframes bookNowPulseXmas {
   0%, 100% {
-    box-shadow: 0 8px 24px rgba(220, 38, 38, 0.4), 0 0 0 0 rgba(220, 38, 38, 0.5);
+    box-shadow: 0 8px 24px rgba(225, 29, 72, 0.28), 0 0 0 0 rgba(225, 29, 72, 0.35);
     transform: scale(1) skewX(0deg);
   }
   30% {
-    box-shadow: 0 12px 32px rgba(220, 38, 38, 0.5), 0 0 0 12px rgba(220, 38, 38, 0);
+    box-shadow: 0 12px 32px rgba(225, 29, 72, 0.36), 0 0 0 12px rgba(225, 29, 72, 0);
     transform: scale(1.05) skewX(0deg);
   }
   50% {
-    box-shadow: 0 10px 28px rgba(220, 38, 38, 0.45), 0 0 0 6px rgba(250, 204, 21, 0);
+    box-shadow: 0 10px 28px rgba(225, 29, 72, 0.32), 0 0 0 6px rgba(251, 191, 36, 0);
     transform: scale(1.02) skewX(-1deg);
   }
   70% {
-    box-shadow: 0 12px 32px rgba(220, 38, 38, 0.5), 0 0 0 12px rgba(220, 38, 38, 0);
+    box-shadow: 0 12px 32px rgba(225, 29, 72, 0.36), 0 0 0 12px rgba(225, 29, 72, 0);
     transform: scale(1.05) skewX(0deg);
   }
 }
@@ -1210,18 +1259,19 @@ html[data-theme="xmas"] summary:focus-visible {
   outline-color: #dc2626;
 }
 
-/* Candy-stripe trim on the navbar */
+/* Subtle gold rule under the navbar — the old candy stripe read as a
+   frame and fought the garland. */
 html[data-theme="xmas"] .navbar-bg {
   background: var(--hero-grad);
-  border-bottom: 3px solid;
-  border-image: repeating-linear-gradient(90deg, #d92b3a 0 22px, #fdf3dd 22px 44px) 3;
+  border-bottom: 1px solid rgba(180, 130, 20, 0.3);
+  box-shadow: 0 6px 24px rgba(21, 60, 40, 0.12), 0 1px 0 rgba(180, 130, 20, 0.15);
 }
 html[data-theme="xmas"] .cta-gradient { background: linear-gradient(135deg, #b91c1c, #166534); }
 
 /* ==================== Christmas ambient decorations ==================== */
-/* See components/XmasDecor.tsx — falling snow, twinkling stars, snowdrift.
-   Same fixed overlay pattern as .halloween-decor: pointer-events none,
-   below the navbar (z-1000). */
+/* See components/XmasDecor.tsx — fairy-light garland, three-layer snow,
+   twinkling stars, presents on the snowdrift. Same fixed overlay pattern
+   as .halloween-decor: pointer-events none, below the navbar (z-1000). */
 .xmas-decor {
   position: fixed;
   inset: 0;
@@ -1232,6 +1282,100 @@ html[data-theme="xmas"] .cta-gradient { background: linear-gradient(135deg, #b91
 .xmas-decor > * {
   position: absolute;
   line-height: 1;
+}
+
+/* --- Fairy-light garland across the top --- */
+.xmas-garland {
+  left: 0;
+  right: 0;
+  top: 0;
+}
+.xmas-wire {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.xmas-bulb {
+  width: 9px;
+  height: 9px;
+  margin: -4.5px 0 0 -4.5px;
+  border-radius: 9999px;
+  transform: translateY(6px);
+  box-shadow:
+    0 0 6px 2px currentColor,
+    0 0 14px 5px currentColor;
+  animation: xmas-bulb-glow var(--dur, 3s) ease-in-out var(--delay, 0s) infinite;
+}
+@keyframes xmas-bulb-glow {
+  0%, 100% { opacity: 0.55; filter: brightness(0.85); }
+  50%      { opacity: 1;    filter: brightness(1.25); }
+}
+.xmas-star {
+  font-size: 22px;
+  color: #d97706;
+  text-shadow: 0 0 10px rgba(217, 119, 6, 0.55), 0 0 22px rgba(217, 119, 6, 0.3);
+  transform: translate(-50%, -50%);
+  animation: xmas-star-sway 5.5s ease-in-out infinite;
+  transform-origin: top center;
+}
+@keyframes xmas-star-sway {
+  0%, 100% { transform: translate(-50%, -50%) rotate(-6deg); }
+  50%      { transform: translate(-50%, -50%) rotate(6deg); }
+}
+
+/* --- Holly sprigs in the top corners --- */
+.xmas-holly {
+  top: 64px;
+  filter: drop-shadow(0 4px 8px rgba(21, 60, 40, 0.25));
+  animation: xmas-holly-sway 6s ease-in-out infinite;
+  transform-origin: top center;
+}
+.xmas-holly-left { left: 10px; }
+.xmas-holly-right { right: 10px; transform: scaleX(-1); }
+.xmas-holly-right { animation-name: xmas-holly-sway-r; }
+@keyframes xmas-holly-sway {
+  0%, 100% { transform: rotate(-4deg); }
+  50%      { transform: rotate(4deg); }
+}
+@keyframes xmas-holly-sway-r {
+  0%, 100% { transform: scaleX(-1) rotate(-4deg); }
+  50%      { transform: scaleX(-1) rotate(4deg); }
+}
+
+/* --- Festive hero badge (hidden unless data-theme="xmas") --- */
+.xmas-hero-badge { display: none; }
+html[data-theme="xmas"] .xmas-hero-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 18px;
+  margin-bottom: 18px;
+  border-radius: 9999px;
+  font-family: var(--font-xmas), var(--font-poppins), sans-serif;
+  font-weight: 600;
+  font-size: 0.85rem;
+  letter-spacing: 0.04em;
+  color: #be123c;
+  background: linear-gradient(135deg, rgba(254, 205, 211, 0.6), rgba(254, 240, 138, 0.55));
+  border: 1px solid rgba(190, 30, 60, 0.35);
+  box-shadow: 0 4px 16px rgba(190, 30, 60, 0.15);
+  animation: xmas-badge-float 4s ease-in-out infinite;
+}
+@keyframes xmas-badge-float {
+  0%, 100% { transform: translateY(0); }
+  50%      { transform: translateY(-3px); }
+}
+
+/* --- Presents on the drift --- */
+.xmas-gift {
+  transform-origin: bottom center;
+  filter: drop-shadow(0 6px 10px rgba(21, 60, 40, 0.25));
+  animation: xmas-gift-bob 4.5s ease-in-out var(--gift-delay, 0s) infinite;
+}
+@keyframes xmas-gift-bob {
+  0%, 100% { transform: translateY(0) rotate(-1.2deg); }
+  50%      { transform: translateY(-4px) rotate(1.2deg); }
 }
 
 @keyframes xmas-snow-fall {
@@ -1254,16 +1398,19 @@ html[data-theme="xmas"] .cta-gradient { background: linear-gradient(135deg, #b91
 }
 .xmas-twinkle {
   animation: xmas-twinkle var(--dur, 4s) ease-in-out var(--delay, 0s) infinite;
-  color: #fde68a;
-  text-shadow: 0 0 8px rgba(253, 230, 138, 0.6);
+  color: #d97706;
+  text-shadow: 0 0 8px rgba(217, 119, 6, 0.5);
 }
 
 .xmas-drift {
   left: 0;
   right: 0;
   bottom: 0;
-  height: 34vh;
-  background: linear-gradient(to top, rgba(224, 242, 254, 0.08), transparent);
+  height: 36vh;
+  background:
+    radial-gradient(60% 100% at 18% 100%, rgba(224, 242, 254, 0.55), transparent 70%),
+    radial-gradient(70% 110% at 82% 100%, rgba(254, 240, 246, 0.6), transparent 72%),
+    linear-gradient(to top, rgba(224, 242, 254, 0.4), transparent);
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -1274,4 +1421,9 @@ html[data-theme="xmas"] .cta-gradient { background: linear-gradient(135deg, #b91
     animation: none;
     opacity: 0.45;
   }
+  .xmas-bulb { animation: none; opacity: 0.9; }
+  .xmas-star { animation: none; }
+  .xmas-gift { animation: none; }
+  .xmas-holly { animation: none; }
+  .xmas-hero-badge { animation: none; }
 }

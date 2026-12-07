@@ -4,6 +4,7 @@ import { useEffect, useRef, useState, Suspense } from "react";
 import { useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { trackPurchase } from "@/lib/ad-tracking";
+import PageSkeleton from "@/components/PageSkeleton";
 
 type GiftCardInfo = {
   code: string;
@@ -159,7 +160,7 @@ function GiftCardSuccessInner() {
 
 export default function GiftCardSuccessPage() {
   return (
-    <Suspense fallback={<div className="min-h-[50vh] grid place-items-center text-ink-soft">Loading...</div>}>
+    <Suspense fallback={<PageSkeleton />}>
       <GiftCardSuccessInner />
     </Suspense>
   );

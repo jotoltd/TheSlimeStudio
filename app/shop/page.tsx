@@ -6,6 +6,7 @@ import Link from "next/link";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
 import ProductCard from "@/components/ProductCard";
+import PageSkeleton from "@/components/PageSkeleton";
 import { supabase, type Product, type ShopSettings } from "@/lib/supabase";
 import { useContent } from "@/lib/useContent";
 
@@ -94,7 +95,7 @@ export default function ShopPage() {
 
       {/* Loading state */}
       {!settingsLoaded ? (
-        <div className="min-h-[60vh] grid place-items-center text-ink-soft">Loading...</div>
+        <PageSkeleton />
       ) : !shopLive ? (
         <section className="bg-pagebg py-[50px] md:py-[70px] text-center px-4">
           <div className="container max-w-2xl">
@@ -165,7 +166,8 @@ export default function ShopPage() {
                 <div
                   className="hero-gradient relative w-[150px] h-[95px] rounded-xl shadow-lg overflow-hidden flex flex-col items-center justify-center gap-1"
                 >
-                  <Image src="/images/header_logo.png" alt="The Slime Studio" width={100} height={31} className="w-[100px] h-auto object-contain" />
+                  <Image src="/images/header_logo.png" alt="The Slime Studio" width={100} height={31} className="default-logo w-[100px] h-auto object-contain" />
+                  <Image src="/images/logo.png" alt="The Slime Studio" width={44} height={44} className="xmas-logo w-11 h-11 rounded-full object-cover bg-white ring-2 ring-amber-200" />
                   <span className="font-display text-[0.55rem] tracking-wide text-ink/70 uppercase">Gift Card</span>
                 </div>
                 {/* Bow */}

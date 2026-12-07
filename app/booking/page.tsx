@@ -6,6 +6,7 @@ import Link from "next/link";
 import Image from "next/image";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
+import PageSkeleton from "@/components/PageSkeleton";
 import Calendar from "@/components/Calendar";
 import { supabase, TIME_SLOTS as DEFAULT_SLOTS, SLOT_CAPACITY as DEFAULT_CAP, PRICE_PER_PERSON, MAX_DAILY_BOOKINGS as DEFAULT_MAX, STUDIO_MAPS_URL, PARKING_NOTE } from "@/lib/supabase";
 import type { BookingSettings, OpeningHour, DateOverride } from "@/lib/supabase";
@@ -1515,6 +1516,10 @@ function BookingPageInner() {
                     Secure payment · Instant email confirmation
                   </p>
                 )}
+                <p className="text-[0.75rem] text-ink-soft mt-3">
+                  Buying for someone else?{" "}
+                  <Link href="/gift-card" className="text-hot-pink font-medium hover:underline">Get them a gift card instead →</Link>
+                </p>
               </div>
               )}
             </form>
@@ -1641,7 +1646,7 @@ function BookingPageInner() {
 }
 export default function BookingPage() {
   return (
-    <Suspense fallback={<div className="min-h-[60vh] grid place-items-center text-ink-soft">Loading...</div>}>
+    <Suspense fallback={<PageSkeleton />}>
       <BookingPageInner />
     </Suspense>
   );

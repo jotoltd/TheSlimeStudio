@@ -6,6 +6,7 @@ import Link from "next/link";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
 import { trackPurchase, getGclid } from "@/lib/ad-tracking";
+import PageSkeleton from "@/components/PageSkeleton";
 
 type OrderDetails = {
   id: string;
@@ -71,7 +72,7 @@ function SuccessContent() {
     return (
       <>
         <Navbar />
-        <div className="min-h-[50vh] grid place-items-center text-ink-soft">Loading...</div>
+        <PageSkeleton />
         <Footer />
       </>
     );
@@ -161,7 +162,7 @@ function SuccessContent() {
 
 export default function ShopSuccessPage() {
   return (
-    <Suspense fallback={<div className="min-h-[50vh] grid place-items-center text-ink-soft">Loading...</div>}>
+    <Suspense fallback={<PageSkeleton />}>
       <SuccessContent />
     </Suspense>
   );

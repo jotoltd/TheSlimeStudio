@@ -57,7 +57,14 @@ export default function Footer() {
                 alt="The Slime Studio"
                 width={170}
                 height={53}
-                className="w-[170px] h-auto object-contain"
+                className="default-logo w-[170px] h-auto object-contain"
+              />
+              <Image
+                src="/images/logo.png"
+                alt="The Slime Studio"
+                width={48}
+                height={48}
+                className="xmas-logo w-12 h-12 rounded-full object-cover bg-white ring-2 ring-amber-200 shadow"
               />
             </div>
             <p className="text-[0.9rem] leading-relaxed text-ink-soft">
