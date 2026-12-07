@@ -360,11 +360,11 @@ export default function SpinWheel() {
                   <>
                     <p className="font-display text-[1.4rem] text-ink mb-1">You won {result.label}!</p>
                     <p className="text-ink-soft text-[0.85rem] mb-4">
-                      Your prize is saved — {authed ? "claim it below" : "create a free account to claim it"}.
+                      Your prize is saved on this device.
                     </p>
                     {needsLogin || authed === false ? (
                       <Link href="/account/login" className="btn-primary w-full block">
-                        Log In / Create Account to Claim
+                        Create Free Account to Claim Prize
                       </Link>
                     ) : (
                       <button onClick={handleClaim} disabled={claiming} className="btn-primary w-full">
@@ -373,9 +373,16 @@ export default function SpinWheel() {
                     )}
                     {needsLogin && (
                       <p className="text-[0.78rem] text-ink-soft mt-2">
-                        Your prize is saved on this device — log in and reopen the wheel to claim it.
+                        Log in and reopen the wheel — your prize will be waiting.
                       </p>
                     )}
+                    {error && <p className="text-hot-pink text-[0.85rem] mt-2">{error}</p>}
+                    <button
+                      onClick={() => { setPhase("form"); setResult(null); }}
+                      className="mt-3 text-[0.85rem] text-ink-soft underline underline-offset-2 hover:text-ink"
+                    >
+                      spin again instead
+                    </button>
                   </>
                 ) : (
                   <>
@@ -389,14 +396,19 @@ export default function SpinWheel() {
                   </>
                 )}
                 {error && <p className="text-hot-pink text-[0.85rem] mb-2">{error}</p>}
-                <div className="flex gap-2">
-                  <button onClick={() => { setPhase("form"); setResult(null); }} className="btn-primary flex-1">
-                    {result.won ? "Spin Again" : "Spin Again"}
-                  </button>
-                  <button onClick={() => setOpen(false)} className="px-5 py-3 rounded-full bg-ink/5 text-ink text-[0.9rem] font-medium hover:bg-ink/10">
-                    Done
-                  </button>
-                </div>
+                {!result.won && (
+                  <>
+                    <button onClick={() => { setPhase("form"); setResult(null); }} className="btn-primary w-full">
+                      Spin Again
+                    </button>
+                    <button
+                      onClick={() => setOpen(false)}
+                      className="mt-3 text-[0.85rem] text-ink-soft underline underline-offset-2 hover:text-ink"
+                    >
+                      done for now
+                    </button>
+                  </>
+                )}
               </div>
             )}
 
