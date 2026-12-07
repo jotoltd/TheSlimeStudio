@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import Image from "next/image";
 import { usePathname } from "next/navigation";
 import { supabase } from "@/lib/supabase";
 import { SPIN_SEGMENTS } from "@/lib/spin-prizes";
@@ -189,8 +190,9 @@ export default function SpinWheel() {
                     // bottom half 180° so nothing renders upside down.
                     const rot = m > 90 && m < 270 ? m + 180 : m;
                     const lines = seg.label === "BETTER LUCK" ? ["BETTER", "LUCK"] : [seg.label];
-                    // Two-line labels stack along the radius (inner → outer).
-                    const radii = lines.length === 2 ? [58, 74] : [66];
+                    // Two-line labels stack along the radius — outer first so
+                    // "BETTER" reads above "LUCK".
+                    const radii = lines.length === 2 ? [74, 58] : [66];
                     return lines.map((line, li) => {
                       const p = segmentPoint(100, 100, radii[li], m);
                       return (
@@ -215,9 +217,13 @@ export default function SpinWheel() {
                 </svg>
               </div>
               <div className="absolute inset-0 grid place-items-center pointer-events-none">
-                <div className="w-7 h-7 rounded-full bg-hot-pink text-on-accent grid place-items-center text-[0.7rem] font-bold shadow">
-                  SS
-                </div>
+                <Image
+                  src="/images/logo.png"
+                  alt="The Slime Studio"
+                  width={40}
+                  height={40}
+                  className="w-8 h-8 md:w-9 md:h-9 rounded-full object-cover"
+                />
               </div>
             </div>
 
