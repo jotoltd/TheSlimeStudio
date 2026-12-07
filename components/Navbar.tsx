@@ -232,7 +232,7 @@ export default function Navbar() {
               @keyframes menuSlide { from { opacity: 0; transform: translateY(-14px) scaleY(0.97); } to { opacity: 1; transform: translateY(0) scaleY(1); } }
               @keyframes linkIn { from { opacity: 0; transform: translateX(-10px); } to { opacity: 1; transform: translateX(0); } }
             `}</style>
-            <div className="relative bg-pagebg border-t border-ink/10 shadow-xl overflow-hidden">
+            <div className="relative hero-gradient border-t border-ink/10 shadow-xl overflow-hidden">
               {/* pastel blob decorations */}
               <div className="pointer-events-none absolute -top-10 -right-10 w-36 h-36 rounded-full bg-blush-pop/15 blur-2xl" />
               <div className="pointer-events-none absolute top-24 -left-12 w-32 h-32 rounded-full bg-aquamarine/20 blur-2xl" />
@@ -292,7 +292,7 @@ export default function Navbar() {
 
             {/* slime drip edge */}
             <svg viewBox="0 0 360 22" preserveAspectRatio="none" className="block w-full h-[22px]" aria-hidden="true">
-              <path fill="rgb(var(--c-body-bg))" d="M0,0 H360 V6 C350,6 348,14 340,14 C332,14 330,7 322,7 C314,7 312,15 304,15 C296,15 295,8 288,8 C281,8 280,13 273,13 C266,13 265,5 257,5 C249,5 247,12 239,12 C231,12 230,6 222,6 C214,6 212,11 204,11 C196,11 195,4 187,4 C179,4 177,10 169,10 C161,10 160,6 152,6 C144,6 142,13 134,13 C126,13 125,7 117,7 C109,7 108,14 100,14 C92,14 91,8 84,8 C77,8 76,12 69,12 C62,12 61,5 53,5 C45,5 43,11 35,11 C27,11 26,6 18,6 C10,6 8,3 0,3 Z" />
+              <path fill="#ffffff" d="M0,0 H360 V6 C350,6 348,14 340,14 C332,14 330,7 322,7 C314,7 312,15 304,15 C296,15 295,8 288,8 C281,8 280,13 273,13 C266,13 265,5 257,5 C249,5 247,12 239,12 C231,12 230,6 222,6 C214,6 212,11 204,11 C196,11 195,4 187,4 C179,4 177,10 169,10 C161,10 160,6 152,6 C144,6 142,13 134,13 C126,13 125,7 117,7 C109,7 108,14 100,14 C92,14 91,8 84,8 C77,8 76,12 69,12 C62,12 61,5 53,5 C45,5 43,11 35,11 C27,11 26,6 18,6 C10,6 8,3 0,3 Z" />
             </svg>
           </div>
         </>
