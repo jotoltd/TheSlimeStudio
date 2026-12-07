@@ -55,8 +55,9 @@ export default function PressiesPage() {
         setUnwrappedToday(!!d.unwrappedToday);
         setPlayed(d.played || 0);
         setPendingClaims(d.pending || 0);
+        setEnabled(d.enabled !== false);
       })
-      .catch(() => {});
+      .catch(() => setEnabled(true));
     fetch("/api/account/me")
       .then((r) => r.json())
       .then((d) => setAuthed(!!d.authenticated))
@@ -169,11 +170,16 @@ export default function PressiesPage() {
             <PressieScene
               ref={sceneRef}
               interactive={canPlay === true}
-              dimmed={unwrappedToday || result !== null}
+              dimmed={unwrappedToday || result !== null || enabled === false}
               activeIndex={unwrapping}
               onPick={unwrap}
             />
-            {unwrappedToday && !result && (
+            {enabled === false && (
+              <p className="mt-3 text-[0.9rem] font-medium text-ink-soft">
+                This game is unavailable right now — check back soon!
+              </p>
+            )}
+            {unwrappedToday && !result && enabled !== false && (
               <p className="mt-3 text-[0.9rem] font-medium text-ink-soft">
                 You&apos;ve unwrapped today&apos;s pressie — come back tomorrow!
               </p>

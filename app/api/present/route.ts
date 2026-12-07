@@ -14,11 +14,18 @@ export async function GET(req: NextRequest) {
   if (!token || token.length > 100) {
     return NextResponse.json({ pending: 0, claimed: 0 });
   }
-  const { data } = await supabaseAdmin
-    .from("spin_plays")
-    .select("status")
-    .eq("session_token", token)
-    .eq("game", GAME);
+  const [{ data }, { data: flag }] = await Promise.all([
+    supabaseAdmin
+      .from("spin_plays")
+      .select("status")
+      .eq("session_token", token)
+      .eq("game", GAME),
+    supabaseAdmin
+      .from("site_content")
+      .select("value")
+      .eq("key", "present_game_enabled")
+      .maybeSingle(),
+  ]);
   const rows = data || [];
   const dayStart = new Date();
   dayStart.setUTCHours(0, 0, 0, 0);
@@ -33,6 +40,7 @@ export async function GET(req: NextRequest) {
     claimed: rows.filter((r: { status: string }) => r.status === "claimed").length,
     played: rows.length,
     unwrappedToday: (todayCount || 0) > 0,
+    enabled: !flag || flag.value !== "false",
   });
 }
 
