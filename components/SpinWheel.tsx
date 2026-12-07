@@ -185,26 +185,31 @@ export default function SpinWheel() {
                   ))}
                   {SPIN_SEGMENTS.map((seg, i) => {
                     const m = i * 45 + 22.5;
-                    const p = segmentPoint(100, 100, 66, m);
                     // Lay the label along the wedge's radial axis; flip the
                     // bottom half 180° so nothing renders upside down.
                     const rot = m > 90 && m < 270 ? m + 180 : m;
-                    return (
-                      <text
-                        key={`t${i}`}
-                        x={p.x}
-                        y={p.y}
-                        textAnchor="middle"
-                        dominantBaseline="central"
-                        transform={`rotate(${rot} ${p.x} ${p.y})`}
-                        fontSize={seg.win && seg.label.includes("%") ? 11 : seg.win ? 9 : 8}
-                        fontWeight={700}
-                        fill={seg.win ? "#fff" : "#8a8a9e"}
-                        style={{ fontFamily: "inherit", letterSpacing: "0.02em" }}
-                      >
-                        {seg.label}
-                      </text>
-                    );
+                    const lines = seg.label === "BETTER LUCK" ? ["BETTER", "LUCK"] : [seg.label];
+                    // Two-line labels stack along the radius (inner → outer).
+                    const radii = lines.length === 2 ? [58, 74] : [66];
+                    return lines.map((line, li) => {
+                      const p = segmentPoint(100, 100, radii[li], m);
+                      return (
+                        <text
+                          key={`t${i}-${li}`}
+                          x={p.x}
+                          y={p.y}
+                          textAnchor="middle"
+                          dominantBaseline="central"
+                          transform={`rotate(${rot} ${p.x} ${p.y})`}
+                          fontSize={seg.win && seg.label.includes("%") ? 11 : seg.win ? 9 : 8}
+                          fontWeight={700}
+                          fill={seg.win ? "#fff" : "#8a8a9e"}
+                          style={{ fontFamily: "inherit", letterSpacing: "0.02em" }}
+                        >
+                          {line}
+                        </text>
+                      );
+                    });
                   })}
                   <circle cx="100" cy="100" r="14" fill="#fff" stroke="#ff2d78" strokeWidth="3" />
                 </svg>
