@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Image from "next/image";
+import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { supabase } from "@/lib/supabase";
 import {
@@ -15,6 +16,7 @@ import {
 const HIDDEN_PREFIXES = ["/admin", "/api", "/dashboard", "/booking", "/account", "/gift-card", "/shop", "/subscribe", "/loyalty"];
 const AUTO_OPEN_MS = 8000;
 const SPIN_MS = 4200;
+const SESSION_KEY = "spinSessionToken";
 
 const SEGMENT_COLORS = ["#ff2d78", "#64d8ec", "#e0b0ff", "#abf7dc", "#f2734c", "#cbbfe3"];
 const LOSE_COLOR = "#d9d9e6";
@@ -47,8 +49,23 @@ type SpinResult = {
   won: boolean;
   segment: number;
   label: string;
-  code: string | null;
+  playId: string;
 };
+
+type ClaimedCode = { label: string; code: string };
+
+function getSessionToken(): string {
+  try {
+    let t = localStorage.getItem(SESSION_KEY);
+    if (!t) {
+      t = crypto.randomUUID();
+      localStorage.setItem(SESSION_KEY, t);
+    }
+    return t;
+  } catch {
+    return "";
+  }
+}
 
 export default function SpinWheel() {
   const pathname = usePathname();
@@ -60,13 +77,19 @@ export default function SpinWheel() {
   const [enabled, setEnabled] = useState<boolean | null>(null);
   const [autopopup, setAutopopup] = useState(true);
   const [segments, setSegments] = useState<SpinSegment[]>(SPIN_SEGMENTS_DEFAULT);
-  const [email, setEmail] = useState("");
-  const [name, setName] = useState("");
   const [phase, setPhase] = useState<"form" | "spinning" | "result">("form");
   const [rotation, setRotation] = useState(0);
   const [result, setResult] = useState<SpinResult | null>(null);
   const [error, setError] = useState("");
-  const [copied, setCopied] = useState(false);
+  const [sessionToken, setSessionToken] = useState("");
+  const [pendingClaims, setPendingClaims] = useState(0);
+  const [played, setPlayed] = useState(0);
+  const [authed, setAuthed] = useState<boolean | null>(null);
+  const [claiming, setClaiming] = useState(false);
+  const [needsLogin, setNeedsLogin] = useState(false);
+  const [claimedCodes, setClaimedCodes] = useState<ClaimedCode[]>([]);
+  const [claimStats, setClaimStats] = useState<{ played: number; wins: number } | null>(null);
+  const [copiedCode, setCopiedCode] = useState<string | null>(null);
 
   // Load admin flags + prize config — fail open so a hiccup never hides it.
   useEffect(() => {
@@ -107,17 +130,39 @@ export default function SpinWheel() {
     return () => { document.body.style.overflow = ""; };
   }, [open]);
 
+  // When the modal opens: grab the session token, check for unclaimed prizes
+  // and whether the visitor is logged in.
+  useEffect(() => {
+    if (!open || hidden) return;
+    const token = getSessionToken();
+    setSessionToken(token);
+    setResult(null); setError(""); setClaimedCodes([]); setNeedsLogin(false); setClaimStats(null);
+    setPhase("form");
+    if (!token) return;
+    fetch(`/api/spin?token=${encodeURIComponent(token)}`)
+      .then((r) => r.json())
+      .then((d) => {
+        setPendingClaims(d.pending || 0);
+        setPlayed(d.played || 0);
+      })
+      .catch(() => {});
+    fetch("/api/account/me")
+      .then((r) => r.json())
+      .then((d) => setAuthed(!!d.authenticated))
+      .catch(() => setAuthed(false));
+  }, [open, hidden]);
+
   if (hidden || enabled !== true) return null;
 
   const count = segments.length;
   const step = 360 / count;
   const fsScale = count > 8 ? 0.8 : 1;
 
-  async function handleSpin(e: React.FormEvent) {
-    e.preventDefault();
+  async function handleSpin() {
     setError("");
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
-      setError("Please enter a valid email address.");
+    const token = sessionToken || getSessionToken();
+    if (!token) {
+      setError("Couldn't start a spin — please refresh and try again.");
       return;
     }
     setPhase("spinning");
@@ -125,7 +170,7 @@ export default function SpinWheel() {
       const res = await fetch("/api/spin", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email: email.trim(), name: name.trim() || undefined }),
+        body: JSON.stringify({ sessionToken: token }),
       });
       const data = await res.json();
       if (!res.ok) {
@@ -133,19 +178,18 @@ export default function SpinWheel() {
         setPhase("form");
         return;
       }
+      setPlayed((p) => p + 1);
       // Rotate so the winning segment's centre lands under the pointer (top).
-      // Segment i centre sits at screen-angle i*step+step/2 clockwise from
-      // top; content moves clockwise by `rotation`, so the final rotation
-      // must be ≡ -(centre - jitter) (mod 360). Account for the current
-      // rotation's remainder — after the first spin it isn't a multiple of 360.
+      // Final rotation must be ≡ -(centre - jitter) (mod 360), accounting for
+      // the current rotation's remainder.
       const centre = data.segment * step + step / 2;
       const jitter = Math.random() * (step * 0.35) - step * 0.175;
       const offset = (((360 - centre + jitter) % 360) + 360) % 360;
       const currentMod = ((rotation % 360) + 360) % 360;
       const delta = (((offset - currentMod) % 360) + 360) % 360;
-      const target = rotation + 360 * 5 + delta;
-      setRotation(target);
+      setRotation(rotation + 360 * 5 + delta);
       setResult(data as SpinResult);
+      if (data.won) setPendingClaims((p) => p + 1);
       setTimeout(() => setPhase("result"), SPIN_MS + 150);
     } catch {
       setError("Something went wrong — please try again.");
@@ -153,26 +197,53 @@ export default function SpinWheel() {
     }
   }
 
-  async function copyCode() {
-    if (!result?.code) return;
+  async function handleClaim() {
+    setClaiming(true); setError(""); setNeedsLogin(false);
     try {
-      await navigator.clipboard.writeText(result.code);
-      setCopied(true);
-      setTimeout(() => setCopied(false), 2000);
+      const res = await fetch("/api/spin/claim", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ sessionToken }),
+      });
+      const data = await res.json();
+      if (res.status === 401 || data.loginRequired) {
+        setNeedsLogin(true);
+        setAuthed(false);
+        return;
+      }
+      if (!res.ok) {
+        setError(data.error || "Couldn't claim your prize — please try again.");
+        return;
+      }
+      setClaimedCodes(data.codes || []);
+      setClaimStats(data.stats || null);
+      setPendingClaims(0);
+    } catch {
+      setError("Couldn't claim your prize — please try again.");
+    } finally {
+      setClaiming(false);
+    }
+  }
+
+  async function copyCode(code: string) {
+    try {
+      await navigator.clipboard.writeText(code);
+      setCopiedCode(code);
+      setTimeout(() => setCopiedCode(null), 2000);
     } catch {}
   }
 
   return (
     <>
-      {/* Floating trigger */}
+      {/* Floating trigger — shows pending count when prizes are waiting */}
       {!open && (
         <button
-          onClick={() => { setOpen(true); setPhase("form"); setResult(null); setError(""); }}
+          onClick={() => setOpen(true)}
           className="fixed bottom-24 md:bottom-6 right-4 md:right-6 z-[800] flex items-center gap-2 bg-hot-pink text-on-accent font-display font-semibold text-[0.9rem] pl-4 pr-5 py-3.5 rounded-full shadow-lg hover:scale-105 active:scale-95 transition-transform"
           aria-label="Spin to win a discount"
         >
           <span className="text-lg" aria-hidden="true">🎡</span>
-          Spin to Win
+          {pendingClaims > 0 ? `Claim ${pendingClaims} prize${pendingClaims > 1 ? "s" : ""}!` : "Spin to Win"}
         </button>
       )}
 
@@ -192,8 +263,19 @@ export default function SpinWheel() {
               Spin to Win!
             </h2>
             <p className="text-ink-soft text-[0.85rem] mb-5">
-              Enter your email for a chance at discounts on bookings &amp; shop orders.
+              Free spins, real discounts — create an account to claim your prizes.
             </p>
+
+            {/* Pending prizes banner */}
+            {pendingClaims > 0 && phase === "form" && (
+              <button
+                onClick={handleClaim}
+                disabled={claiming}
+                className="w-full mb-4 py-3 rounded-2xl bg-hot-pink text-on-accent font-display font-semibold hover:opacity-90 disabled:opacity-60 transition-opacity"
+              >
+                {claiming ? "Claiming…" : `🎁 Claim ${pendingClaims} unclaimed prize${pendingClaims > 1 ? "s" : ""}`}
+              </button>
+            )}
 
             {/* Wheel */}
             <div className="relative w-56 h-56 md:w-64 md:h-64 mx-auto mb-5">
@@ -256,63 +338,94 @@ export default function SpinWheel() {
             </div>
 
             {phase === "form" && (
-              <form onSubmit={handleSpin} className="space-y-3">
-                <input
-                  type="text"
-                  value={name}
-                  onChange={(e) => setName(e.target.value)}
-                  placeholder="Your name (optional)"
-                  className="w-full px-4 py-3 rounded-2xl border-2 border-ink/10 text-ink text-[0.95rem] focus:border-hot-pink focus:outline-none"
-                />
-                <input
-                  type="email"
-                  required
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  placeholder="Email address *"
-                  className="w-full px-4 py-3 rounded-2xl border-2 border-ink/10 text-ink text-[0.95rem] focus:border-hot-pink focus:outline-none"
-                />
+              <div className="space-y-3">
                 {error && <p className="text-hot-pink text-[0.85rem]">{error}</p>}
-                <button type="submit" className="btn-primary w-full">
-                  Spin the Wheel
+                <button onClick={handleSpin} className="btn-primary w-full">
+                  {played > 0 ? "Spin Again" : "Spin the Wheel"}
                 </button>
                 <p className="text-[0.72rem] text-ink-soft">
-                  One spin per day. Discount codes are emailed to you and valid for 30 days.
+                  {played > 0 ? `${played} spin${played === 1 ? "" : "s"} so far — ` : ""}
+                  Prizes are saved to this device; create a free account to claim them. Codes are single-use, valid 30 days.
                 </p>
-              </form>
+              </div>
             )}
 
             {phase === "spinning" && (
               <p className="text-ink-soft text-[0.95rem] py-4">Spinning… good luck!</p>
             )}
 
-            {phase === "result" && result && (
+            {phase === "result" && result && claimedCodes.length === 0 && (
               <div>
                 {result.won ? (
                   <>
                     <p className="font-display text-[1.4rem] text-ink mb-1">You won {result.label}!</p>
-                    <p className="text-ink-soft text-[0.85rem] mb-4">Your code is on its way to your inbox:</p>
-                    {result.code && (
-                      <button
-                        onClick={copyCode}
-                        className="w-full py-3.5 rounded-2xl bg-ink text-on-accent font-mono font-bold text-[1.05rem] tracking-widest hover:bg-ink/90 transition-colors"
-                      >
-                        {result.code} {copied ? "— copied!" : "(tap to copy)"}
+                    <p className="text-ink-soft text-[0.85rem] mb-4">
+                      Your prize is saved — {authed ? "claim it below" : "create a free account to claim it"}.
+                    </p>
+                    {needsLogin || authed === false ? (
+                      <Link href="/account/login" className="btn-primary w-full block">
+                        Log In / Create Account to Claim
+                      </Link>
+                    ) : (
+                      <button onClick={handleClaim} disabled={claiming} className="btn-primary w-full">
+                        {claiming ? "Claiming…" : "Claim Prize"}
                       </button>
                     )}
-                    <p className="text-[0.75rem] text-ink-soft mt-3">
-                      One use, valid for 30 days. Enter it at checkout on bookings or shop orders.
-                    </p>
+                    {needsLogin && (
+                      <p className="text-[0.78rem] text-ink-soft mt-2">
+                        Your prize is saved on this device — log in and reopen the wheel to claim it.
+                      </p>
+                    )}
                   </>
                 ) : (
                   <>
                     <p className="font-display text-[1.4rem] text-ink mb-2">Better luck next time!</p>
-                    <p className="text-ink-soft text-[0.9rem]">
-                      You landed on {result.label} — but you&apos;re on the list now, so keep an eye on your inbox for offers.
+                    <p className="text-ink-soft text-[0.9rem] mb-1">
+                      You landed on {result.label}.
+                    </p>
+                    <p className="text-[0.78rem] text-ink-soft mb-4">
+                      {played} spin{played === 1 ? "" : "s"} so far — every win is saved until you claim it.
                     </p>
                   </>
                 )}
-                <button onClick={() => setOpen(false)} className="btn-primary w-full mt-5">
+                {error && <p className="text-hot-pink text-[0.85rem] mb-2">{error}</p>}
+                <div className="flex gap-2">
+                  <button onClick={() => { setPhase("form"); setResult(null); }} className="btn-primary flex-1">
+                    {result.won ? "Spin Again" : "Spin Again"}
+                  </button>
+                  <button onClick={() => setOpen(false)} className="px-5 py-3 rounded-full bg-ink/5 text-ink text-[0.9rem] font-medium hover:bg-ink/10">
+                    Done
+                  </button>
+                </div>
+              </div>
+            )}
+
+            {claimedCodes.length > 0 && (
+              <div>
+                <p className="font-display text-[1.4rem] text-ink mb-1">
+                  {claimedCodes.length === 1 ? "Prize claimed!" : `${claimedCodes.length} prizes claimed!`}
+                </p>
+                <p className="text-ink-soft text-[0.85rem] mb-4">
+                  Codes sent to your email — single-use, valid 30 days:
+                </p>
+                <div className="space-y-2 mb-4">
+                  {claimedCodes.map((c) => (
+                    <button
+                      key={c.code}
+                      onClick={() => copyCode(c.code)}
+                      className="w-full py-3 rounded-2xl bg-ink text-on-accent font-mono font-bold text-[0.95rem] tracking-widest hover:bg-ink/90 transition-colors"
+                    >
+                      {c.code} <span className="font-sans font-normal text-[0.75rem] opacity-70">({c.label})</span>
+                      {copiedCode === c.code ? " — copied!" : ""}
+                    </button>
+                  ))}
+                </div>
+                {claimStats && (
+                  <p className="text-[0.78rem] text-ink-soft mb-3">
+                    Lifetime: {claimStats.played} spins · {claimStats.wins} prizes claimed
+                  </p>
+                )}
+                <button onClick={() => setOpen(false)} className="btn-primary w-full">
                   Done
                 </button>
               </div>
