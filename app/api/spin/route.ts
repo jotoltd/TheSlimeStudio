@@ -13,6 +13,17 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: "Too many spins. Please try again later." }, { status: 429 });
   }
 
+  // Admin kill-switch — the wheel UI hides itself, but enforce it here too so
+  // a direct API call can't mint codes while the feature is off.
+  const { data: flag } = await supabaseAdmin
+    .from("site_content")
+    .select("value")
+    .eq("key", "spin_wheel_enabled")
+    .maybeSingle();
+  if (flag?.value === "false") {
+    return NextResponse.json({ error: "The spin wheel is currently unavailable." }, { status: 403 });
+  }
+
   const { email, name } = (await req.json()) as { email?: string; name?: string };
   const cleanEmail = String(email || "").trim().toLowerCase();
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {

@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { usePathname } from "next/navigation";
+import { supabase } from "@/lib/supabase";
 import { SPIN_SEGMENTS } from "@/lib/spin-prizes";
 
 // Don't interrupt transactional flows or admin areas.
@@ -37,6 +38,10 @@ export default function SpinWheel() {
   const hidden = HIDDEN_PREFIXES.some((p) => pathname.startsWith(p));
 
   const [open, setOpen] = useState(false);
+  // Admin-controlled flags in site_content. null = not loaded yet — render
+  // nothing until we know, so a disabled wheel never flashes on screen.
+  const [enabled, setEnabled] = useState<boolean | null>(null);
+  const [autopopup, setAutopopup] = useState(true);
   const [email, setEmail] = useState("");
   const [name, setName] = useState("");
   const [phase, setPhase] = useState<"form" | "spinning" | "result">("form");
@@ -45,23 +50,45 @@ export default function SpinWheel() {
   const [error, setError] = useState("");
   const [copied, setCopied] = useState(false);
 
-  // Auto-open once per visitor, a few seconds after landing.
+  // Load admin flags — fail open so a hiccup never hides the feature.
   useEffect(() => {
     if (hidden) return;
+    let cancelled = false;
+    (async () => {
+      try {
+        const { data } = await supabase
+          .from("site_content")
+          .select("key, value")
+          .in("key", ["spin_wheel_enabled", "spin_wheel_autopopup"]);
+        if (cancelled) return;
+        const map: Record<string, string> = {};
+        (data || []).forEach((r: { key: string; value: string }) => { map[r.key] = r.value; });
+        setEnabled(map.spin_wheel_enabled !== "false");
+        setAutopopup(map.spin_wheel_autopopup !== "false");
+      } catch {
+        if (!cancelled) setEnabled(true);
+      }
+    })();
+    return () => { cancelled = true; };
+  }, [hidden]);
+
+  // Auto-open once per visitor, a few seconds after landing.
+  useEffect(() => {
+    if (hidden || enabled !== true || !autopopup) return;
     try {
       if (localStorage.getItem("spinWheelShown")) return;
       localStorage.setItem("spinWheelShown", "1");
     } catch {}
     const t = setTimeout(() => setOpen(true), AUTO_OPEN_MS);
     return () => clearTimeout(t);
-  }, [hidden]);
+  }, [hidden, enabled, autopopup]);
 
   useEffect(() => {
     document.body.style.overflow = open ? "hidden" : "";
     return () => { document.body.style.overflow = ""; };
   }, [open]);
 
-  if (hidden) return null;
+  if (hidden || enabled !== true) return null;
 
   async function handleSpin(e: React.FormEvent) {
     e.preventDefault();
@@ -238,7 +265,7 @@ export default function SpinWheel() {
                   <>
                     <p className="font-display text-[1.4rem] text-ink mb-2">Better luck next time!</p>
                     <p className="text-ink-soft text-[0.9rem]">
-                      You landed on {result.label} — but you're on the list now, so keep an eye on your inbox for offers.
+                      You landed on {result.label} — but you&apos;re on the list now, so keep an eye on your inbox for offers.
                     </p>
                   </>
                 )}

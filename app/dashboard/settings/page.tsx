@@ -57,6 +57,11 @@ export default function SettingsPage() {
   const [savingLoyalty, setSavingLoyalty] = useState(false);
   const [loyaltyMsg, setLoyaltyMsg] = useState("");
 
+  // Spin to Win wheel (stored in site_content, not site_settings)
+  const [spinEnabled, setSpinEnabled] = useState(true);
+  const [spinAutopopup, setSpinAutopopup] = useState(true);
+  const [spinMsg, setSpinMsg] = useState("");
+
   // Stripe settings
   const [stripeMode, setStripeMode] = useState<"live" | "test">("test");
   const [stripeConfigured, setStripeConfigured] = useState(false);
@@ -156,6 +161,14 @@ export default function SettingsPage() {
       const data = await res.json();
       if (data.admins) setAdminList(data.admins);
     } catch {}
+
+    try {
+      const res = await fetch("/api/admin/content");
+      const data = await res.json();
+      const map = data.content || {};
+      setSpinEnabled(map.spin_wheel_enabled !== "false");
+      setSpinAutopopup(map.spin_wheel_autopopup !== "false");
+    } catch {}
   }
 
   async function addAdmin() {
@@ -242,6 +255,33 @@ export default function SettingsPage() {
     setSiteSettings({ ...siteSettings, referrals_enabled: newVal });
     const err = await saveSettings("site_settings", { referrals_enabled: newVal });
     if (err) setSiteSettings({ ...siteSettings, referrals_enabled: !newVal });
+  }
+
+  async function saveSpinFlag(key: "spin_wheel_enabled" | "spin_wheel_autopopup", val: boolean) {
+    try {
+      const res = await fetch("/api/admin/content", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ entries: { [key]: val ? "true" : "false" } }),
+      });
+      return res.ok ? null : "Failed to save";
+    } catch {
+      return "Network error";
+    }
+  }
+
+  async function toggleSpinEnabled() {
+    const nv = !spinEnabled;
+    setSpinEnabled(nv); setSpinMsg("");
+    const err = await saveSpinFlag("spin_wheel_enabled", nv);
+    if (err) { setSpinEnabled(!nv); setSpinMsg(err); }
+  }
+
+  async function toggleSpinAutopopup() {
+    const nv = !spinAutopopup;
+    setSpinAutopopup(nv); setSpinMsg("");
+    const err = await saveSpinFlag("spin_wheel_autopopup", nv);
+    if (err) { setSpinAutopopup(!nv); setSpinMsg(err); }
   }
 
   async function saveLoyaltySettings() {
@@ -445,6 +485,51 @@ export default function SettingsPage() {
                 />
               </button>
             </div>
+          </div>
+
+          <div className="border-t border-ink/[0.08] pt-6 mt-6">
+            <div className="flex items-center justify-between flex-wrap gap-4">
+              <div>
+                <h2 className="font-display text-[1.1rem] mb-1">🎡 Spin to Win Wheel</h2>
+                <p className="text-[0.85rem] text-ink-soft">
+                  {spinEnabled
+                    ? "ON — floating button on public pages, visitors can win discount codes"
+                    : "OFF — wheel hidden and spins are rejected"}
+                </p>
+              </div>
+              <button
+                onClick={toggleSpinEnabled}
+                className={`relative w-16 h-9 rounded-full transition-colors ${spinEnabled ? "bg-green-400" : "bg-ink/15"}`}
+              >
+                <span
+                  className={`absolute top-1 left-1 w-7 h-7 rounded-full bg-white shadow-sm transition-transform ${
+                    spinEnabled ? "translate-x-7" : ""
+                  }`}
+                />
+              </button>
+            </div>
+            <div className="flex items-center justify-between flex-wrap gap-4 mt-5 pl-1">
+              <div>
+                <p className="text-[0.9rem] font-medium text-ink">Auto-popup on visit</p>
+                <p className="text-[0.8rem] text-ink-soft">
+                  {spinAutopopup
+                    ? "ON — wheel pops up once per visitor ~8s after landing"
+                    : "OFF — visitors must tap the floating button"}
+                </p>
+              </div>
+              <button
+                onClick={toggleSpinAutopopup}
+                disabled={!spinEnabled}
+                className={`relative w-16 h-9 rounded-full transition-colors ${spinAutopopup && spinEnabled ? "bg-green-400" : "bg-ink/15"} disabled:opacity-50`}
+              >
+                <span
+                  className={`absolute top-1 left-1 w-7 h-7 rounded-full bg-white shadow-sm transition-transform ${
+                    spinAutopopup && spinEnabled ? "translate-x-7" : ""
+                  }`}
+                />
+              </button>
+            </div>
+            {spinMsg && <p className="text-[0.85rem] mt-3 text-red-600">{spinMsg}</p>}
           </div>
 
           <div className="border-t border-ink/[0.08] pt-6 mt-6">
