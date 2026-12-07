@@ -14,15 +14,17 @@ export type SpinSegment = {
 export const SPIN_CONFIG_KEY = "spin_prizes";
 export const MAX_SPIN_SEGMENTS = 12;
 
+// ~24% win rate — one spin per visitor per day, so losses must dominate or
+// every winner costs real money.
 export const SPIN_SEGMENTS_DEFAULT: SpinSegment[] = [
-  { label: "10% OFF", win: true, discountType: "percentage", value: 10, weight: 20 },
-  { label: "BETTER LUCK", win: false, weight: 18 },
-  { label: "£5 OFF", win: true, discountType: "fixed", value: 5, weight: 20 },
-  { label: "15% OFF", win: true, discountType: "percentage", value: 15, weight: 14 },
-  { label: "£8 OFF", win: true, discountType: "fixed", value: 8, weight: 10 },
-  { label: "20% OFF", win: true, discountType: "percentage", value: 20, weight: 8 },
-  { label: "10% OFF", win: true, discountType: "percentage", value: 10, weight: 6 },
-  { label: "BETTER LUCK", win: false, weight: 4 },
+  { label: "10% OFF", win: true, discountType: "percentage", value: 10, weight: 5 },
+  { label: "BETTER LUCK", win: false, weight: 28 },
+  { label: "£5 OFF", win: true, discountType: "fixed", value: 5, weight: 5 },
+  { label: "15% OFF", win: true, discountType: "percentage", value: 15, weight: 3 },
+  { label: "£10 OFF", win: true, discountType: "fixed", value: 10, weight: 1 },
+  { label: "20% OFF", win: true, discountType: "percentage", value: 20, weight: 1 },
+  { label: "10% OFF", win: true, discountType: "percentage", value: 10, weight: 2 },
+  { label: "BETTER LUCK", win: false, weight: 25 },
 ];
 
 // Parse + sanitise a stored prize table. Anything malformed falls back to

@@ -85,6 +85,7 @@ export default function SpinWheel() {
   const [sessionToken, setSessionToken] = useState("");
   const [pendingClaims, setPendingClaims] = useState(0);
   const [played, setPlayed] = useState(0);
+  const [spunToday, setSpunToday] = useState(false);
   const [authed, setAuthed] = useState<boolean | null>(null);
   const [claiming, setClaiming] = useState(false);
   const [needsLogin, setNeedsLogin] = useState(false);
@@ -145,6 +146,7 @@ export default function SpinWheel() {
       .then((d) => {
         setPendingClaims(d.pending || 0);
         setPlayed(d.played || 0);
+        setSpunToday(!!d.spunToday);
       })
       .catch(() => {});
     fetch("/api/account/me")
@@ -180,6 +182,7 @@ export default function SpinWheel() {
         return;
       }
       setPlayed((p) => p + 1);
+      setSpunToday(true);
       // Rotate so the winning segment's centre lands under the pointer (top).
       // Final rotation must be ≡ -(centre - jitter) (mod 360), accounting for
       // the current rotation's remainder.
@@ -341,12 +344,20 @@ export default function SpinWheel() {
             {phase === "form" && (
               <div className="space-y-3">
                 {error && <p className="text-hot-pink text-[0.85rem]">{error}</p>}
-                <button onClick={handleSpin} className="btn-primary w-full">
-                  {played > 0 ? "Spin Again" : "Spin the Wheel"}
-                </button>
+                {spunToday ? (
+                  <div className="py-3">
+                    <p className="font-display text-[1.1rem] text-ink mb-1">That's your spin for today!</p>
+                    <p className="text-ink-soft text-[0.85rem]">
+                      Come back tomorrow for another chance to win.
+                    </p>
+                  </div>
+                ) : (
+                  <button onClick={handleSpin} className="btn-primary w-full">
+                    Spin the Wheel
+                  </button>
+                )}
                 <p className="text-[0.72rem] text-ink-soft">
-                  {played > 0 ? `${played} spin${played === 1 ? "" : "s"} so far — ` : ""}
-                  Win a prize? Sign in or register to claim it. Codes are single-use, valid 30 days.
+                  One spin per day. Win a prize? Sign in or register to claim it. Codes are single-use, valid 30 days.
                 </p>
               </div>
             )}
@@ -409,23 +420,15 @@ export default function SpinWheel() {
                       You landed on {result.label}.
                     </p>
                     <p className="text-[0.78rem] text-ink-soft mb-4">
-                      {played} spin{played === 1 ? "" : "s"} so far — every win is saved until you claim it.
+                      That's your spin for today — come back tomorrow for another chance.
                     </p>
                   </>
                 )}
                 {error && <p className="text-hot-pink text-[0.85rem] mb-2">{error}</p>}
                 {!result.won && (
-                  <>
-                    <button onClick={() => { setPhase("form"); setResult(null); }} className="btn-primary w-full">
-                      Spin Again
-                    </button>
-                    <button
-                      onClick={() => setOpen(false)}
-                      className="mt-3 text-[0.85rem] text-ink-soft underline underline-offset-2 hover:text-ink"
-                    >
-                      done for now
-                    </button>
-                  </>
+                  <button onClick={() => setOpen(false)} className="btn-primary w-full">
+                    Done
+                  </button>
                 )}
               </div>
             )}

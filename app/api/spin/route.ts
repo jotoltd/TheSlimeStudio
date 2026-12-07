@@ -18,10 +18,18 @@ export async function GET(req: NextRequest) {
     .select("status")
     .eq("session_token", token);
   const rows = data || [];
+  const dayStart = new Date();
+  dayStart.setUTCHours(0, 0, 0, 0);
+  const { count: todayCount } = await supabaseAdmin
+    .from("spin_plays")
+    .select("id", { count: "exact", head: true })
+    .eq("session_token", token)
+    .gte("created_at", dayStart.toISOString());
   return NextResponse.json({
     pending: rows.filter((r: { status: string }) => r.status === "unclaimed").length,
     claimed: rows.filter((r: { status: string }) => r.status === "claimed").length,
     played: rows.length,
+    spunToday: (todayCount || 0) > 0,
   });
 }
 
@@ -54,6 +62,21 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: "The spin wheel is currently unavailable." }, { status: 403 });
   }
   const segments = parseSpinSegments(flagMap[SPIN_CONFIG_KEY]);
+
+  // Hard limit: one spin per session per day (UTC).
+  const dayStart = new Date();
+  dayStart.setUTCHours(0, 0, 0, 0);
+  const { count: todayCount } = await supabaseAdmin
+    .from("spin_plays")
+    .select("id", { count: "exact", head: true })
+    .eq("session_token", token)
+    .gte("created_at", dayStart.toISOString());
+  if ((todayCount || 0) > 0) {
+    return NextResponse.json(
+      { error: "You've already had your spin today — come back tomorrow for another chance!" },
+      { status: 429 }
+    );
+  }
 
   const segmentIndex = pickSpinSegment(segments);
   const segment = segments[segmentIndex];
