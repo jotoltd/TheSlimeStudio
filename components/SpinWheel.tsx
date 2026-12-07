@@ -113,10 +113,15 @@ export default function SpinWheel() {
       }
       // Rotate so the winning segment's centre lands under the pointer (top).
       // Segment i centre sits at screen-angle i*45+22.5 clockwise from top;
-      // content moves clockwise by `rotation`, so target ≡ -centre (mod 360).
+      // content moves clockwise by `rotation`, so the final rotation must be
+      // ≡ -(centre - jitter) (mod 360). Account for the current rotation's
+      // remainder — after the first spin it isn't a multiple of 360.
       const centre = data.segment * 45 + 22.5;
-      const jitter = (Math.random() * 16 - 8);
-      const target = rotation + 360 * 5 + ((360 - centre + jitter) % 360);
+      const jitter = Math.random() * 16 - 8;
+      const offset = (((360 - centre + jitter) % 360) + 360) % 360;
+      const currentMod = ((rotation % 360) + 360) % 360;
+      const delta = (((offset - currentMod) % 360) + 360) % 360;
+      const target = rotation + 360 * 5 + delta;
       setRotation(target);
       setResult(data as SpinResult);
       setTimeout(() => setPhase("result"), SPIN_MS + 150);
