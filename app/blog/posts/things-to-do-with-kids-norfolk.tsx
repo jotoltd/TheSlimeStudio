@@ -3,7 +3,7 @@ import type { PostMeta } from "../posts";
 
 export const meta: PostMeta = {
   slug: "things-to-do-with-kids-norfolk",
-  title: "Things to Do With Kids in Norfolk: A Local's Honest List",
+  title: "Days Out With Kids in Norfolk: A Local's Honest List",
   description:
     "Rainy day? School holiday? Weekend to fill? Our pick of genuinely fun things to do with children in Norfolk — including why a slime-making session in Holt is worth the drive.",
   date: "2026-11-15",
