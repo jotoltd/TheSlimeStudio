@@ -279,13 +279,6 @@ export default function Navbar() {
                 >
                   {customerName ? `Account (${customerName.split(" ")[0]})` : "Sign In"}
                 </Link>
-                <Link
-                  href="/contact"
-                  onClick={() => setOpen(false)}
-                  className="flex-1 text-center py-2.5 rounded-2xl bg-ink/[0.05] font-display text-[0.9rem] text-ink hover:bg-ink/10 transition-colors"
-                >
-                  Contact
-                </Link>
                 {customerName && (
                   <button
                     onClick={() => { setOpen(false); handleLogout(); }}
