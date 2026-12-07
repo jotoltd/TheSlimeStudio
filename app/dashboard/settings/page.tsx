@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { type BookingSettings, type SiteSettings, type SiteTheme, TIME_SLOTS as DEFAULT_SLOTS, SLOT_CAPACITY as DEFAULT_CAP, MAX_DAILY_BOOKINGS as DEFAULT_MAX, STAMPS_PER_REWARD as DEFAULT_STAMPS } from "@/lib/supabase";
+import { SPIN_CONFIG_KEY, SPIN_SEGMENTS_DEFAULT, MAX_SPIN_SEGMENTS, parseSpinSegments, type SpinSegment } from "@/lib/spin-prizes";
 
 const THEME_OPTIONS: { key: SiteTheme; icon: string; name: string; desc: string; swatch: string }[] = [
   {
@@ -61,6 +62,9 @@ export default function SettingsPage() {
   const [spinEnabled, setSpinEnabled] = useState(true);
   const [spinAutopopup, setSpinAutopopup] = useState(true);
   const [spinMsg, setSpinMsg] = useState("");
+  const [spinPrizes, setSpinPrizes] = useState<SpinSegment[]>(SPIN_SEGMENTS_DEFAULT);
+  const [savingPrizes, setSavingPrizes] = useState(false);
+  const [prizeMsg, setPrizeMsg] = useState("");
 
   // Stripe settings
   const [stripeMode, setStripeMode] = useState<"live" | "test">("test");
@@ -168,6 +172,7 @@ export default function SettingsPage() {
       const map = data.content || {};
       setSpinEnabled(map.spin_wheel_enabled !== "false");
       setSpinAutopopup(map.spin_wheel_autopopup !== "false");
+      setSpinPrizes(parseSpinSegments(map[SPIN_CONFIG_KEY]));
     } catch {}
   }
 
@@ -257,17 +262,21 @@ export default function SettingsPage() {
     if (err) setSiteSettings({ ...siteSettings, referrals_enabled: !newVal });
   }
 
-  async function saveSpinFlag(key: "spin_wheel_enabled" | "spin_wheel_autopopup", val: boolean) {
+  async function saveContentEntries(entries: Record<string, string>) {
     try {
       const res = await fetch("/api/admin/content", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ entries: { [key]: val ? "true" : "false" } }),
+        body: JSON.stringify({ entries }),
       });
       return res.ok ? null : "Failed to save";
     } catch {
       return "Network error";
     }
+  }
+
+  async function saveSpinFlag(key: "spin_wheel_enabled" | "spin_wheel_autopopup", val: boolean) {
+    return saveContentEntries({ [key]: val ? "true" : "false" });
   }
 
   async function toggleSpinEnabled() {
@@ -282,6 +291,26 @@ export default function SettingsPage() {
     setSpinAutopopup(nv); setSpinMsg("");
     const err = await saveSpinFlag("spin_wheel_autopopup", nv);
     if (err) { setSpinAutopopup(!nv); setSpinMsg(err); }
+  }
+
+  function updatePrize(i: number, patch: Partial<SpinSegment>) {
+    setSpinPrizes((prev) => prev.map((s, idx) => (idx === i ? { ...s, ...patch } : s)));
+  }
+
+  function addPrize() {
+    if (spinPrizes.length >= MAX_SPIN_SEGMENTS) return;
+    setSpinPrizes((prev) => [...prev, { label: "NEW PRIZE", win: true, discountType: "percentage", value: 10, weight: 10 }]);
+  }
+
+  function removePrize(i: number) {
+    setSpinPrizes((prev) => prev.filter((_, idx) => idx !== i));
+  }
+
+  async function savePrizes() {
+    setSavingPrizes(true); setPrizeMsg("");
+    const err = await saveContentEntries({ [SPIN_CONFIG_KEY]: JSON.stringify(spinPrizes) });
+    setSavingPrizes(false);
+    setPrizeMsg(err || "Prizes saved — live on the wheel within a minute.");
   }
 
   async function saveLoyaltySettings() {
@@ -530,6 +559,101 @@ export default function SettingsPage() {
               </button>
             </div>
             {spinMsg && <p className="text-[0.85rem] mt-3 text-red-600">{spinMsg}</p>}
+
+            {/* Prize table editor */}
+            <div className="border-t border-ink/[0.08] mt-5 pt-5">
+              <div className="flex items-center justify-between flex-wrap gap-2 mb-1">
+                <div>
+                  <p className="text-[0.9rem] font-medium text-ink">Wheel prizes</p>
+                  <p className="text-[0.78rem] text-ink-soft">
+                    Weight = odds (higher = more likely). At least one prize and one &quot;better luck&quot; segment required.
+                  </p>
+                </div>
+                <button
+                  onClick={addPrize}
+                  disabled={spinPrizes.length >= MAX_SPIN_SEGMENTS}
+                  className="px-3 py-1.5 rounded-full bg-ink/5 text-ink text-[0.8rem] font-medium hover:bg-ink/10 disabled:opacity-50 transition-colors"
+                >
+                  + Add segment
+                </button>
+              </div>
+              <div className="space-y-2 mt-3">
+                {spinPrizes.map((seg, i) => (
+                  <div key={i} className="flex flex-wrap items-center gap-2 bg-ink/[0.03] rounded-xl px-3 py-2">
+                    <input
+                      value={seg.label}
+                      onChange={(e) => updatePrize(i, { label: e.target.value })}
+                      maxLength={24}
+                      className="w-32 px-2.5 py-1.5 rounded-lg border border-ink/15 text-[0.85rem] focus:outline-none focus:border-sky-blue-light"
+                      placeholder="Label"
+                    />
+                    <select
+                      value={seg.win ? "win" : "lose"}
+                      onChange={(e) => {
+                        const win = e.target.value === "win";
+                        updatePrize(i, win
+                          ? { win, discountType: seg.discountType || "percentage", value: seg.value || 10 }
+                          : { win, discountType: undefined, value: undefined });
+                      }}
+                      className="px-2 py-1.5 rounded-lg border border-ink/15 text-[0.85rem] bg-white"
+                    >
+                      <option value="win">Prize</option>
+                      <option value="lose">Better luck</option>
+                    </select>
+                    {seg.win && (
+                      <>
+                        <select
+                          value={seg.discountType || "percentage"}
+                          onChange={(e) => updatePrize(i, { discountType: e.target.value as "percentage" | "fixed" })}
+                          className="px-2 py-1.5 rounded-lg border border-ink/15 text-[0.85rem] bg-white"
+                        >
+                          <option value="percentage">% off</option>
+                          <option value="fixed">£ off</option>
+                        </select>
+                        <input
+                          type="number"
+                          min={1}
+                          value={seg.value ?? ""}
+                          onChange={(e) => updatePrize(i, { value: parseFloat(e.target.value) || undefined })}
+                          className="w-16 px-2 py-1.5 rounded-lg border border-ink/15 text-[0.85rem]"
+                          placeholder="Amt"
+                        />
+                      </>
+                    )}
+                    <label className="flex items-center gap-1 text-[0.78rem] text-ink-soft">
+                      Weight
+                      <input
+                        type="number"
+                        min={1}
+                        value={seg.weight}
+                        onChange={(e) => updatePrize(i, { weight: Math.max(1, parseInt(e.target.value) || 1) })}
+                        className="w-16 px-2 py-1.5 rounded-lg border border-ink/15 text-[0.85rem]"
+                      />
+                    </label>
+                    <button
+                      onClick={() => removePrize(i)}
+                      disabled={spinPrizes.length <= 2}
+                      className="ml-auto w-7 h-7 rounded-full text-ink/40 hover:text-hot-pink hover:bg-hot-pink/10 grid place-items-center disabled:opacity-30 transition-colors"
+                      aria-label="Remove segment"
+                    >
+                      ✕
+                    </button>
+                  </div>
+                ))}
+              </div>
+              <div className="flex items-center gap-3 mt-3">
+                <button
+                  onClick={savePrizes}
+                  disabled={savingPrizes}
+                  className="px-5 py-2 rounded-full bg-sky-blue-light text-ink text-[0.85rem] font-medium disabled:opacity-60 hover:-translate-y-0.5 hover:shadow-sm transition-all"
+                >
+                  {savingPrizes ? "Saving..." : "Save prizes"}
+                </button>
+                {prizeMsg && (
+                  <p className={`text-[0.8rem] ${prizeMsg.startsWith("Failed") || prizeMsg === "Network error" ? "text-red-600" : "text-green-600"}`}>{prizeMsg}</p>
+                )}
+              </div>
+            </div>
           </div>
 
           <div className="border-t border-ink/[0.08] pt-6 mt-6">

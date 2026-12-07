@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { supabaseAdmin } from "@/lib/supabase";
 import { rateLimited, clientIp } from "@/lib/rate-limit";
-import { SPIN_SEGMENTS, pickSpinSegment, generateSpinCode } from "@/lib/spin-prizes";
+import { SPIN_CONFIG_KEY, parseSpinSegments, pickSpinSegment, generateSpinCode } from "@/lib/spin-prizes";
 import { getResend, EMAIL_FROM, logEmail, emailWrapper, escapeHtml } from "@/lib/email";
 
 export const runtime = "nodejs";
@@ -14,15 +14,18 @@ export async function POST(req: NextRequest) {
   }
 
   // Admin kill-switch — the wheel UI hides itself, but enforce it here too so
-  // a direct API call can't mint codes while the feature is off.
-  const { data: flag } = await supabaseAdmin
+  // a direct API call can't mint codes while the feature is off. Same fetch
+  // also pulls the editable prize table.
+  const { data: flags } = await supabaseAdmin
     .from("site_content")
-    .select("value")
-    .eq("key", "spin_wheel_enabled")
-    .maybeSingle();
-  if (flag?.value === "false") {
+    .select("key, value")
+    .in("key", ["spin_wheel_enabled", SPIN_CONFIG_KEY]);
+  const flagMap: Record<string, string> = {};
+  (flags || []).forEach((r: { key: string; value: string }) => { flagMap[r.key] = r.value; });
+  if (flagMap.spin_wheel_enabled === "false") {
     return NextResponse.json({ error: "The spin wheel is currently unavailable." }, { status: 403 });
   }
+  const segments = parseSpinSegments(flagMap[SPIN_CONFIG_KEY]);
 
   const { email, name } = (await req.json()) as { email?: string; name?: string };
   const cleanEmail = String(email || "").trim().toLowerCase();
@@ -35,8 +38,8 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: "You've already spun today — your code is in your inbox!" }, { status: 429 });
   }
 
-  const segmentIndex = pickSpinSegment();
-  const segment = SPIN_SEGMENTS[segmentIndex];
+  const segmentIndex = pickSpinSegment(segments);
+  const segment = segments[segmentIndex];
   const cleanName = String(name || "").trim().slice(0, 80) || cleanEmail.split("@")[0];
 
   let code: string | null = null;

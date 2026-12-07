@@ -4,7 +4,12 @@ import { useEffect, useState } from "react";
 import Image from "next/image";
 import { usePathname } from "next/navigation";
 import { supabase } from "@/lib/supabase";
-import { SPIN_SEGMENTS } from "@/lib/spin-prizes";
+import {
+  SPIN_CONFIG_KEY,
+  SPIN_SEGMENTS_DEFAULT,
+  parseSpinSegments,
+  type SpinSegment,
+} from "@/lib/spin-prizes";
 
 // Don't interrupt transactional flows or admin areas.
 const HIDDEN_PREFIXES = ["/admin", "/api", "/dashboard", "/booking", "/account", "/gift-card", "/shop", "/subscribe", "/loyalty"];
@@ -19,12 +24,23 @@ function segmentPoint(cx: number, cy: number, r: number, screenDeg: number) {
   return { x: cx + r * Math.sin(rad), y: cy - r * Math.cos(rad) };
 }
 
-function wedgePath(i: number, cx: number, cy: number, r: number) {
-  const a0 = i * 45;
-  const a1 = (i + 1) * 45;
+function wedgePath(i: number, count: number, cx: number, cy: number, r: number) {
+  const step = 360 / count;
+  const a0 = i * step;
+  const a1 = (i + 1) * step;
   const p0 = segmentPoint(cx, cy, r, a0);
   const p1 = segmentPoint(cx, cy, r, a1);
-  return `M ${cx} ${cy} L ${p0.x.toFixed(2)} ${p0.y.toFixed(2)} A ${r} ${r} 0 0 1 ${p1.x.toFixed(2)} ${p1.y.toFixed(2)} Z`;
+  const largeArc = step > 180 ? 1 : 0;
+  return `M ${cx} ${cy} L ${p0.x.toFixed(2)} ${p0.y.toFixed(2)} A ${r} ${r} 0 ${largeArc} 1 ${p1.x.toFixed(2)} ${p1.y.toFixed(2)} Z`;
+}
+
+// Long labels split onto two lines along the wedge's radial axis.
+function labelLines(label: string): string[] {
+  if (label.length > 9 && label.includes(" ")) {
+    const idx = label.lastIndexOf(" ");
+    return [label.slice(0, idx), label.slice(idx + 1)];
+  }
+  return [label];
 }
 
 type SpinResult = {
@@ -39,10 +55,11 @@ export default function SpinWheel() {
   const hidden = HIDDEN_PREFIXES.some((p) => pathname.startsWith(p));
 
   const [open, setOpen] = useState(false);
-  // Admin-controlled flags in site_content. null = not loaded yet — render
-  // nothing until we know, so a disabled wheel never flashes on screen.
+  // Admin-controlled flags + prize table in site_content. null = not loaded
+  // yet — render nothing until we know, so a disabled wheel never flashes.
   const [enabled, setEnabled] = useState<boolean | null>(null);
   const [autopopup, setAutopopup] = useState(true);
+  const [segments, setSegments] = useState<SpinSegment[]>(SPIN_SEGMENTS_DEFAULT);
   const [email, setEmail] = useState("");
   const [name, setName] = useState("");
   const [phase, setPhase] = useState<"form" | "spinning" | "result">("form");
@@ -51,7 +68,7 @@ export default function SpinWheel() {
   const [error, setError] = useState("");
   const [copied, setCopied] = useState(false);
 
-  // Load admin flags — fail open so a hiccup never hides the feature.
+  // Load admin flags + prize config — fail open so a hiccup never hides it.
   useEffect(() => {
     if (hidden) return;
     let cancelled = false;
@@ -60,12 +77,13 @@ export default function SpinWheel() {
         const { data } = await supabase
           .from("site_content")
           .select("key, value")
-          .in("key", ["spin_wheel_enabled", "spin_wheel_autopopup"]);
+          .in("key", ["spin_wheel_enabled", "spin_wheel_autopopup", SPIN_CONFIG_KEY]);
         if (cancelled) return;
         const map: Record<string, string> = {};
         (data || []).forEach((r: { key: string; value: string }) => { map[r.key] = r.value; });
         setEnabled(map.spin_wheel_enabled !== "false");
         setAutopopup(map.spin_wheel_autopopup !== "false");
+        setSegments(parseSpinSegments(map[SPIN_CONFIG_KEY]));
       } catch {
         if (!cancelled) setEnabled(true);
       }
@@ -91,6 +109,10 @@ export default function SpinWheel() {
 
   if (hidden || enabled !== true) return null;
 
+  const count = segments.length;
+  const step = 360 / count;
+  const fsScale = count > 8 ? 0.8 : 1;
+
   async function handleSpin(e: React.FormEvent) {
     e.preventDefault();
     setError("");
@@ -112,12 +134,12 @@ export default function SpinWheel() {
         return;
       }
       // Rotate so the winning segment's centre lands under the pointer (top).
-      // Segment i centre sits at screen-angle i*45+22.5 clockwise from top;
-      // content moves clockwise by `rotation`, so the final rotation must be
-      // ≡ -(centre - jitter) (mod 360). Account for the current rotation's
-      // remainder — after the first spin it isn't a multiple of 360.
-      const centre = data.segment * 45 + 22.5;
-      const jitter = Math.random() * 16 - 8;
+      // Segment i centre sits at screen-angle i*step+step/2 clockwise from
+      // top; content moves clockwise by `rotation`, so the final rotation
+      // must be ≡ -(centre - jitter) (mod 360). Account for the current
+      // rotation's remainder — after the first spin it isn't a multiple of 360.
+      const centre = data.segment * step + step / 2;
+      const jitter = Math.random() * (step * 0.35) - step * 0.175;
       const offset = (((360 - centre + jitter) % 360) + 360) % 360;
       const currentMod = ((rotation % 360) + 360) % 360;
       const delta = (((offset - currentMod) % 360) + 360) % 360;
@@ -182,22 +204,23 @@ export default function SpinWheel() {
                 style={{ transform: `rotate(${rotation}deg)`, transition: phase === "spinning" || phase === "result" ? `transform ${SPIN_MS}ms cubic-bezier(0.12, 0.8, 0.15, 1)` : "none" }}
               >
                 <svg viewBox="0 0 200 200" className="w-full h-full">
-                  {SPIN_SEGMENTS.map((seg, i) => (
+                  {segments.map((seg, i) => (
                     <path
                       key={i}
-                      d={wedgePath(i, 100, 100, 98)}
+                      d={wedgePath(i, count, 100, 100, 98)}
                       fill={seg.win ? SEGMENT_COLORS[i % SEGMENT_COLORS.length] : LOSE_COLOR}
                     />
                   ))}
-                  {SPIN_SEGMENTS.map((seg, i) => {
-                    const m = i * 45 + 22.5;
+                  {segments.map((seg, i) => {
+                    const m = i * step + step / 2;
                     // Lay the label along the wedge's radial axis; flip the
                     // bottom half 180° so nothing renders upside down.
                     const rot = m > 90 && m < 270 ? m + 180 : m;
-                    const lines = seg.label === "BETTER LUCK" ? ["BETTER", "LUCK"] : [seg.label];
+                    const lines = labelLines(seg.label);
                     // Two-line labels stack along the radius — outer first so
-                    // "BETTER" reads above "LUCK".
+                    // the first word reads on top.
                     const radii = lines.length === 2 ? [74, 58] : [66];
+                    const baseSize = seg.win && seg.label.includes("%") ? 11 : seg.win ? 9 : 8;
                     return lines.map((line, li) => {
                       const p = segmentPoint(100, 100, radii[li], m);
                       return (
@@ -208,7 +231,7 @@ export default function SpinWheel() {
                           textAnchor="middle"
                           dominantBaseline="central"
                           transform={`rotate(${rot} ${p.x} ${p.y})`}
-                          fontSize={seg.win && seg.label.includes("%") ? 11 : seg.win ? 9 : 8}
+                          fontSize={baseSize * fsScale}
                           fontWeight={700}
                           fill={seg.win ? "#fff" : "#8a8a9e"}
                           style={{ fontFamily: "inherit", letterSpacing: "0.02em" }}
