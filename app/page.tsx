@@ -3,6 +3,7 @@ import Image from "next/image";
 import { preload } from "react-dom";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
+import Testimonials from "@/components/Testimonials";
 import RefCapture from "@/components/RefCapture";
 import { STUDIO_MAPS_URL, PARKING_NOTE, supabaseAdmin } from "@/lib/supabase";
 import { getSiteContent } from "@/lib/site-content";
@@ -235,6 +236,9 @@ export default async function HomePage() {
           </div>
         </div>
       </section>
+
+      {/* Reviews */}
+      <Testimonials />
 
       {/* Secondary CTA */}
       <section className="container my-10 md:my-20 px-4">
