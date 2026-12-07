@@ -1,23 +1,16 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
+import dynamic from "next/dynamic";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
+import type { PressieSceneHandle } from "@/components/PressieScene";
+
+const PressieScene = dynamic(() => import("@/components/PressieScene"), { ssr: false });
 
 const SESSION_KEY = "spinSessionToken";
 const UNWRAP_MS = 1400;
-
-const PRESENT_COLORS = ["#d64545", "#2e8b57", "#d4a017", "#4a7fc1", "#8e44ad", "#e67e22", "#c2185b", "#00838f"];
-
-// Deterministic-ish scatter so the pile looks handmade but stable per load.
-const PILE = Array.from({ length: 14 }, (_, i) => ({
-  x: (i * 37 + 11) % 78,          // % left
-  y: (i * 53 + 7) % 62,           // % top
-  r: ((i * 29) % 24) - 12,        // rotation deg
-  s: 0.85 + ((i * 13) % 30) / 100, // scale
-  c: PRESENT_COLORS[i % PRESENT_COLORS.length],
-}));
 
 function getSessionToken(): string {
   try {
@@ -50,6 +43,7 @@ export default function PressiesPage() {
   const [needsLogin, setNeedsLogin] = useState(false);
   const [claimedCodes, setClaimedCodes] = useState<ClaimedCode[]>([]);
   const [copiedCode, setCopiedCode] = useState<string | null>(null);
+  const sceneRef = useRef<PressieSceneHandle>(null);
 
   useEffect(() => {
     const token = getSessionToken();
@@ -70,12 +64,15 @@ export default function PressiesPage() {
     setEnabled(true);
   }, []);
 
-  const pile = PILE;
-
   async function unwrap(index: number) {
     if (unwrapping !== null || result || unwrappedToday || !sessionToken) return;
     setError("");
     setUnwrapping(index);
+    // Lid-pop animation runs alongside the API call; if the 3D scene isn't
+    // ready (still loading or WebGL failed) fall back to a plain delay.
+    const animP = sceneRef.current
+      ? sceneRef.current.unwrap(index)
+      : new Promise<void>((r) => setTimeout(r, UNWRAP_MS));
     try {
       const res = await fetch("/api/present", {
         method: "POST",
@@ -89,13 +86,15 @@ export default function PressiesPage() {
         if (res.status === 429) setUnwrappedToday(true);
         return;
       }
+      await animP;
+      sceneRef.current?.celebrate(index, !!data.won);
       setUnwrappedToday(true);
       setPlayed((p) => p + 1);
       if (data.won) setPendingClaims((p) => p + 1);
       setTimeout(() => {
         setResult({ won: !!data.won, label: data.label });
         setUnwrapping(null);
-      }, UNWRAP_MS);
+      }, 600);
     } catch {
       setError("Something went wrong — try again.");
       setUnwrapping(null);
@@ -165,38 +164,17 @@ export default function PressiesPage() {
             </button>
           )}
 
-          {/* Present pile */}
-          <div className="relative h-[340px] md:h-[400px] rounded-[28px] bg-gradient-to-b from-emerald-50 to-red-50 border-4 border-dashed border-red-200/70 mb-6 overflow-hidden">
-            {/* snow dusting */}
-            <div className="absolute inset-x-0 top-0 h-10 bg-gradient-to-b from-white/80 to-transparent" />
-            {pile.map((p, i) => {
-              const isUnwrapping = unwrapping === i;
-              const opened = result !== null || unwrappedToday;
-              return (
-                <button
-                  key={i}
-                  onClick={() => unwrap(i)}
-                  disabled={!canPlay}
-                  aria-label={`Present ${i + 1}`}
-                  className={`absolute grid place-items-center w-14 h-14 md:w-16 md:h-16 rounded-2xl shadow-lg transition-all duration-300 ${
-                    canPlay ? "hover:scale-110 hover:-translate-y-1 cursor-pointer" : "cursor-default"
-                  } ${isUnwrapping ? "animate-bounce" : ""} ${opened && !isUnwrapping ? "opacity-40 saturate-50" : ""}`}
-                  style={{
-                    left: `${p.x}%`,
-                    top: `${p.y}%`,
-                    transform: `rotate(${p.r}deg) scale(${p.s})`,
-                    background: `linear-gradient(180deg, ${p.c} 0%, ${p.c}cc 30%, ${p.c} 100%)`,
-                  }}
-                >
-                  <span className="absolute inset-y-0 left-1/2 -translate-x-1/2 w-[3px] bg-white/85 rounded" />
-                  <span className="absolute inset-x-0 top-1/2 -translate-y-1/2 h-[3px] bg-white/85 rounded" />
-                  <span className="absolute -top-2.5 text-lg leading-none" aria-hidden="true">🎀</span>
-                  {isUnwrapping && <span className="text-xl animate-spin" aria-hidden="true">✨</span>}
-                </button>
-              );
-            })}
+          {/* 3D present pile */}
+          <div className="relative mb-6">
+            <PressieScene
+              ref={sceneRef}
+              interactive={canPlay === true}
+              dimmed={unwrappedToday || result !== null}
+              activeIndex={unwrapping}
+              onPick={unwrap}
+            />
             {unwrappedToday && !result && (
-              <p className="absolute inset-x-0 bottom-4 text-[0.9rem] font-medium text-ink-soft">
+              <p className="mt-3 text-[0.9rem] font-medium text-ink-soft">
                 You&apos;ve unwrapped today&apos;s pressie — come back tomorrow!
               </p>
             )}
