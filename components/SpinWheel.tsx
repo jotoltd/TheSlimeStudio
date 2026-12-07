@@ -47,6 +47,7 @@ function labelLines(label: string): string[] {
 
 type SpinResult = {
   won: boolean;
+  claimable?: boolean;
   segment: number;
   label: string;
   playId: string;
@@ -357,8 +358,24 @@ export default function SpinWheel() {
             {phase === "result" && result && claimedCodes.length === 0 && (
               <div>
                 {result.won ? (
+                  result.claimable === false ? (
+                    <>
+                      <p className="font-display text-[1.4rem] text-ink mb-1">You won {result.label}!</p>
+                      <p className="text-ink-soft text-[0.85rem] mb-4">
+                        But you've already got a prize to claim today — spin again tomorrow for another chance!
+                      </p>
+                      <button onClick={() => { setPhase("form"); setResult(null); }} className="btn-primary w-full">
+                        Spin Again
+                      </button>
+                      <button
+                        onClick={() => setOpen(false)}
+                        className="mt-3 text-[0.85rem] text-ink-soft underline underline-offset-2 hover:text-ink"
+                      >
+                        done for now
+                      </button>
+                    </>
+                  ) : (
                   <>
-                    <p className="font-display text-[1.4rem] text-ink mb-1">You won {result.label}!</p>
                     <p className="text-ink-soft text-[0.85rem] mb-4">
                       {authed ? "Claim your prize below." : "Sign in or register to claim your prize."}
                     </p>
@@ -384,6 +401,7 @@ export default function SpinWheel() {
                       spin again instead
                     </button>
                   </>
+                  )
                 ) : (
                   <>
                     <p className="font-display text-[1.4rem] text-ink mb-2">Better luck next time!</p>

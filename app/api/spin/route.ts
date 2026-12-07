@@ -60,6 +60,22 @@ export async function POST(req: NextRequest) {
   const ip = clientIp(req);
   const userAgent = req.headers.get("user-agent")?.slice(0, 300) || null;
 
+  // One claimable prize per session per day: if this token already has a win
+  // (unclaimed or claimed) created today, further wins are recorded as "void"
+  // so they celebrate on the wheel but can't be claimed.
+  let status: string = segment.win ? "unclaimed" : "lost";
+  if (segment.win) {
+    const dayStart = new Date();
+    dayStart.setUTCHours(0, 0, 0, 0);
+    const { count } = await supabaseAdmin
+      .from("spin_plays")
+      .select("id", { count: "exact", head: true })
+      .eq("session_token", token)
+      .in("status", ["unclaimed", "claimed"])
+      .gte("created_at", dayStart.toISOString());
+    if ((count || 0) > 0) status = "void";
+  }
+
   const { data: play, error } = await supabaseAdmin
     .from("spin_plays")
     .insert({
@@ -72,7 +88,7 @@ export async function POST(req: NextRequest) {
       // before the visitor claims.
       discount_type: segment.discountType || null,
       discount_value: segment.value ?? null,
-      status: segment.win ? "unclaimed" : "lost",
+      status,
     })
     .select("id")
     .single();
@@ -84,6 +100,7 @@ export async function POST(req: NextRequest) {
 
   return NextResponse.json({
     won: segment.win,
+    claimable: segment.win && status === "unclaimed",
     segment: segmentIndex,
     label: segment.label,
     playId: play.id,
