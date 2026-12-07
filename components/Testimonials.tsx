@@ -1,5 +1,7 @@
 import Link from "next/link";
-import { STUDIO_MAPS_URL } from "@/lib/supabase";
+
+// Google Business Profile share link — resolves to the studio's listing.
+const GOOGLE_REVIEWS_URL = "https://share.google/xMgcOv1rDXQwTGBlq";
 
 // Real Google reviews — keep quotes verbatim, trim with ellipses where needed.
 const REVIEWS = [
@@ -57,7 +59,7 @@ export default function Testimonials() {
             </span>{" "}
             5.0 on Google —{" "}
             <a
-              href={STUDIO_MAPS_URL}
+              href={GOOGLE_REVIEWS_URL}
               target="_blank"
               rel="noopener noreferrer"
               className="text-hot-pink font-medium hover:underline"
