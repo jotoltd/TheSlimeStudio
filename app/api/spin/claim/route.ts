@@ -32,7 +32,7 @@ export async function POST(req: NextRequest) {
 
   const { data: plays } = await supabaseAdmin
     .from("spin_plays")
-    .select("id, prize_label, status, discount_type, discount_value")
+    .select("id, prize_label, status, discount_type, discount_value, game")
     .eq("session_token", token)
     .eq("status", "unclaimed")
     .order("created_at", { ascending: true })
@@ -54,7 +54,7 @@ export async function POST(req: NextRequest) {
         .from("discount_codes")
         .insert({
           code: candidate,
-          description: `Spin to win — ${play.prize_label}`,
+          description: `${play.game === "present" ? "Pressie unwrap" : "Spin to win"} — ${play.prize_label}`,
           discount_type: play.discount_type || "percentage",
           value: play.discount_value ?? 10,
           scope: "both",
@@ -110,7 +110,7 @@ export async function POST(req: NextRequest) {
         <p style="margin: 0 0 4px; color: #2b2350; font-size: 0.8rem;">${escapeHtml(m.label)}</p>
         <p style="margin: 0; color: #2b2350; font-size: 1.4rem; font-weight: 700; letter-spacing: 0.08em;">${escapeHtml(m.code)}</p>
       </div>`).join("");
-    const subject = minted.length === 1 ? "Your spin prize is here!" : `Your ${minted.length} spin prizes are here!`;
+    const subject = minted.length === 1 ? "Your prize is here!" : `Your ${minted.length} prizes are here!`;
     const html = emailWrapper(`
       <h1 style="color: #ff2d78; font-size: 1.5rem; margin-bottom: 16px;">You won!</h1>
       <p style="color: #333; font-size: 1rem; line-height: 1.6;">

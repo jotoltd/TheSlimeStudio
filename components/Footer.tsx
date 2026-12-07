@@ -12,6 +12,7 @@ export default function Footer() {
   const [shopLive, setShopLive] = useState(false);
   const [eventsOn, setEventsOn] = useState(true);
   const [subscribeOn, setSubscribeOn] = useState(true);
+  const [pressiesOn, setPressiesOn] = useState(true);
   const { content: c } = useContent();
 
   useEffect(() => {
@@ -43,6 +44,14 @@ export default function Footer() {
       .single()
       .then(({ data }) => {
         if (data) setSubscribeOn(!!data.enabled);
+      });
+    supabase
+      .from("site_content")
+      .select("value")
+      .eq("key", "present_game_enabled")
+      .maybeSingle()
+      .then(({ data }) => {
+        if (data && data.value === "false") setPressiesOn(false);
       });
   }, []);
 
@@ -82,6 +91,7 @@ export default function Footer() {
               {shopLive && <li><Link href="/shop" className="text-[0.9rem] hover:text-ink transition-colors">Shop</Link></li>}
               {loyaltyEnabled && <li><Link href="/loyalty" className="text-[0.9rem] hover:text-ink transition-colors">Loyalty</Link></li>}
               {subscribeOn && <li><Link href="/subscribe" className="text-[0.9rem] hover:text-ink transition-colors">Subscribe</Link></li>}
+              {pressiesOn && <li><Link href="/pressies" className="text-[0.9rem] hover:text-ink transition-colors">🎄 Pressies</Link></li>}
             </ul>
           </div>
 
