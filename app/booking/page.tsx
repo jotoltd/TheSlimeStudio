@@ -757,19 +757,19 @@ function BookingPageInner() {
               href={STUDIO_MAPS_URL}
               target="_blank"
               rel="noopener noreferrer"
-              className="group inline-flex items-center gap-2.5 bg-white/75 backdrop-blur rounded-full pl-2 pr-4 py-1.5 text-[0.85rem] text-ink shadow-sm border border-white/70 hover:bg-white hover:shadow-md hover:-translate-y-0.5 transition-all"
+              className="festive-pill festive-red group inline-flex items-center gap-2.5 bg-white/75 backdrop-blur rounded-full pl-2 pr-4 py-1.5 text-[0.85rem] text-ink shadow-sm border border-white/70 hover:bg-white hover:shadow-md hover:-translate-y-0.5 transition-all"
             >
               <span className="w-7 h-7 rounded-full bg-hot-pink/15 grid place-items-center text-[0.9rem]">📍</span>
               <span className="font-medium">Unit A, Feathers Yard, Holt</span>
               <span className="font-semibold text-hot-pink group-hover:underline underline-offset-2">Directions →</span>
             </a>
-            <div className="inline-flex items-center gap-2.5 bg-white/75 backdrop-blur rounded-full pl-2 pr-4 py-1.5 text-[0.85rem] text-ink shadow-sm border border-white/70">
+            <div className="festive-pill festive-green inline-flex items-center gap-2.5 bg-white/75 backdrop-blur rounded-full pl-2 pr-4 py-1.5 text-[0.85rem] text-ink shadow-sm border border-white/70">
               <span className="w-7 h-7 rounded-full bg-sky-blue-light/25 grid place-items-center text-[0.9rem]">🚶</span>
               <span className="font-medium">{c.booking_walkins}</span>
             </div>
             <Link
               href="/gift-card"
-              className="inline-flex items-center gap-2.5 bg-bright-lavender/40 backdrop-blur rounded-full pl-2 pr-4 py-1.5 text-[0.85rem] text-ink shadow-sm border border-white/70 hover:bg-bright-lavender/60 hover:-translate-y-0.5 transition-all"
+              className="festive-pill festive-gold inline-flex items-center gap-2.5 bg-bright-lavender/40 backdrop-blur rounded-full pl-2 pr-4 py-1.5 text-[0.85rem] text-ink shadow-sm border border-white/70 hover:bg-bright-lavender/60 hover:-translate-y-0.5 transition-all"
             >
               <span className="w-7 h-7 rounded-full bg-bright-lavender/30 grid place-items-center text-[0.9rem]">🎁</span>
               <span className="font-medium">Gift vouchers →</span>
