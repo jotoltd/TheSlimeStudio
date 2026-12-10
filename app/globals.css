@@ -1371,7 +1371,16 @@ html[data-theme="xmas"] .festive-pill.festive-green {
   background-image: linear-gradient(135deg, #16a34a 0%, #14532d 100%);
 }
 html[data-theme="xmas"] .festive-pill.festive-gold {
-  background-image: linear-gradient(135deg, #d97706 0%, #92400e 100%);
+  background-image: linear-gradient(120deg, #d97706 0%, #fbbf24 30%, #e11d48 65%, #d97706 100%);
+  background-size: 250% 250%;
+  animation: festive-gold-flow 7s ease-in-out infinite;
+}
+@keyframes festive-gold-flow {
+  0%, 100% { background-position: 0% 50%; }
+  50%      { background-position: 100% 50%; }
+}
+@media (prefers-reduced-motion: reduce) {
+  html[data-theme="xmas"] .festive-pill.festive-gold { animation: none; }
 }
 html[data-theme="xmas"] .festive-pill > span:first-child {
   background-color: rgba(255, 255, 255, 0.22) !important;
