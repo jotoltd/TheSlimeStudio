@@ -4,6 +4,7 @@ import { hashPassword } from "@/lib/auth";
 import { isValidEmail } from "@/lib/customer-auth";
 import { rateLimited, clientIp } from "@/lib/rate-limit";
 import { sendVerificationEmail } from "@/lib/customer-verification";
+import { sendWelcomeInstant } from "@/lib/email-automations";
 
 export const runtime = "nodejs";
 
@@ -98,6 +99,12 @@ export async function POST(req: NextRequest) {
       console.error("Failed to create referral code:", e);
     }
   }
+
+  // Welcome-series step 0 — fire and forget; deduped by email_logs so the
+  // daily cron sweep won't send it again.
+  sendWelcomeInstant(customer.email, customer.name).catch((e) =>
+    console.error("Welcome email failed:", e)
+  );
 
   const verifySent = await sendVerificationEmail(customer.id, customer.email, customer.name);
 

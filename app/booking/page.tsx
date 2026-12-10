@@ -528,6 +528,24 @@ function BookingPageInner() {
     return () => { cancelled = true; };
   }, [totalPrice, appliedDiscount]);
 
+  // Abandoned-booking capture — once a date, time slot and a syntactically
+  // valid email are all present, save a draft (debounced) so the marketing
+  // sweep can nudge non-payers. Fire-and-forget; never blocks the form.
+  const draftKey = `${date}|${timeSlot}|${email.trim().toLowerCase()}`;
+  useEffect(() => {
+    if (!date || !timeSlot || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) return;
+    if (status === "paid" || status === "confirming" || status === "payment") return;
+    const t = setTimeout(() => {
+      fetch("/api/booking-draft", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email: email.trim(), name: name.trim(), date, timeSlot, people }),
+      }).catch(() => {});
+    }, 1500);
+    return () => clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [draftKey, people, name, status]);
+
   async function validateGiftCard() {
     if (!giftCardCode.trim()) return;
     setGiftCardChecking(true);

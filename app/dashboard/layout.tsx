@@ -23,6 +23,7 @@ const navSections = [
       { href: "/dashboard/analytics", label: "Analytics", Icon: BarChartIcon },
       { href: "/dashboard/ads", label: "Ad Management", Icon: TrendingUpIcon },
       { href: "/dashboard/marketing", label: "Marketing", Icon: PhotoIcon },
+      { href: "/dashboard/emails", label: "Email Hub", Icon: MailIcon },
       { href: "/dashboard/campaigns", label: "Email Campaigns", Icon: MailIcon },
     ],
   },

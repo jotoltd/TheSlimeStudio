@@ -9,7 +9,7 @@ import { londonISODate } from "@/lib/time-slots";
 
 const SITE = "https://theslimestudio.co.uk";
 
-async function alreadyEmailed(type: string, emails: string[]): Promise<Set<string>> {
+export async function alreadyEmailed(type: string, emails: string[]): Promise<Set<string>> {
   if (emails.length === 0) return new Set();
   const { data } = await supabaseAdmin
     .from("email_logs")
@@ -19,11 +19,11 @@ async function alreadyEmailed(type: string, emails: string[]): Promise<Set<strin
   return new Set((data || []).map((r: { recipient: string }) => r.recipient.toLowerCase()));
 }
 
-function marketingFooter(email: string) {
+export function marketingFooter(email: string) {
   return `<p style="color:#999;font-size:0.75rem;margin-top:28px;">You're receiving this because you've booked or enquired with The Slime Studio. <a href="${unsubscribeUrl(email)}" style="color:#999;">Unsubscribe</a></p>`;
 }
 
-async function sendMarketing(
+export async function sendMarketing(
   type: string,
   subject: string,
   to: { email: string; name?: string }[],
