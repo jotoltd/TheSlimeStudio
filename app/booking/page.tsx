@@ -745,9 +745,9 @@ function BookingPageInner() {
     <>
       {!isAdLanding && <Navbar />}
 
-      <section className="hero-gradient py-[50px] md:py-[70px] text-center px-4">
+      <section className="hero-gradient py-8 md:py-[70px] text-center px-4">
         <div className="container">
-          <h1 className={`font-display ${isAdLanding ? "text-[2rem]" : "text-[1.5rem]"} md:text-[3.2rem] mt-3 mb-3 text-ink`}>{c.booking_title}</h1>
+          <h1 className={`font-display ${isAdLanding ? "text-[2rem]" : "text-[1.5rem]"} md:text-[3.2rem] mt-2 mb-2 text-ink`}>{c.booking_title}</h1>
           <p className={`${isAdLanding ? "text-[1.2rem]" : "text-[1.1rem]"} md:text-[1.3rem] text-ink/90 mb-2 font-display`}>{c.booking_subtitle}</p>
           <p className={`${isAdLanding ? "text-[1rem]" : "text-[0.95rem]"} md:text-[1.1rem] text-ink/80 max-w-[560px] mx-auto`}>
             {c.booking_info}
@@ -756,17 +756,17 @@ function BookingPageInner() {
             href={STUDIO_MAPS_URL}
             target="_blank"
             rel="noopener noreferrer"
-            className="mt-4 inline-flex items-center gap-2 bg-white/50 rounded-full px-4 py-2 text-[0.85rem] text-ink hover:bg-white/80 transition-colors"
+            className="mt-3 inline-flex items-center gap-2 bg-white/50 rounded-full px-4 py-2 text-[0.85rem] text-ink hover:bg-white/80 transition-colors"
           >
             <span>📍</span>
             <span className="font-medium">Unit A, Feathers Yard, Holt, NR25 6BF</span>
             <span className="font-semibold text-hot-pink">Get Directions →</span>
           </a>
-          <div className="mt-2 inline-flex items-center gap-2 bg-white/50 rounded-full px-4 py-2 text-[0.85rem] text-ink">
+          <div className="mt-2 hidden sm:inline-flex items-center gap-2 bg-white/50 rounded-full px-4 py-2 text-[0.85rem] text-ink">
             <span>🚶</span>
             <span className="font-medium">{c.booking_walkins}</span>
           </div>
-          <div className="mt-2">
+          <div className="mt-2 hidden sm:block">
             <Link
               href="/gift-card"
               className="inline-flex items-center gap-2 bg-bright-lavender/30 rounded-full px-4 py-2 text-[0.85rem] text-ink hover:bg-bright-lavender/50 transition-colors"
@@ -783,7 +783,7 @@ function BookingPageInner() {
         </div>
       </section>
 
-      <section ref={cardSectionRef} className="section px-4" id={isAdLanding ? "book" : undefined}>
+      <section ref={cardSectionRef} className="section px-4 !pt-4 md:!pt-20" id={isAdLanding ? "book" : undefined}>
         <div className="container max-w-2xl">
           {status === "paid" ? (
             <div className="bg-white rounded-3xl p-6 md:p-10 shadow-sm">
