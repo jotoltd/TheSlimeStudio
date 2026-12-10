@@ -752,27 +752,27 @@ function BookingPageInner() {
           <p className={`${isAdLanding ? "text-[1rem]" : "text-[0.95rem]"} md:text-[1.1rem] text-ink/80 max-w-[560px] mx-auto`}>
             {c.booking_info}
           </p>
-          <a
-            href={STUDIO_MAPS_URL}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="mt-3 inline-flex items-center gap-2 bg-white/50 rounded-full px-4 py-2 text-[0.85rem] text-ink hover:bg-white/80 transition-colors"
-          >
-            <span>📍</span>
-            <span className="font-medium">Unit A, Feathers Yard, Holt, NR25 6BF</span>
-            <span className="font-semibold text-hot-pink">Get Directions →</span>
-          </a>
-          <div className="mt-2 hidden sm:inline-flex items-center gap-2 bg-white/50 rounded-full px-4 py-2 text-[0.85rem] text-ink">
-            <span>🚶</span>
-            <span className="font-medium">{c.booking_walkins}</span>
-          </div>
-          <div className="mt-2 hidden sm:block">
+          <div className="mt-4 flex flex-wrap items-center justify-center gap-2.5">
+            <a
+              href={STUDIO_MAPS_URL}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="group inline-flex items-center gap-2.5 bg-white/75 backdrop-blur rounded-full pl-2 pr-4 py-1.5 text-[0.85rem] text-ink shadow-sm border border-white/70 hover:bg-white hover:shadow-md hover:-translate-y-0.5 transition-all"
+            >
+              <span className="w-7 h-7 rounded-full bg-hot-pink/15 grid place-items-center text-[0.9rem]">📍</span>
+              <span className="font-medium">Unit A, Feathers Yard, Holt</span>
+              <span className="font-semibold text-hot-pink group-hover:underline underline-offset-2">Directions →</span>
+            </a>
+            <div className="inline-flex items-center gap-2.5 bg-white/75 backdrop-blur rounded-full pl-2 pr-4 py-1.5 text-[0.85rem] text-ink shadow-sm border border-white/70">
+              <span className="w-7 h-7 rounded-full bg-sky-blue-light/25 grid place-items-center text-[0.9rem]">🚶</span>
+              <span className="font-medium">{c.booking_walkins}</span>
+            </div>
             <Link
               href="/gift-card"
-              className="inline-flex items-center gap-2 bg-bright-lavender/30 rounded-full px-4 py-2 text-[0.85rem] text-ink hover:bg-bright-lavender/50 transition-colors"
+              className="inline-flex items-center gap-2.5 bg-bright-lavender/40 backdrop-blur rounded-full pl-2 pr-4 py-1.5 text-[0.85rem] text-ink shadow-sm border border-white/70 hover:bg-bright-lavender/60 hover:-translate-y-0.5 transition-all"
             >
-              <span>🎁</span>
-              <span className="font-medium">Buying for someone else? Gift vouchers available →</span>
+              <span className="w-7 h-7 rounded-full bg-bright-lavender/30 grid place-items-center text-[0.9rem]">🎁</span>
+              <span className="font-medium">Gift vouchers →</span>
             </Link>
           </div>
           {isAdLanding && (
