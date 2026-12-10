@@ -95,7 +95,7 @@ export const AUTOMATION_DEFAULTS: AutomationDef[] = [
         delayHours: 4,
         subject: "Your slime session is waiting 🫧",
         heading: "Still thinking about it?",
-        body: "You picked a session but didn't quite finish booking — no payment was taken, so the slot isn't reserved yet.\n\nPopular times go fast, so if you still fancy it, now's a good moment to grab it.",
+        body: "You picked {{date}} for {{people}} but didn't quite finish booking — no payment was taken, so the slot isn't reserved yet.\n\nPopular times go fast, so if you still fancy it, now's a good moment to grab it.",
         ctaText: "Finish your booking",
         ctaUrl: "/booking",
       },
@@ -194,7 +194,24 @@ export async function saveAutomation(key: string, cfg: { enabled?: boolean; step
 
 // --- Rendering ------------------------------------------------------------
 
-function renderAutoStep(step: AutoStep, rcpt: { email: string; name?: string }, vars: Record<string, string>): string {
+// UTM-tag automation CTAs so GA4 can attribute bookings back to each
+// automation step (utm_content carries the step index).
+export function autoCtaUrl(step: AutoStep, automationKey: string, stepIndex: number): string {
+  const base = step.ctaUrl || "/booking";
+  const abs = base.startsWith("http") ? base : `${SITE}${base}`;
+  try {
+    const u = new URL(abs);
+    u.searchParams.set("utm_source", "email");
+    u.searchParams.set("utm_medium", "automation");
+    u.searchParams.set("utm_campaign", automationKey);
+    u.searchParams.set("utm_content", `step${stepIndex + 1}`);
+    return u.toString();
+  } catch {
+    return abs;
+  }
+}
+
+function renderAutoStep(step: AutoStep, rcpt: { email: string; name?: string }, vars: Record<string, string>, automationKey = "", stepIndex = 0): string {
   const name = escapeHtml(rcpt.name || "there");
   let body = step.body;
   for (const [k, v] of Object.entries(vars)) body = body.split(`{{${k}}}`).join(v);
@@ -203,7 +220,7 @@ function renderAutoStep(step: AutoStep, rcpt: { email: string; name?: string }, 
     ? `<div style="background:linear-gradient(135deg,#abf7dc 0%,#ffc4fb 100%);border-radius:12px;padding:16px;margin:16px 0;text-align:center;"><p style="margin:0;color:#2b2350;font-size:1.4rem;font-weight:700;letter-spacing:0.08em;">${escapeHtml(vars.code)}</p></div>`
     : "";
   const cta = step.ctaText
-    ? `<p style="text-align:center;margin:24px 0;"><a href="${SITE}${step.ctaUrl || "/booking"}" style="background:#ff2d78;color:#fff;padding:12px 28px;border-radius:999px;text-decoration:none;font-weight:600;">${escapeHtml(step.ctaText)}</a></p>`
+    ? `<p style="text-align:center;margin:24px 0;"><a href="${autoCtaUrl(step, automationKey, stepIndex)}" style="background:#ff2d78;color:#fff;padding:12px 28px;border-radius:999px;text-decoration:none;font-weight:600;">${escapeHtml(step.ctaText)}</a></p>`
     : "";
   return emailWrapper(`<h2 style="color:#2b2350;">${escapeHtml(step.heading)}</h2><p style="color:#333;font-size:1rem;line-height:1.6;">Hi ${name},</p>${paras}${codeBox}${cta}`);
 }
@@ -281,7 +298,7 @@ async function runSeries(opts: {
         if (!code) continue;
         vars.code = code;
       }
-      const html = renderAutoStep(step, rcpt, vars) + marketingFooter(email);
+      const html = renderAutoStep(step, rcpt, vars, automation.key, i) + marketingFooter(email);
       try {
         await resend.emails.send({ from: EMAIL_FROM, to: email, subject: step.subject, html });
         await logEmail(email, step.subject, type, "sent");
@@ -332,7 +349,7 @@ export async function sendWelcomeInstant(email: string, name?: string) {
   if (unsub.has(email.toLowerCase())) return;
   const done = await alreadyEmailed("auto_welcome_0", [email]);
   if (done.has(email.toLowerCase())) return;
-  const html = renderAutoStep(step, { email, name }, {}) + marketingFooter(email);
+  const html = renderAutoStep(step, { email, name }, {}, "welcome", 0) + marketingFooter(email);
   try {
     await resend.emails.send({ from: EMAIL_FROM, to: email, subject: step.subject, html });
     await logEmail(email, step.subject, "auto_welcome_0", "sent");
@@ -363,14 +380,36 @@ export async function sendReviewRequests() {
     .lte("date", yesterdayStr)
     .limit(2000);
 
-  // Latest booking per email — keep the session date so step delays measure
-  // from when the visit ended, not from signup.
-  const latest = new Map<string, { email: string; name?: string; _date: string }>();
-  for (const b of data || []) {
-    const email = (b.email || "").toLowerCase();
-    if (!email || email.includes("test")) continue;
-    if (!latest.has(email)) latest.set(email, { email, name: b.name || undefined, _date: b.date });
+  // Event bookings count as visits too — resolve instance dates so the
+  // "day after" logic works the same way.
+  const { data: evBookings } = await supabaseAdmin
+    .from("special_event_bookings")
+    .select("name, email, instance_id, created_at")
+    .eq("payment_status", "paid")
+    .gte("created_at", new Date(Date.now() - 90 * 86400000).toISOString())
+    .limit(2000);
+  const instIds = Array.from(new Set((evBookings || []).map((b) => b.instance_id).filter(Boolean)));
+  const instDates = new Map<string, string>();
+  if (instIds.length) {
+    const { data: insts } = await supabaseAdmin
+      .from("special_event_instances")
+      .select("id, date")
+      .in("id", instIds);
+    for (const i of insts || []) instDates.set(i.id, i.date);
   }
+
+  // Latest visit per email across both booking types — keep the date so step
+  // delays measure from when the visit ended.
+  const latest = new Map<string, { email: string; name?: string; _date: string }>();
+  const consider = (email: string, name: string | null | undefined, date: string | null | undefined) => {
+    const e = (email || "").toLowerCase();
+    if (!e || e.includes("test") || !date) return;
+    if (date > yesterdayStr || date < oldestStr) return;
+    const prev = latest.get(e);
+    if (!prev || date > prev._date) latest.set(e, { email: e, name: name || undefined, _date: date });
+  };
+  for (const b of data || []) consider(b.email, b.name, b.date);
+  for (const b of evBookings || []) consider(b.email, b.name, b.instance_id ? instDates.get(b.instance_id) : null);
   const candidates = Array.from(latest.values());
 
   await runSeries({
@@ -401,12 +440,19 @@ function fmtSlot(date: string, slot: string) {
 
 // Abandoned booking form — drafts 4h–72h old with an email that never
 // converted into a paid booking for the same slot.
+// Throttle for opportunistic sweeps — the function is also fired from public
+// routes (availability checks, draft saves) where it could otherwise run on
+// every request. 10 minutes per instance is plenty given the 4h delay.
+let lastAbandonedSweep = 0;
+
 export async function sendAbandonedFormEmails() {
   const autos = await loadAutomations();
   const auto = autos.find((a) => a.key === "abandoned_form");
   if (!auto?.enabled) return;
-
   const now = Date.now();
+  if (now - lastAbandonedSweep < 10 * 60 * 1000) return;
+  lastAbandonedSweep = now;
+
   const minAge = new Date(now - 72 * 3600 * 1000).toISOString();
   const maxAge = new Date(now - 4 * 3600 * 1000).toISOString();
   const { data: drafts } = await supabaseAdmin
@@ -465,7 +511,7 @@ export async function sendAbandonedFormEmails() {
         date: fmtSlot(c._d.date, c._d.time_slot),
         people: c._d.people ? `${c._d.people} ${c._d.people === 1 ? "person" : "people"}` : "your group",
       };
-      const html = renderAutoStep(step, c, vars) + marketingFooter(email);
+      const html = renderAutoStep(step, c, vars, "abandoned_form", i) + marketingFooter(email);
       try {
         await resend.emails.send({ from: EMAIL_FROM, to: email, subject: step.subject, html });
         await logEmail(email, step.subject, type, "sent");
@@ -475,6 +521,32 @@ export async function sendAbandonedFormEmails() {
       }
     }
   }
+}
+
+// Admin "send test" — renders a step with sample merge fields and emails it
+// to the admin so copy can be checked before the automation goes live.
+export async function sendAutomationTest(
+  key: string,
+  step: AutoStep,
+  stepIndex: number,
+  to: string,
+  totalSteps: number
+) {
+  const resend = getResend();
+  if (!resend) throw new Error("Email not configured");
+  const vars: Record<string, string> = {
+    name: "Sam",
+    date: "Sat 15 Dec at 14:00",
+    people: "2 people",
+    code: "WELCOME-EXAMPLE",
+  };
+  const rcpt = { email: to, name: "Sam" };
+  const html =
+    renderAutoStep(step, rcpt, vars, key, stepIndex) +
+    `<p style="color:#999;font-size:0.75rem;margin-top:24px;">Test send — automation "${key}" step ${stepIndex + 1} of ${totalSteps}. Merge fields shown with sample values.</p>`;
+  const subject = `[TEST] ${step.subject}`;
+  await resend.emails.send({ from: EMAIL_FROM, to, subject, html });
+  await logEmail(to, subject, "test", "sent");
 }
 
 // Master sweep — called by the daily cron (fire-and-forget) and opportunistically

@@ -1,7 +1,6 @@
 import { supabaseAdmin } from "@/lib/supabase";
 import { getResend, EMAIL_FROM, emailWrapper, logEmail, escapeHtml } from "@/lib/email";
 import { unsubscribedEmails, unsubscribeUrl } from "@/lib/email-marketing";
-import { londonISODate } from "@/lib/time-slots";
 
 // Marketing automation sweeps — run daily from /api/cron/expire (vercel.json
 // cron, 06:00). Each sweep is best-effort and dedupes via email_logs so a
@@ -96,42 +95,46 @@ export async function sendAbandonedCheckoutEmails() {
   );
 }
 
-// 2. Win-back — customers whose most recent paid booking was 60–120 days ago
-// and who haven't booked since. One nudge, once.
+// 2. Win-back — customers whose last activity (slime session, special event
+// or gift-card purchase) was 60–120 days ago. One nudge, once.
 export async function sendWinBackEmails() {
-  const today = londonISODate();
   const oldCutoff = new Date();
   oldCutoff.setDate(oldCutoff.getDate() - 60);
   const recentCutoff = new Date();
   recentCutoff.setDate(recentCutoff.getDate() - 120);
+  const oldStr = oldCutoff.toISOString().slice(0, 10);
+  const recentStr = recentCutoff.toISOString().slice(0, 10);
 
-  // Everyone with a paid booking in the 60–120 day window.
-  const { data: oldBookings } = await supabaseAdmin
-    .from("bookings")
-    .select("name, email, date")
-    .eq("payment_status", "paid")
-    .gte("date", recentCutoff.toISOString().slice(0, 10))
-    .lte("date", oldCutoff.toISOString().slice(0, 10));
+  // Activity sources: session date for bookings, instance date for events,
+  // purchase date for gift cards.
+  const [{ data: bookings }, { data: evBookings }, { data: cards }] = await Promise.all([
+    supabaseAdmin.from("bookings").select("name, email, date").eq("payment_status", "paid"),
+    supabaseAdmin.from("special_event_bookings").select("name, email, instance_id").eq("payment_status", "paid"),
+    supabaseAdmin.from("gift_cards").select("purchaser_name, purchaser_email, created_at").limit(5000),
+  ]);
 
-  // Anyone who booked more recently is not win-back material.
-  const { data: recentBookings } = await supabaseAdmin
-    .from("bookings")
-    .select("email, date")
-    .eq("payment_status", "paid")
-    .gt("date", oldCutoff.toISOString().slice(0, 10));
-
-  const recentEmails = new Set((recentBookings || []).map((b) => (b.email || "").toLowerCase()));
-
-  // Latest booking per email within the window.
-  const latest = new Map<string, { name: string; email: string; date: string }>();
-  for (const b of oldBookings || []) {
-    const email = (b.email || "").toLowerCase();
-    if (!email || recentEmails.has(email)) continue;
-    const prev = latest.get(email);
-    if (!prev || b.date > prev.date) latest.set(email, { name: b.name || "there", email, date: b.date });
+  const instIds = Array.from(new Set((evBookings || []).map((b) => b.instance_id).filter(Boolean)));
+  const instDates = new Map<string, string>();
+  if (instIds.length) {
+    const { data: insts } = await supabaseAdmin.from("special_event_instances").select("id, date").in("id", instIds);
+    for (const i of insts || []) instDates.set(i.id, i.date);
   }
 
-  const recipients = Array.from(latest.values()).map(({ name, email }) => ({ name, email }));
+  // Latest activity date per email across all three sources.
+  const latest = new Map<string, { name: string; email: string; date: string }>();
+  const consider = (email: string | null | undefined, name: string | null | undefined, date: string | null | undefined) => {
+    const e = (email || "").toLowerCase();
+    if (!e || !date) return;
+    const prev = latest.get(e);
+    if (!prev || date > prev.date) latest.set(e, { name: name || "there", email: e, date });
+  };
+  for (const b of bookings || []) consider(b.email, b.name, b.date);
+  for (const b of evBookings || []) consider(b.email, b.name, b.instance_id ? instDates.get(b.instance_id) : null);
+  for (const g of cards || []) consider(g.purchaser_email, g.purchaser_name, (g.created_at || "").slice(0, 10));
+
+  const recipients = Array.from(latest.values())
+    .filter((r) => r.date <= oldStr && r.date >= recentStr)
+    .map(({ name, email }) => ({ name, email }));
   await sendMarketing(
     "winback",
     "It's been a while — come make slime again 🫧",

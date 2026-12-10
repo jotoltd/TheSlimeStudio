@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { supabaseAdmin } from "@/lib/supabase";
+import { sendAbandonedFormEmails } from "@/lib/email-automations";
 
 export const runtime = "nodejs";
 
@@ -19,6 +20,10 @@ export async function GET(req: NextRequest) {
     .eq("payment_status", "paid");
 
   if (error) return NextResponse.json({ error: "Could not load availability" }, { status: 500 });
+
+  // Booking-page traffic doubles as a heartbeat for the abandoned-form
+  // sweep — fire and forget, internally throttled to once per 10 min.
+  sendAbandonedFormEmails().catch(() => {});
 
   const slotUsed: Record<string, number> = {};
   let dailyUsed = 0;

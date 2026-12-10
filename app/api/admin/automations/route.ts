@@ -1,7 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import { verifyToken } from "@/lib/auth";
 import { supabaseAdmin } from "@/lib/supabase";
-import { loadAutomations, saveAutomation, type AutoStep } from "@/lib/email-automations";
+import { loadAutomations, saveAutomation, sendAutomationTest, type AutoStep } from "@/lib/email-automations";
+import { getResend, CONTACT_EMAIL } from "@/lib/email";
 
 export const runtime = "nodejs";
 
@@ -27,7 +28,14 @@ export async function GET(req: NextRequest) {
   const counts = new Map<string, number>();
   for (const l of logs || []) counts.set(l.type, (counts.get(l.type) || 0) + 1);
 
+  // Live abandoned-form pipeline stats for the hub card.
+  const { count: draftsPending } = await supabaseAdmin
+    .from("booking_drafts")
+    .select("id", { count: "exact", head: true })
+    .is("recovered_at", null);
+
   return NextResponse.json({
+    draftsPending: draftsPending || 0,
     automations: autos.map((a) => ({
       key: a.key,
       name: a.name,
@@ -43,6 +51,33 @@ export async function GET(req: NextRequest) {
       })),
     })),
   });
+}
+
+// POST { action: "test", key, step?, to? } — send a rendered step to the
+// admin (or a given address) so copy can be checked before enabling.
+export async function POST(req: NextRequest) {
+  if (!checkAdmin(req)) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  const body = (await req.json().catch(() => ({}))) as {
+    action?: string; key?: string; step?: number; to?: string;
+  };
+  if (body.action !== "test" || !body.key) {
+    return NextResponse.json({ error: "Bad request" }, { status: 400 });
+  }
+  const resend = getResend();
+  if (!resend) return NextResponse.json({ error: "Email not configured" }, { status: 500 });
+
+  const autos = await loadAutomations();
+  const auto = autos.find((a) => a.key === body.key);
+  if (!auto) return NextResponse.json({ error: "Unknown automation" }, { status: 404 });
+  const idx = Math.min(Math.max(0, body.step || 0), auto.steps.length - 1);
+  const to = (body.to || CONTACT_EMAIL).trim().toLowerCase();
+
+  try {
+    await sendAutomationTest(auto.key, auto.steps[idx], idx, to, auto.steps.length);
+    return NextResponse.json({ ok: true });
+  } catch (e) {
+    return NextResponse.json({ error: e instanceof Error ? e.message : "Send failed" }, { status: 500 });
+  }
 }
 
 // PATCH { key, enabled?, steps? } — persist overrides to site_content.

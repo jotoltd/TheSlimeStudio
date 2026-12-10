@@ -76,6 +76,8 @@ export default function EmailHubPage() {
   const [logs, setLogs] = useState<LogRow[]>([]);
   const [logFilter, setLogFilter] = useState("");
   const [msg, setMsg] = useState("");
+  const [draftsPending, setDraftsPending] = useState(0);
+  const [testSending, setTestSending] = useState<string | null>(null);
   const [editAuto, setEditAuto] = useState<string | null>(null);
   const [draft, setDraft] = useState<Automation | null>(null);
   const [saving, setSaving] = useState(false);
@@ -90,6 +92,7 @@ export default function EmailHubPage() {
     ]);
     if (em?.configured !== undefined) setStats(em);
     if (au?.automations) setAutos(au.automations);
+    if (au?.draftsPending != null) setDraftsPending(au.draftsPending);
     if (ca?.campaigns) {
       setCampaigns(ca.campaigns);
       setSegments(ca.segments || {});
@@ -109,6 +112,19 @@ export default function EmailHubPage() {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ key: a.key, enabled: !a.enabled }),
     });
+  }
+
+  async function sendTest(key: string, step: number) {
+    const id = `${key}:${step}`;
+    setTestSending(id);
+    const res = await fetch("/api/admin/automations", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ action: "test", key, step }),
+    });
+    setTestSending(null);
+    setMsg(res.ok ? "Test email sent — check your inbox." : "Test send failed.");
+    setTimeout(() => setMsg(""), 3000);
   }
 
   function startEdit(a: Automation) {
@@ -304,12 +320,26 @@ export default function EmailHubPage() {
               </div>
 
               {!a.enabled && <p className="text-xs text-slate-400 mt-2">Disabled — no emails will send.</p>}
+              {a.key === "abandoned_form" && (
+                <p className="text-xs text-slate-500 mt-2">
+                  {draftsPending > 0 ? <span className="font-bold text-amber-600">{draftsPending} draft{draftsPending === 1 ? "" : "s"} waiting for a nudge</span> : "No drafts waiting right now."}
+                </p>
+              )}
 
               {editAuto === a.key && draft ? (
                 <div className="mt-4 space-y-4 border-t border-slate-100 pt-4">
                   {draft.steps.map((s, i) => (
                     <div key={i} className="bg-slate-50 rounded-xl p-4 space-y-2">
-                      <p className="text-xs font-bold text-slate-400 uppercase">Step {i + 1} · sends {s.delayHours}h after trigger · {s.sent30d} sent (30d)</p>
+                      <div className="flex items-center justify-between">
+                        <p className="text-xs font-bold text-slate-400 uppercase">Step {i + 1} · sends {s.delayHours}h after trigger · {s.sent30d} sent (30d)</p>
+                        <button
+                          onClick={() => sendTest(draft.key, i)}
+                          disabled={testSending === `${draft.key}:${i}`}
+                          className="text-xs font-semibold text-pink-600 hover:underline disabled:opacity-50"
+                        >
+                          {testSending === `${draft.key}:${i}` ? "Sending…" : "Send test →"}
+                        </button>
+                      </div>
                       <div className="grid md:grid-cols-2 gap-2">
                         <div>
                           <label className={label}>Delay (hours)</label>
