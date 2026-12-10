@@ -783,7 +783,7 @@ function BookingPageInner() {
         </div>
       </section>
 
-      <section ref={cardSectionRef} className="section px-4 !pt-4 md:!pt-20" id={isAdLanding ? "book" : undefined}>
+      <section ref={cardSectionRef} className="section px-4 !pt-4 !pb-24 md:!pt-20 md:!pb-20" id={isAdLanding ? "book" : undefined}>
         <div className="container max-w-2xl">
           {status === "paid" ? (
             <div className="bg-white rounded-3xl p-6 md:p-10 shadow-sm">
@@ -1124,8 +1124,8 @@ function BookingPageInner() {
                             }`}
                           >
                             {slot}
-                            <span className="block text-[0.65rem] font-body normal-case mt-0.5">
-                              {past ? "Past" : full ? "Full" : `${rem} left`}
+                            <span className={`block text-[0.65rem] font-body normal-case mt-0.5 ${!disabled && rem <= 3 ? "text-hot-pink font-semibold" : ""}`}>
+                              {past ? "Past" : full ? "Full" : rem <= 3 ? `Only ${rem} left!` : `${rem} left`}
                             </span>
                           </button>
                         );
@@ -1285,6 +1285,12 @@ function BookingPageInner() {
                     +
                   </button>
                 </div>
+                {timeSlot && (
+                  <p className="text-[0.85rem] text-ink-soft mt-2.5">
+                    Running total: <span className="font-display text-ink">£{totalPrice.toFixed(2)}</span>
+                    {people > 1 && <span className="text-ink-soft/70"> ({people} × £{pricePerPerson.toFixed(2)})</span>}
+                  </p>
+                )}
               </div>
 
               {isAdLanding && (
@@ -1501,21 +1507,19 @@ function BookingPageInner() {
 
               {selectedSession === "slime" && (
               <div className="text-center">
-                <button type="submit" disabled={status === "sending"} className="btn-primary disabled:opacity-60 w-full justify-center inline-flex items-center gap-2">
+                <button type="submit" id="booking-pay" disabled={status === "sending"} className="btn-primary disabled:opacity-60 w-full justify-center inline-flex items-center gap-2">
                   {status === "sending" && (
                     <span className="inline-block w-4 h-4 border-2 border-white/40 border-t-white rounded-full animate-spin"></span>
                   )}
                   {status === "sending" ? "Processing..." : finalPrice === 0 ? "Confirm Booking" : `Continue to Payment — £${finalPrice.toFixed(2)}`}
                 </button>
-                {isAdLanding && (
-                  <p className="text-[0.72rem] text-ink-soft mt-3 flex items-center justify-center gap-1.5">
-                    <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" aria-hidden="true">
-                      <rect x="4" y="10" width="16" height="11" rx="2" />
-                      <path d="M8 10V7a4 4 0 0 1 8 0v3" />
-                    </svg>
-                    Secure payment · Instant email confirmation
-                  </p>
-                )}
+                <p className="text-[0.72rem] text-ink-soft mt-3 flex items-center justify-center gap-1.5">
+                  <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" aria-hidden="true">
+                    <rect x="4" y="10" width="16" height="11" rx="2" />
+                    <path d="M8 10V7a4 4 0 0 1 8 0v3" />
+                  </svg>
+                  Secure payment · Instant email confirmation · No account needed
+                </p>
                 <p className="text-[0.75rem] text-ink-soft mt-3">
                   Buying for someone else?{" "}
                   <Link href="/gift-card" className="text-hot-pink font-medium hover:underline">Get them a gift card instead →</Link>
@@ -1525,6 +1529,30 @@ function BookingPageInner() {
             </form>
           )}
         </div>
+
+        {/* Sticky booking summary — mobile only, keeps date/time/price and
+            the pay CTA reachable while scrolling the form. */}
+        {(status === "idle" || status === "sending") && selectedSession === "slime" && (
+          <div className="fixed bottom-0 inset-x-0 z-[900] md:hidden bg-ink/95 backdrop-blur text-white px-4 py-3 flex items-center gap-3 shadow-[0_-6px_24px_rgba(0,0,0,0.18)]">
+            <div className="flex-1 min-w-0">
+              <p className="text-[0.95rem] font-display truncate">
+                {timeSlot
+                  ? `${date ? new Date(date + "T00:00:00").toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" }) : ""} · ${timeSlot} · ${people} ${people === 1 ? "maker" : "makers"}`
+                  : date
+                    ? `${new Date(date + "T00:00:00").toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" })} — pick a time`
+                    : "Pick a date & time"}
+              </p>
+              <p className="text-[0.7rem] text-white/60">{timeSlot ? "Scroll down for details & payment" : "Step 1 of 3"}</p>
+            </div>
+            <button
+              type="button"
+              onClick={() => document.getElementById("booking-pay")?.scrollIntoView({ behavior: "smooth", block: "center" })}
+              className="shrink-0 bg-hot-pink text-on-accent font-display font-semibold rounded-full px-5 py-2.5 text-[0.9rem] hover:opacity-90 transition-opacity"
+            >
+              {timeSlot ? `Book — £${finalPrice.toFixed(2)}` : "Details ↓"}
+            </button>
+          </div>
+        )}
       </section>
 
       {isAdLanding && (
