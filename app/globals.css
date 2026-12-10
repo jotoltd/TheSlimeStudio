@@ -1324,8 +1324,21 @@ html[data-theme="xmas"] .cta-gradient { background: linear-gradient(135deg, #b91
   50%      { transform: translate(-50%, -50%) rotate(6deg); }
 }
 
-/* --- Holly sprigs in the top corners --- */
+/* --- Holly sprigs in the top corners ---
+   They live in .xmas-holly-wrap (absolute, document-flow) so they scroll
+   away with the page rather than pinning to the viewport like the fixed
+   snow/garland layer. */
+.xmas-holly-wrap {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 140px;
+  z-index: 4;
+  pointer-events: none;
+}
 .xmas-holly {
+  position: absolute;
   top: 64px;
   filter: drop-shadow(0 4px 8px rgba(21, 60, 40, 0.25));
   animation: xmas-holly-sway 6s ease-in-out infinite;

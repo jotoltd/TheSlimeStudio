@@ -220,16 +220,23 @@ export default function XmasDecor() {
         </span>
       ))}
 
-      {/* Holly sprigs in the top corners */}
-      <Holly className="xmas-holly xmas-holly-left" />
-      <Holly className="xmas-holly xmas-holly-right" />
-
       {/* Snowdrift glow + presents along the bottom edge */}
       <div className="xmas-drift" />
       <Present left="3%"  bottom="3vh" scale={1.0} body="#b91c1c" lid="#7f1d1d" delay="0s" />
       <Present left="12%" bottom="2vh" scale={0.7} body="#166534" lid="#14532d" delay="-1.4s" />
       <Present right="4%" bottom="3.5vh" scale={0.85} body="#92400e" lid="#78350f" delay="-0.7s" />
       <Present right="13%" bottom="1.8vh" scale={0.55} body="#9d174d" lid="#831843" delay="-2.1s" />
+    </div>
+  );
+}
+
+// Holly sprigs live outside the fixed decor layer so they scroll away with
+// the page instead of pinning to the viewport.
+export function XmasHolly() {
+  return (
+    <div className="xmas-holly-wrap" aria-hidden="true">
+      <Holly className="xmas-holly xmas-holly-left" />
+      <Holly className="xmas-holly xmas-holly-right" />
     </div>
   );
 }

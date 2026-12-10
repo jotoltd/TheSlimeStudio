@@ -5,7 +5,7 @@ import Image from "next/image";
 import { usePathname } from "next/navigation";
 import { supabase, type SiteSettings, type SiteTheme } from "@/lib/supabase";
 import HalloweenDecor from "@/components/HalloweenDecor";
-import XmasDecor from "@/components/XmasDecor";
+import XmasDecor, { XmasHolly } from "@/components/XmasDecor";
 import Fireworks from "@/components/Fireworks";
 import MobileBookBar from "@/components/MobileBookBar";
 import SpinWheel from "@/components/SpinWheel";
@@ -119,6 +119,7 @@ export default function MaintenanceGate({ children }: { children: React.ReactNod
       <>
         {spooky && <HalloweenDecor />}
         {festive && <XmasDecor />}
+        {festive && <XmasHolly />}
         {isPublicRoute && <Fireworks />}
         {isPublicRoute && <MobileBookBar />}
         {isPublicRoute && <SpinWheel />}
@@ -136,6 +137,7 @@ export default function MaintenanceGate({ children }: { children: React.ReactNod
         </div>
         {spooky && <HalloweenDecor />}
         {festive && <XmasDecor />}
+        {festive && <XmasHolly />}
         {isPublicRoute && <Fireworks />}
         {isPublicRoute && <MobileBookBar />}
         {isPublicRoute && <SpinWheel />}
@@ -148,6 +150,7 @@ export default function MaintenanceGate({ children }: { children: React.ReactNod
     <div className="min-h-screen grid place-items-center p-6 text-center hero-gradient">
       {spooky && <HalloweenDecor />}
       {festive && <XmasDecor />}
+      {festive && <XmasHolly />}
       <div className="max-w-2xl mx-auto">
         <div className="text-5xl mb-6">🫧✨🫧</div>
         <Image
