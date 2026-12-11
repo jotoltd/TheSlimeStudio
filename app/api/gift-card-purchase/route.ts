@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { getStripeAsync, getStripeModeAsync } from "@/lib/stripe";
 import { supabaseAdmin } from "@/lib/supabase";
 import { withGclidTag, sanitizeAdSource } from "@/lib/google-ads";
+import { metaContextFromRequest } from "@/lib/capi";
 import { sanitizePushToken } from "@/lib/apns";
 import { resolveGiftCardExpiry, generateGiftCardCode } from "@/lib/gift-cards";
 
@@ -116,6 +117,7 @@ export async function POST(req: NextRequest) {
 
   const adSourceTag = withGclidTag(sanitizeAdSource(adSource), body.gclid);
   const deviceToken = sanitizePushToken(body.deviceToken);
+  const metaCtx = metaContextFromRequest(req, body);
 
   // Insert pending card rows. ad_source + device_token are included when the
   // columns exist; retry without them so an older schema never blocks a sale.
@@ -195,10 +197,15 @@ export async function POST(req: NextRequest) {
         metadata: {
           type: "gift_card",
           gift_card_code: codes[0],
+          gift_card_codes: codes.join(","),
           gift_card_count: String(items.length),
           amount: String(totalAmount),
           purchaser_name: purchaserName,
           purchaser_email: purchaserEmail,
+          fbp: metaCtx.fbp || "",
+          fbc: metaCtx.fbc || "",
+          cip: metaCtx.clientIp || "",
+          cua: metaCtx.userAgent || "",
         },
       });
 

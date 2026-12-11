@@ -203,6 +203,17 @@ export async function POST(req: NextRequest) {
         } catch (e) {
           console.error("[sumup-webhook] Failed to send gift card email:", e);
         }
+
+        // Server-side Purchase — eventId = card code matches the browser
+        // tag's eventID on the success page, so Meta dedupes when both fire.
+        await sendCapiEvent({
+          eventName: "Purchase",
+          eventId: giftCard.code,
+          email: giftCard.purchaser_email || null,
+          name: giftCard.purchaser_name || null,
+          value: Number(giftCard.initial_value ?? giftCard.balance) || 0,
+          sourceUrl: "https://theslimestudio.co.uk/gift-card",
+        });
       }
 
       const gcGclid = gclidFromNotes(giftCard.ad_source);

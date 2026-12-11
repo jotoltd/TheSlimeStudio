@@ -43,8 +43,9 @@ export async function POST(req: NextRequest) {
       case "checkout.session.completed": {
         const session = event.data.object as {
           id: string;
-          metadata?: { bookingId?: string; subscriberId?: string; type?: string; order_number?: string; gift_card_code?: string; gift_card_cover?: string; booking_type?: string; event_booking_id?: string; adSource?: string; gclid?: string; price?: string; fbp?: string; fbc?: string; cip?: string; cua?: string };
+          metadata?: { bookingId?: string; subscriberId?: string; type?: string; order_number?: string; gift_card_code?: string; gift_card_codes?: string; gift_card_count?: string; amount?: string; purchaser_name?: string; purchaser_email?: string; gift_card_cover?: string; booking_type?: string; event_booking_id?: string; adSource?: string; gclid?: string; price?: string; fbp?: string; fbc?: string; cip?: string; cua?: string };
           payment_status: string;
+          amount_total?: number | null;
         };
 
         // Special event booking
@@ -126,6 +127,24 @@ export async function POST(req: NextRequest) {
           // it goes out exactly once whether the webhook or the success page
           // confirms payment first.
           await activateGiftCardsForPayment(session.id);
+
+          // Server-side Purchase — browser pixel on /gift-card/success can't
+          // be relied on (ad blockers, iOS). eventId = the card codes joined,
+          // which is exactly what the browser tag uses as its eventID, so
+          // Meta dedupes when both fire.
+          const md = session.metadata;
+          await sendCapiEvent({
+            eventName: "Purchase",
+            eventId: md.gift_card_codes || md.gift_card_code || session.id,
+            email: md.purchaser_email || null,
+            name: md.purchaser_name || null,
+            value: md.amount ? parseFloat(md.amount) : session.amount_total ? session.amount_total / 100 : 0,
+            sourceUrl: "https://theslimestudio.co.uk/gift-card",
+            clientIp: md.cip || null,
+            userAgent: md.cua || null,
+            fbp: md.fbp || null,
+            fbc: md.fbc || null,
+          });
         }
 
         if (session.metadata?.bookingId && session.metadata?.type !== "subscription") {

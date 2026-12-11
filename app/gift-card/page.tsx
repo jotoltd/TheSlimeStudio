@@ -4,7 +4,7 @@ import { useState, useEffect, Suspense } from "react";
 import { useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { supabase } from "@/lib/supabase";
-import { getAdSource, getGclid } from "@/lib/ad-tracking";
+import { getAdSource, getGclid, getMetaCookies } from "@/lib/ad-tracking";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
 import PageSkeleton from "@/components/PageSkeleton";
@@ -141,6 +141,7 @@ function GiftCardInner() {
           customerId,
           adSource: getAdSource(),
           gclid: getGclid(),
+          ...(() => { const { fbp, fbc } = getMetaCookies(); return { fbp, fbc }; })(),
         }),
       });
 
