@@ -1517,22 +1517,27 @@ function BookingPageInner() {
                 )}
               </div>
 
-              <div className="flex items-center justify-between gap-3 bg-bright-lavender/25 border border-ink/10 rounded-2xl px-4 py-4 md:px-6 md:py-5 mb-6">
-                <div className="text-[0.8rem] md:text-sm text-ink">
-                  {timeSlot && (
-                    <div className="font-bold mb-0.5">
-                      {new Date(date + "T12:00:00").toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" })} · {timeSlot}
+              <div className="bg-gradient-to-r from-amber-400 via-hot-pink to-fuchsia-500 rounded-2xl px-5 py-4 md:px-6 md:py-5 mb-6 shadow-lg shadow-hot-pink/30">
+                <div className="flex items-center justify-between gap-3">
+                  <div className="min-w-0">
+                    <div className="text-[0.65rem] font-bold uppercase tracking-[0.15em] text-white/80">Total</div>
+                    <div className="text-[0.85rem] md:text-sm font-semibold text-white truncate">
+                      {people} {people === 1 ? "slime maker" : "slime makers"} × £{pricePerPerson.toFixed(2)}
+                      {timeSlot && (
+                        <span className="font-normal text-white/80">
+                          {" · "}{new Date(date + "T12:00:00").toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" })} at {timeSlot}
+                        </span>
+                      )}
                     </div>
-                  )}
-                  <div className="font-semibold uppercase tracking-wider text-[0.7rem] text-ink/70">Total · {people} {people === 1 ? "maker" : "makers"} × £{pricePerPerson.toFixed(2)}</div>
-                  {appliedDiscount && (
-                    <div className="text-green-700 text-[0.75rem] font-semibold">Discount −£{appliedDiscount.discountAmount.toFixed(2)}</div>
-                  )}
-                  {giftCardCover > 0 && (
-                    <div className="text-purple-700 text-[0.75rem] font-semibold">Gift card −£{giftCardCover.toFixed(2)}</div>
-                  )}
+                    {appliedDiscount && (
+                      <div className="text-[0.75rem] font-semibold text-white/90">Discount −£{appliedDiscount.discountAmount.toFixed(2)}</div>
+                    )}
+                    {giftCardCover > 0 && (
+                      <div className="text-[0.75rem] font-semibold text-white/90">Gift card −£{giftCardCover.toFixed(2)}</div>
+                    )}
+                  </div>
+                  <span className="font-display text-3xl md:text-4xl text-white drop-shadow-md shrink-0">£{finalPrice.toFixed(2)}</span>
                 </div>
-                <span className="font-display text-3xl md:text-4xl text-ink">£{finalPrice.toFixed(2)}</span>
               </div>
 
               {/* Terms & Consent */}
