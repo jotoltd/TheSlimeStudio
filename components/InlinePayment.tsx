@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { loadStripe, type Stripe } from "@stripe/stripe-js";
 import { Elements, PaymentElement, ExpressCheckoutElement, useStripe, useElements } from "@stripe/react-stripe-js";
 import { stashPurchaseEmail } from "@/lib/ad-tracking";
+import PaymentBadges from "@/components/PaymentBadges";
 
 let stripePromise: Promise<Stripe | null> | null = null;
 let stripePromiseKey: string = "";
@@ -105,6 +106,7 @@ function PaymentForm({
           {processing ? "Processing..." : `Pay £${amount.toFixed(2)}`}
         </button>
       </div>
+      <PaymentBadges />
     </form>
   );
 }

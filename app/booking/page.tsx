@@ -8,6 +8,7 @@ import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
 import PageSkeleton from "@/components/PageSkeleton";
 import Calendar from "@/components/Calendar";
+import PaymentBadges from "@/components/PaymentBadges";
 import { supabase, TIME_SLOTS as DEFAULT_SLOTS, SLOT_CAPACITY as DEFAULT_CAP, PRICE_PER_PERSON, MAX_DAILY_BOOKINGS as DEFAULT_MAX, STUDIO_MAPS_URL, PARKING_NOTE, GOOGLE_REVIEWS_URL } from "@/lib/supabase";
 import type { BookingSettings, OpeningHour, DateOverride } from "@/lib/supabase";
 import { useContent } from "@/lib/useContent";
@@ -1603,6 +1604,7 @@ function BookingPageInner() {
                   </svg>
                   Secure payment · Instant email confirmation · No account needed
                 </p>
+                <PaymentBadges className="mt-3" />
                 <p className="text-[0.75rem] text-ink-soft mt-3">
                   Buying for someone else?{" "}
                   <Link href="/gift-card" className="text-hot-pink font-medium hover:underline">Get them a gift card instead →</Link>
