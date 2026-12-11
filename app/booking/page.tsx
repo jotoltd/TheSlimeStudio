@@ -474,15 +474,6 @@ function BookingPageInner() {
     dayEvents.length === 0 &&
     timeSlots.every((s) => (remaining[s] ?? 0) === 0 || isSlotInPast(s, date));
 
-  // Email validity for the per-field gradient highlight below.
-  const emailOk = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim());
-  const evtEmailOk = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(evtEmail.trim());
-
-  // Gradient border for white inputs — same amber→pink→fuchsia ramp as the
-  // total box. Applied via background layers so border-radius survives.
-  const GLOW_BORDER =
-    "border-transparent bg-[linear-gradient(#fff,#fff)_padding-box,linear-gradient(90deg,#fbbf24,rgb(var(--c-hot-pink)),#d946ef)_border-box]";
-
   useEffect(() => {
     if (!hoursLoaded || !selectedDayEmpty) { setScanState("idle"); return; }
     if (scannedFromRef.current === date) return;
@@ -1056,7 +1047,7 @@ function BookingPageInner() {
 
               <div className="mb-6">
                 <label className="block text-sm font-medium mb-2">{isAdLanding ? "1 · Pick a date" : "Date"}</label>
-                <Calendar highlight={!timeSlot} value={date} onChange={(d) => { setDate(d); setSelectedSession("slime"); setSelectedEvent(null); setTimeSlot(""); }} min={todayISO()} disableDays={[]} blockedDates={[...blockedDates.filter((bd) => {
+                <Calendar value={date} onChange={(d) => { setDate(d); setSelectedSession("slime"); setSelectedEvent(null); setTimeSlot(""); }} min={todayISO()} disableDays={[]} blockedDates={[...blockedDates.filter((bd) => {
                   // Don't block dates that have an 'open' override
                   const ov = dateOverrides.find((o) => o.date === bd);
                   if (ov && ov.is_open) return false;
@@ -1189,7 +1180,7 @@ function BookingPageInner() {
                                 ? "bg-ink/[0.03] text-ink/30 cursor-not-allowed"
                                 : timeSlot === slot
                                 ? "bg-sky-blue-light text-ink shadow-sm"
-                                : `bg-ink/[0.04] text-ink hover:bg-sky-blue-light/30${!timeSlot ? " field-glow" : ""}`
+                                : "bg-ink/[0.04] text-ink hover:bg-sky-blue-light/30"
                             }`}
                           >
                             {slot}
@@ -1261,13 +1252,13 @@ function BookingPageInner() {
                       <label className="block text-sm font-medium mb-1.5">Name *</label>
                       <input type="text" value={evtName} onChange={(e) => setEvtName(e.target.value)} placeholder="Your name"
                         autoComplete="name"
-                        className={`w-full px-4 py-2.5 border-2 rounded-xl text-base md:text-sm focus:outline-none ${!evtName.trim() ? GLOW_BORDER : "border-ink/15 focus:border-sky-blue-light"}`} />
+                        className="w-full px-4 py-2.5 border-2 border-ink/15 rounded-xl text-base md:text-sm focus:outline-none focus:border-sky-blue-light" />
                     </div>
                     <div>
                       <label className="block text-sm font-medium mb-1.5">Email *</label>
                       <input type="email" value={evtEmail} onChange={(e) => setEvtEmail(e.target.value)} placeholder="you@example.com"
                         autoComplete="email"
-                        className={`w-full px-4 py-2.5 border-2 rounded-xl text-base md:text-sm focus:outline-none ${!evtEmailOk ? GLOW_BORDER : "border-ink/15 focus:border-sky-blue-light"}`} />
+                        className="w-full px-4 py-2.5 border-2 border-ink/15 rounded-xl text-base md:text-sm focus:outline-none focus:border-sky-blue-light" />
                     </div>
                     <div>
                       <label className="block text-sm font-medium mb-1.5">Phone (optional)</label>
@@ -1381,7 +1372,7 @@ function BookingPageInner() {
                     required
                     autoComplete="name"
                     placeholder="Jane Smith"
-                    className={`w-full px-4 py-3 border-2 rounded-xl text-base md:text-sm focus:outline-none ${!name.trim() ? GLOW_BORDER : "border-ink/15 focus:border-sky-blue-light"}`}
+                    className="w-full px-4 py-3 border-2 border-ink/15 rounded-xl text-base md:text-sm focus:outline-none focus:border-sky-blue-light"
                   />
                 </div>
                 <div>
@@ -1393,7 +1384,7 @@ function BookingPageInner() {
                     required
                     autoComplete="email"
                     placeholder="jane@example.com"
-                    className={`w-full px-4 py-3 border-2 rounded-xl text-base md:text-sm focus:outline-none ${!emailOk ? GLOW_BORDER : "border-ink/15 focus:border-sky-blue-light"}`}
+                    className="w-full px-4 py-3 border-2 border-ink/15 rounded-xl text-base md:text-sm focus:outline-none focus:border-sky-blue-light"
                   />
                 </div>
               </div>
@@ -1553,7 +1544,7 @@ function BookingPageInner() {
 
               {/* Terms & Consent */}
               <div className="mb-6">
-                <label className={`flex items-start gap-3 cursor-pointer rounded-xl ${!termsAgreed ? "field-glow px-3 py-2 -mx-3 -my-2" : ""}`}>
+                <label className="flex items-start gap-3 cursor-pointer">
                   <input
                     type="checkbox"
                     checked={termsAgreed}

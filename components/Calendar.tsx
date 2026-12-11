@@ -26,7 +26,6 @@ export default function Calendar({
   disableDays = [],
   blockedDates = [],
   eventDates = [],
-  highlight = false,
 }: {
   value: string;
   onChange: (iso: string) => void;
@@ -34,7 +33,6 @@ export default function Calendar({
   disableDays?: number[];
   blockedDates?: string[];
   eventDates?: string[];
-  highlight?: boolean;
 }) {
   const [open, setOpen] = useState(false);
   const selected = fromISO(value);
@@ -124,11 +122,7 @@ export default function Calendar({
       <button
         type="button"
         onClick={() => setOpen((o) => !o)}
-        className={`w-full px-4 py-3 border-2 rounded-xl text-sm text-left bg-white flex items-center justify-between focus:outline-none ${
-          highlight
-            ? "border-transparent bg-[linear-gradient(#fff,#fff)_padding-box,linear-gradient(90deg,#fbbf24,rgb(var(--c-hot-pink)),#d946ef)_border-box]"
-            : "border-ink/15 focus:border-sky-blue-light"
-        }`}
+        className="w-full px-4 py-3 border-2 border-ink/15 rounded-xl text-sm text-left bg-white flex items-center justify-between focus:outline-none focus:border-sky-blue-light"
       >
         <span>{displayDate}</span>
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="text-ink/40">
