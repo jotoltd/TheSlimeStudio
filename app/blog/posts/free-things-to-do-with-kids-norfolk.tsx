@@ -79,7 +79,7 @@ export default function Content() {
 
       <h2>Planning a visit?</h2>
       <p>
-        The Slime Studio is at Unit A, Feathers Yard, Holt, NR25 6BF. Book
+        The Slime Studio is at Unit 3, The Barn, Market Place, Holt, NR25 6BW. Book
         ahead at weekends — <Link href="/booking">check availability</Link>{" "}
         or <Link href="/subscribe">join the mailing list</Link> for event
         news and offers.

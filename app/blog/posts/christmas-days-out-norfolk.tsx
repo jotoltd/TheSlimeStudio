@@ -64,7 +64,7 @@ export default function Content() {
 
       <h2>Where to find us</h2>
       <p>
-        Unit A, Feathers Yard, Holt, NR25 6BF — about 40 minutes from Norwich,
+        Unit 3, The Barn, Market Place, Holt, NR25 6BW — about 40 minutes from Norwich,
         25 from Fakenham and 20 from Cromer. Free parking is a short walk away
         in the town.{" "}
         <Link href="/booking">Book your Christmas session</Link> or{" "}

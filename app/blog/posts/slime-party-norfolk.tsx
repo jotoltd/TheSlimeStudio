@@ -69,7 +69,7 @@ export default function Content() {
       <p>
         Parties take up to <strong>15 slime makers</strong> and run as a private
         session — it's just your group and our team running the activity. We're
-        based at Feathers Yard in Holt, North Norfolk, and host families from
+        based at The Barn, Market Place in Holt, North Norfolk, and host families from
         across the county — Norwich, Cromer, Fakenham, Sheringham, Dereham and
         beyond. Birthday weekends fill fast, especially in the run-up to
         Christmas and during school holidays.

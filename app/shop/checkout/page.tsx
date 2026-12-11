@@ -207,7 +207,7 @@ export default function CheckoutPage() {
                     <input type="radio" name="shipping" value="collection" checked={shippingMethod === "collection"} onChange={() => setShippingMethod("collection")} className="accent-hot-pink" />
                     <div className="flex-1">
                       <div className="font-medium text-[0.9rem]">Collect from Studio</div>
-                      <div className="text-[0.8rem] text-ink-soft">Unit A, Feathers Yard, Holt, NR25 6BF — Free</div>
+                      <div className="text-[0.8rem] text-ink-soft">Unit 3, The Barn, Market Place, Holt, NR25 6BW — Free</div>
                     </div>
                     <span className="font-display text-[0.9rem]">£0.00</span>
                   </label>

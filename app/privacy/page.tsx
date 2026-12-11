@@ -11,7 +11,7 @@ const sections: { title: string; body: React.ReactNode }[] = [
     title: "Who we are",
     body: (
       <p>
-        The Slime Studio, Unit A, Feathers Yard, Holt, NR25 6BF. You can contact us about anything in this policy at{" "}
+        The Slime Studio, Unit 3, The Barn, Market Place, Holt, NR25 6BW. You can contact us about anything in this policy at{" "}
         <a href="mailto:studio@theslimestudio.co.uk" className="text-bright-lavender underline">studio@theslimestudio.co.uk</a>.
       </p>
     ),

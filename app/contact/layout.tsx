@@ -8,7 +8,7 @@ export const metadata: Metadata = {
   openGraph: {
     title: "Contact The Slime Studio — Holt, Norfolk",
     description:
-      "Get in touch with The Slime Studio in Holt, Norfolk. Unit A, Feathers Yard, NR25 6BF.",
+      "Get in touch with The Slime Studio in Holt, Norfolk. Unit 3, The Barn, Market Place, NR25 6BW.",
     url: "https://theslimestudio.co.uk/contact",
   },
 };

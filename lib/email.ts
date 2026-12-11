@@ -329,7 +329,7 @@ export function orderConfirmationHtml(opts: {
     </div>
     <p style="color: #333; font-size: 1rem; line-height: 1.6; margin-top: 16px;">
       ${ov.email_tpl_order_note || (opts.shippingMethod === "collection"
-        ? "We'll let you know when your order is ready to collect from our studio at Unit A, Feathers Yard, Holt, NR25 6BF."
+        ? "We'll let you know when your order is ready to collect from our studio at Unit 3, The Barn, Market Place, Holt, NR25 6BW."
         : "We'll dispatch your order as soon as possible and send you tracking information.")}
     </p>
     <p style="color: #333; font-size: 1rem; line-height: 1.6;">

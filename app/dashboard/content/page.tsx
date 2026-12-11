@@ -49,7 +49,7 @@ const DEFAULTS: Record<string, string> = {
   about_feature3_title: "Take It Home",
   about_feature3_desc: "Your finished slime is yours to take home and enjoy.",
   about_cta: "Ready to make your own?",
-  contact_address: "Unit A, Feathers Yard, Holt, NR25 6BF",
+  contact_address: "Unit 3, The Barn, Market Place, Holt, NR25 6BW",
   contact_hours: "Term time: Sat & Sun 10am–4pm, School holidays: Mon–Sat 10am–4pm (Sun closed)",
   contact_email: "studio@theslimestudio.co.uk",
   contact_intro: "Got questions? We'd love to hear from you.",

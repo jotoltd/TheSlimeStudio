@@ -43,7 +43,7 @@ export default function Content() {
 
       <h2>Make slime at The Slime Studio</h2>
       <p>
-        We're at Unit A, Feathers Yard — a two-minute walk from the town
+        We're at Unit 3, The Barn, Market Place — a two-minute walk from the town
         centre. A <Link href="/booking">slime-making session</Link> is £15 per
         slime maker, suits all ages, and every child goes home with their own
         pot they made themselves. It's the perfect indoor option when the

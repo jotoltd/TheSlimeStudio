@@ -115,10 +115,10 @@ export default async function EventPage({ params }: { params: Promise<{ id: stri
         name: "The Slime Studio",
         address: {
           "@type": "PostalAddress",
-          streetAddress: "Unit A, Feathers Yard",
+          streetAddress: "Unit 3, The Barn, Market Place",
           addressLocality: "Holt",
           addressRegion: "Norfolk",
-          postalCode: "NR25 6BF",
+          postalCode: "NR25 6BW",
           addressCountry: "GB",
         },
       },

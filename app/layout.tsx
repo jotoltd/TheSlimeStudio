@@ -239,20 +239,20 @@ export default async function RootLayout({
               description:
                 "Hands-on slime-making sessions for children and families in Holt, Norfolk. Book a workshop, shop DIY kits, handmade slimes and accessories.",
               url: "https://theslimestudio.co.uk",
-              hasMap: "https://www.google.com/maps/dir/?api=1&destination=The%20Slime%20Studio%2C%20Unit%20A%2C%20Feathers%20Yard%2C%20Holt%2C%20NR25%206BF",
+              hasMap: "https://www.google.com/maps/dir/?api=1&destination=The%20Slime%20Studio%2C%20Unit%203%2C%20The%20Barn%2C%20Market%20Place%2C%20Holt%2C%20NR25%206BW",
               priceRange: "££",
               address: {
                 "@type": "PostalAddress",
-                streetAddress: "Unit A, Feathers Yard",
+                streetAddress: "Unit 3, The Barn, Market Place",
                 addressLocality: "Holt",
                 addressRegion: "Norfolk",
-                postalCode: "NR25 6BF",
+                postalCode: "NR25 6BW",
                 addressCountry: "GB",
               },
               geo: {
                 "@type": "GeoCoordinates",
-                latitude: "52.9063",
-                longitude: "1.0315",
+                latitude: "52.9060",
+                longitude: "1.0897",
               },
               openingHoursSpecification: openingHoursSpec,
               sameAs: [

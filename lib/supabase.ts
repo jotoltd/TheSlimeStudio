@@ -171,14 +171,14 @@ export const TIME_SLOTS = ["10:00", "11:00", "12:00", "13:00", "14:00", "15:00"]
 export const SLOT_CAPACITY = 10;
 export const MAX_DAILY_BOOKINGS = 5;
 
-export const STUDIO_ADDRESS = "Unit A, Feathers Yard, Holt, NR25 6BF";
+export const STUDIO_ADDRESS = "Unit 3, The Barn, Market Place, Holt, NR25 6BW";
 // Opens Google Maps directions with the studio pre-filled as the destination —
 // on phones it hands straight off to the Maps app.
 export const STUDIO_MAPS_URL = `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(
   `The Slime Studio, ${STUDIO_ADDRESS}`
 )}`;
 export const PARKING_NOTE =
-  "Nearest car park: Budgens — a 30-second walk from the studio. Alternative: Albert Street car park, about a 5-minute walk.";
+  "Nearest car park: Albert Street — about a 3-minute walk from the studio, right by the Market Place.";
 
 // Google Business Profile share link — resolves to the studio's listing.
 export const GOOGLE_REVIEWS_URL = "https://share.google/xMgcOv1rDXQwTGBlq";

@@ -58,7 +58,7 @@ export default function Content() {
 
       <h2>How far is The Slime Studio from Norwich?</h2>
       <p>
-        We're at Unit A, Feathers Yard in Holt, North Norfolk — roughly{" "}
+        We're at Unit 3, The Barn, Market Place in Holt, North Norfolk — roughly{" "}
         <strong>40 minutes from Norwich</strong>, 25 minutes from Fakenham, 20
         from Cromer and just over an hour from King's Lynn. Holt itself is a
         lovely Georgian market town, so plenty of parents turn the trip into a

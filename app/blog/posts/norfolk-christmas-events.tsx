@@ -81,7 +81,7 @@ export default function Content() {
 
       <h2>Planning a visit?</h2>
       <p>
-        The Slime Studio is at Unit A, Feathers Yard, Holt, NR25 6BF — right
+        The Slime Studio is at Unit 3, The Barn, Market Place, Holt, NR25 6BW — right
         in the middle of the Christmas action. Whether you're here for the
         lights, the markets or just a rainy-day slime session,{" "}
         <Link href="/booking">book ahead</Link> and we'll see you under the

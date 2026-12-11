@@ -929,7 +929,7 @@ function BookingPageInner() {
               <div className="mt-4 bg-sky-blue-light/10 rounded-xl px-5 py-4 flex items-start gap-3">
                 <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="text-ink-soft flex-shrink-0 mt-0.5"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z" /><circle cx="12" cy="10" r="3" /></svg>
                 <div className="flex-1">
-                  <div className="text-[0.85rem] font-medium text-ink">Unit A, Feathers Yard, Holt, NR25 6BF</div>
+                  <div className="text-[0.85rem] font-medium text-ink">Unit 3, The Barn, Market Place, Holt, NR25 6BW</div>
                   <div className="text-[0.8rem] text-ink-soft mt-0.5">Please arrive 5 minutes before your session</div>
                   <div className="text-[0.8rem] text-ink-soft mt-1">🅿️ {PARKING_NOTE}</div>
                   <a
@@ -1682,7 +1682,7 @@ function BookingPageInner() {
             className="festive-pill festive-red group inline-flex items-center gap-2.5 bg-white/75 backdrop-blur rounded-full pl-2 pr-4 py-1.5 text-[0.85rem] text-ink shadow-sm border border-white/70 hover:bg-white hover:shadow-md hover:-translate-y-0.5 transition-all"
           >
             <span className="w-7 h-7 rounded-full bg-hot-pink/15 grid place-items-center text-[0.9rem]">📍</span>
-            <span className="font-medium">Unit A, Feathers Yard, Holt</span>
+            <span className="font-medium">Unit 3, The Barn, Market Place, Holt</span>
             <span className="font-semibold text-hot-pink group-hover:underline underline-offset-2">Directions →</span>
           </a>
           <div className="festive-pill festive-green inline-flex items-center gap-2.5 bg-white/75 backdrop-blur rounded-full pl-2 pr-4 py-1.5 text-[0.85rem] text-ink shadow-sm border border-white/70">
@@ -1809,7 +1809,7 @@ function BookingPageInner() {
                 </div>
                 <div className="flex gap-3">
                   <span className="text-[1.1rem] flex-shrink-0">📍</span>
-                  <p>We&apos;re at <strong className="text-ink">Unit A, Feathers Yard, Holt, NR25 6BF</strong> — <a href={STUDIO_MAPS_URL} target="_blank" rel="noopener noreferrer" className="text-hot-pink font-medium underline underline-offset-2">get directions</a>. Walk-ins are welcome too, subject to availability.</p>
+                  <p>We&apos;re at <strong className="text-ink">Unit 3, The Barn, Market Place, Holt, NR25 6BW</strong> — <a href={STUDIO_MAPS_URL} target="_blank" rel="noopener noreferrer" className="text-hot-pink font-medium underline underline-offset-2">get directions</a>. Walk-ins are welcome too, subject to availability.</p>
                 </div>
                 <div className="flex gap-3">
                   <span className="text-[1.1rem] flex-shrink-0">🅿️</span>
@@ -1829,7 +1829,7 @@ function BookingPageInner() {
               <p className="text-[0.95rem] md:text-[1.05rem] mb-6 opacity-90 max-w-md mx-auto">{c.cta_text}</p>
               <a href="#book" className="inline-block bg-white text-ink font-semibold rounded-full px-8 py-3.5 hover:scale-[1.03] transition-transform">Book Your Slot</a>
               <p className="mt-6 text-[0.8rem] opacity-80">
-                📍 <a href={STUDIO_MAPS_URL} target="_blank" rel="noopener noreferrer" className="underline underline-offset-2">Unit A, Feathers Yard, Holt, NR25 6BF</a>
+                📍 <a href={STUDIO_MAPS_URL} target="_blank" rel="noopener noreferrer" className="underline underline-offset-2">Unit 3, The Barn, Market Place, Holt, NR25 6BW</a>
               </p>
             </div>
           </div>

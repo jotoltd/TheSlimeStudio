@@ -105,7 +105,7 @@ export default async function BlogPost({ params }: { params: Promise<{ slug: str
               Ready to book your visit?
             </h2>
             <p className="text-ink-soft text-[0.95rem] mb-6 max-w-lg mx-auto">
-              The Slime Studio is at Unit A, Feathers Yard, Holt — an easy drive from
+              The Slime Studio is at Unit 3, The Barn, Market Place, Holt — an easy drive from
               Norwich, Cromer, Fakenham and all of North Norfolk.
             </p>
             <div className="flex flex-wrap justify-center gap-3">

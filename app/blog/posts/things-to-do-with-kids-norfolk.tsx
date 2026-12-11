@@ -82,7 +82,7 @@ export default function Content() {
 
       <h2>Planning a visit?</h2>
       <p>
-        We're at Unit A, Feathers Yard, Holt, NR25 6BF — easy to reach from
+        We're at Unit 3, The Barn, Market Place, Holt, NR25 6BW — easy to reach from
         across North Norfolk, and about 40 minutes from Norwich. Book ahead at
         weekends and in school holidays as sessions fill up.{" "}
         <Link href="/booking">Book a slime session</Link> or{" "}

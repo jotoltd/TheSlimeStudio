@@ -29,7 +29,7 @@ export default function Content() {
         <Link href="/booking">slime session</Link> is sensory exploration:
         squishing, stretching, mixing colours, adding toppings. Sessions are
         £15 per slime maker and suit all ages, including the sticky-fingered
-        set. We're at Unit A, Feathers Yard, Holt — easy parking, short walk
+        set. We're at Unit 3, The Barn, Market Place, Holt — easy parking, short walk
         from the car, and the session length works for little attention spans.
       </p>
 
@@ -79,7 +79,7 @@ export default function Content() {
 
       <h2>Planning a visit?</h2>
       <p>
-        The Slime Studio is at Unit A, Feathers Yard, Holt, NR25 6BF —{" "}
+        The Slime Studio is at Unit 3, The Barn, Market Place, Holt, NR25 6BW —{" "}
         <Link href="/booking">book a session</Link> and we'll make it easy for
         you and your little one. Sessions suit all ages, and if you've got a
         birthday coming up our{" "}

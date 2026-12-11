@@ -80,7 +80,7 @@ export default function Content() {
 
       <h2>Planning a visit?</h2>
       <p>
-        The Slime Studio is at Unit A, Feathers Yard, Holt, NR25 6BF. School
+        The Slime Studio is at Unit 3, The Barn, Market Place, Holt, NR25 6BW. School
         holidays fill fast —{" "}
         <Link href="/booking">book your session now</Link>,{" "}
         <Link href="/subscribe">join the mailing list</Link> for holiday event

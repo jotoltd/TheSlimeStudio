@@ -78,7 +78,7 @@ export default function Content() {
 
       <h2>Planning a visit?</h2>
       <p>
-        The Slime Studio is at Unit A, Feathers Yard, Holt, NR25 6BF — about
+        The Slime Studio is at Unit 3, The Barn, Market Place, Holt, NR25 6BW — about
         40 minutes from Norwich. Book ahead at weekends and in school
         holidays. <Link href="/booking">Book a session</Link>,{" "}
         <Link href="/parties">enquire about a party</Link> or{" "}
