@@ -1544,10 +1544,24 @@ function BookingPageInner() {
 
               {/* Terms & Consent */}
               <div className="mb-6">
+                <label className="flex items-start gap-3 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={termsAgreed}
+                    onChange={(e) => setTermsAgreed(e.target.checked)}
+                    className="accent-hot-pink w-5 h-5 mt-0.5 flex-shrink-0"
+                  />
+                  <span className="text-[0.8rem] text-ink-soft leading-relaxed">
+                    I confirm that I am aged 18 or over and have read and agree to The Slime Studio Participation Terms & Consent. Where I am booking for or accompanying children, I confirm that I am authorised to accept these terms on their behalf.
+                    {termsPreAgreed && (
+                      <span className="block text-[0.75rem] text-green-600 mt-1">Previously agreed — you won&apos;t need to re-agree on future bookings.</span>
+                    )}
+                  </span>
+                </label>
                 <button
                   type="button"
                   onClick={() => setShowTerms(!showTerms)}
-                  className="text-[0.85rem] text-sky-blue-light hover:underline mb-2"
+                  className="text-[0.85rem] text-sky-blue-light hover:underline mt-2"
                 >
                   {showTerms ? "Hide" : "Read"} Participation Terms & Consent
                 </button>
@@ -1568,20 +1582,6 @@ function BookingPageInner() {
                     <p className="mb-2">Once slime, charms or other items made or supplied during a session have left The Slime Studio premises, their use, storage and supervision are the responsibility of the customer and/or the child&apos;s parent or guardian. The Slime Studio does not accept responsibility for how slime, charms or other items are played with or used once they have left the premises. Children should be appropriately supervised when playing with their slime and charms, particularly where small parts are present.</p>
                   </div>
                 )}
-                <label className="flex items-start gap-3 cursor-pointer">
-                  <input
-                    type="checkbox"
-                    checked={termsAgreed}
-                    onChange={(e) => setTermsAgreed(e.target.checked)}
-                    className="accent-hot-pink w-5 h-5 mt-0.5 flex-shrink-0"
-                  />
-                  <span className="text-[0.8rem] text-ink-soft leading-relaxed">
-                    I confirm that I am aged 18 or over and have read and agree to The Slime Studio Participation Terms & Consent. Where I am booking for or accompanying children, I confirm that I am authorised to accept these terms on their behalf.
-                    {termsPreAgreed && (
-                      <span className="block text-[0.75rem] text-green-600 mt-1">Previously agreed — you won&apos;t need to re-agree on future bookings.</span>
-                    )}
-                  </span>
-                </label>
               </div>
 
               </>
