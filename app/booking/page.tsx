@@ -1610,7 +1610,7 @@ function BookingPageInner() {
                       <path d="M8 10V7a4 4 0 0 1 8 0v3" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" />
                       <circle cx="12" cy="15.5" r="1.7" fill="#f0fdf4" />
                     </svg>
-                    SSL Secured · Instant confirmation
+                    Safe &amp; secure checkout · Instant confirmation
                   </span>
                 </p>
                 <PaymentBadges className="mt-3" />
