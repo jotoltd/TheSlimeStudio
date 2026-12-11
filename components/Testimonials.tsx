@@ -1,7 +1,5 @@
 import Link from "next/link";
-
-// Google Business Profile share link — resolves to the studio's listing.
-const GOOGLE_REVIEWS_URL = "https://share.google/xMgcOv1rDXQwTGBlq";
+import { GOOGLE_REVIEWS_URL } from "@/lib/supabase";
 
 // Real Google reviews — keep quotes verbatim, trim with ellipses where needed.
 const REVIEWS = [

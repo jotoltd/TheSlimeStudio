@@ -8,7 +8,7 @@ import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
 import PageSkeleton from "@/components/PageSkeleton";
 import Calendar from "@/components/Calendar";
-import { supabase, TIME_SLOTS as DEFAULT_SLOTS, SLOT_CAPACITY as DEFAULT_CAP, PRICE_PER_PERSON, MAX_DAILY_BOOKINGS as DEFAULT_MAX, STUDIO_MAPS_URL, PARKING_NOTE } from "@/lib/supabase";
+import { supabase, TIME_SLOTS as DEFAULT_SLOTS, SLOT_CAPACITY as DEFAULT_CAP, PRICE_PER_PERSON, MAX_DAILY_BOOKINGS as DEFAULT_MAX, STUDIO_MAPS_URL, PARKING_NOTE, GOOGLE_REVIEWS_URL } from "@/lib/supabase";
 import type { BookingSettings, OpeningHour, DateOverride } from "@/lib/supabase";
 import { useContent } from "@/lib/useContent";
 import { localISODate } from "@/lib/time-slots";
@@ -84,6 +84,7 @@ function BookingPageInner() {
   const [slotCapacity, setSlotCapacity] = useState(DEFAULT_CAP);
   const [maxDaily, setMaxDaily] = useState(DEFAULT_MAX);
   const [openingHours, setOpeningHours] = useState<OpeningHour[]>([]);
+  const [hoursLoaded, setHoursLoaded] = useState(false);
   const [dateOverrides, setDateOverrides] = useState<DateOverride[]>([]);
   const [globalSlots, setGlobalSlots] = useState<string[]>(DEFAULT_SLOTS);
   const [loyaltyEnabled, setLoyaltyEnabled] = useState(true);
@@ -233,7 +234,7 @@ function BookingPageInner() {
     fetch("/api/opening-hours", { cache: "no-store" }).then(r => r.json()).then(d => {
       if (d.weekly) setOpeningHours(d.weekly);
       if (d.overrides) setDateOverrides(d.overrides);
-    }).catch(() => {});
+    }).catch(() => {}).finally(() => setHoursLoaded(true));
     supabase.from("site_settings").select("loyalty_enabled, payment_provider").eq("id", 1).single().then(({ data }) => {
       if (data) {
         setLoyaltyEnabled(!!data.loyalty_enabled);
@@ -459,6 +460,49 @@ function BookingPageInner() {
     slotTime.setHours(h, m, 0, 0);
     return slotTime.getTime() < now.getTime();
   }
+
+  // "Next available" suggestion — when the picked day has nothing bookable
+  // (closed, fully booked, or all slots past), scan forward through open
+  // days and offer the first with a free slot, so customers don't bounce.
+  const [nextAvailable, setNextAvailable] = useState<string | null>(null);
+  const scannedFromRef = useRef<string | null>(null);
+
+  const selectedDayEmpty =
+    !loadingSlots &&
+    dayEvents.length === 0 &&
+    timeSlots.every((s) => (remaining[s] ?? 0) === 0 || isSlotInPast(s, date));
+
+  useEffect(() => {
+    if (!hoursLoaded || !selectedDayEmpty) return;
+    if (scannedFromRef.current === date) return;
+    scannedFromRef.current = date;
+    let cancelled = false;
+    (async () => {
+      const today = new Date();
+      today.setMinutes(today.getMinutes() - today.getTimezoneOffset());
+      const candidates: string[] = [];
+      for (let i = 1; i <= 21 && candidates.length < 12; i++) {
+        const d = new Date(today);
+        d.setDate(d.getDate() + i);
+        const iso = d.toISOString().split("T")[0];
+        if (blockedDates.includes(iso)) continue;
+        const { slots, isOpen } = getSlotsForDate(iso);
+        if (isOpen && slots.length > 0) candidates.push(iso);
+      }
+      for (const iso of candidates) {
+        if (cancelled) return;
+        const avail = await fetch(`/api/availability?date=${iso}`).then((r) => r.json()).catch(() => ({}));
+        const used = avail.slotUsed || {};
+        const hasSpot = getSlotsForDate(iso).slots.some((s) => slotCapacity - (used[s] || 0) > 0);
+        if (hasSpot) {
+          if (!cancelled) setNextAvailable(iso);
+          return;
+        }
+      }
+      if (!cancelled) setNextAvailable(null);
+    })();
+    return () => { cancelled = true; };
+  }, [hoursLoaded, selectedDayEmpty, date, blockedDates, getSlotsForDate, slotCapacity]);
 
   const maxPeopleForSlot = timeSlot ? remaining[timeSlot] ?? slotCapacity : slotCapacity;
   const totalPrice = useMemo(() => people * pricePerPerson, [people, pricePerPerson]);
@@ -998,6 +1042,16 @@ function BookingPageInner() {
                   if (eventDates.includes(bd)) return false;
                   return true;
                 }), ...getClosedDates().filter((d) => !eventDates.includes(d)), ...getClosedOverrideDates().filter((d) => !eventDates.includes(d))]} />
+                {nextAvailable && nextAvailable !== date && selectedDayEmpty && (
+                  <button
+                    type="button"
+                    onClick={() => { setDate(nextAvailable); setSelectedSession("slime"); setSelectedEvent(null); setTimeSlot(""); }}
+                    className="mt-3 w-full flex items-center justify-center gap-2 rounded-xl border-2 border-dashed border-hot-pink/40 bg-hot-pink/5 px-4 py-2.5 text-[0.85rem] font-medium text-hot-pink hover:bg-hot-pink/10 hover:border-hot-pink/60 transition-colors"
+                  >
+                    ⚡ Nothing left that day — next available:{" "}
+                    {new Date(nextAvailable + "T00:00:00").toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" })} →
+                  </button>
+                )}
               </div>
 
               {/* Choose a session card — /go skips this unless the day has events,
@@ -1498,6 +1552,15 @@ function BookingPageInner() {
 
               {selectedSession === "slime" && (
               <div className="text-center">
+                <a
+                  href={GOOGLE_REVIEWS_URL}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="mb-3 inline-flex items-center gap-1.5 text-[0.8rem] text-ink-soft hover:text-ink transition-colors"
+                >
+                  <span className="text-amber-500 tracking-wide" aria-hidden="true">★★★★★</span>
+                  <span><strong className="text-ink">5.0</strong> on Google</span>
+                </a>
                 <button type="submit" id="booking-pay" disabled={status === "sending"} className="btn-primary disabled:opacity-60 w-full justify-center inline-flex items-center gap-2">
                   {status === "sending" && (
                     <span className="inline-block w-4 h-4 border-2 border-white/40 border-t-white rounded-full animate-spin"></span>

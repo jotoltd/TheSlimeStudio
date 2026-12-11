@@ -180,6 +180,9 @@ export const STUDIO_MAPS_URL = `https://www.google.com/maps/dir/?api=1&destinati
 export const PARKING_NOTE =
   "Nearest car park: Budgens — a 30-second walk from the studio. Alternative: Albert Street car park, about a 5-minute walk.";
 
+// Google Business Profile share link — resolves to the studio's listing.
+export const GOOGLE_REVIEWS_URL = "https://share.google/xMgcOv1rDXQwTGBlq";
+
 export type LoyaltyCard = {
   id: string;
   email: string;
