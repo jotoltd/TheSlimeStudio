@@ -774,8 +774,8 @@ function BookingPageInner() {
         </div>
       </section>
 
-      <section ref={cardSectionRef} className="section px-4 !pt-4 !pb-24 md:!pt-20 md:!pb-20" id={isAdLanding ? "book" : undefined}>
-        <div className="container max-w-2xl">
+      <section ref={cardSectionRef} className="section px-4 !pt-0 !pb-24 md:!pb-20" id={isAdLanding ? "book" : undefined}>
+        <div className="container max-w-2xl -mt-14 md:-mt-24 relative z-10">
           {status === "paid" ? (
             <div className="bg-white rounded-3xl p-6 md:p-10 shadow-sm">
               <div className="text-center mb-6">
@@ -986,7 +986,7 @@ function BookingPageInner() {
               </Suspense>
             </div>
           ) : (
-            <form onSubmit={handleSubmit} className="bg-white rounded-3xl p-5 md:p-8 shadow-sm">
+            <form onSubmit={handleSubmit} className="bg-white rounded-3xl p-5 md:p-8 shadow-xl shadow-ink/10 ring-1 ring-ink/[0.06]">
 
               <div className="mb-6">
                 <label className="block text-sm font-medium mb-2">{isAdLanding ? "1 · Pick a date" : "Date"}</label>
