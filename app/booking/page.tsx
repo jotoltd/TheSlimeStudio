@@ -1428,10 +1428,13 @@ function BookingPageInner() {
                         <button
                           type="button"
                           onClick={() => {
-                            setShowDiscountField(true);
-                            // On /go one tap reveals both code fields — fewer
-                            // lines for ad traffic who rarely have a gift card.
-                            if (isAdLanding) setShowGiftCardField(true);
+                            setShowDiscountField((v) => {
+                              const next = !v;
+                              // On /go opening the discount field also opens the
+                              // gift card one — fewer lines for ad traffic.
+                              if (next && isAdLanding) setShowGiftCardField(true);
+                              return next;
+                            });
                           }}
                           className={`px-3.5 py-1.5 rounded-full text-[0.8rem] font-medium border-2 transition-colors ${
                             showDiscountField
@@ -1445,7 +1448,7 @@ function BookingPageInner() {
                       {giftCardBalance === null && (
                         <button
                           type="button"
-                          onClick={() => setShowGiftCardField(true)}
+                          onClick={() => setShowGiftCardField((v) => !v)}
                           className={`px-3.5 py-1.5 rounded-full text-[0.8rem] font-medium border-2 transition-colors ${
                             showGiftCardField
                               ? "border-sky-blue-light bg-sky-blue-light/10 text-ink"
