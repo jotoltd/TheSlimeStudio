@@ -23,6 +23,20 @@ function todayISO() {
   return d.toISOString().split("T")[0];
 }
 
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+// Common email-domain typos → the address the customer almost certainly
+// meant. Checked on blur so a "Did you mean…?" nudge can fix it pre-payment.
+const DOMAIN_FIXES: Record<string, string> = {
+  "gmial.com": "gmail.com", "gmal.com": "gmail.com", "gmail.co": "gmail.com",
+  "gmail.con": "gmail.com", "gmail.comm": "gmail.com", "gamil.com": "gmail.com",
+  "hotmial.com": "hotmail.com", "hotmal.com": "hotmail.com", "hotmali.com": "hotmail.com",
+  "hotmil.com": "hotmail.com", "hotmaill.com": "hotmail.com",
+  "yaho.com": "yahoo.com", "yahooo.com": "yahoo.com", "yhaoo.com": "yahoo.com",
+  "outlok.com": "outlook.com", "outloo.com": "outlook.com", "outloook.com": "outlook.com",
+  "iclod.com": "icloud.com", "icluod.com": "icloud.com",
+};
+
 type EventInfo = {
   id: string;
   title: string;
@@ -70,6 +84,7 @@ function BookingPageInner() {
   const [loadingSlots, setLoadingSlots] = useState(true);
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
+  const [emailTouched, setEmailTouched] = useState(false);
   const [phone, setPhone] = useState("");
   const [status, setStatus] = useState<"idle" | "sending" | "error" | "paid" | "cancelled" | "payment" | "confirming">("idle");
   const [errorMsg, setErrorMsg] = useState("");
@@ -474,6 +489,17 @@ function BookingPageInner() {
     dayEvents.length === 0 &&
     timeSlots.every((s) => (remaining[s] ?? 0) === 0 || isSlotInPast(s, date));
 
+  // Email typo guard — a confirmation email to a misspelled domain is the
+  // #1 silent booking killer, so catch it before payment.
+  const emailInvalid = emailTouched && email.trim() !== "" && !EMAIL_RE.test(email.trim());
+  const emailSuggestion = (() => {
+    const e = email.trim().toLowerCase();
+    const at = e.lastIndexOf("@");
+    if (at < 0) return null;
+    const fix = DOMAIN_FIXES[e.slice(at + 1)];
+    return fix ? `${e.slice(0, at + 1)}${fix}` : null;
+  })();
+
   useEffect(() => {
     if (!hoursLoaded || !selectedDayEmpty) { setScanState("idle"); return; }
     if (scannedFromRef.current === date) return;
@@ -581,7 +607,7 @@ function BookingPageInner() {
   // sweep can nudge non-payers. Fire-and-forget; never blocks the form.
   const draftKey = `${date}|${timeSlot}|${email.trim().toLowerCase()}`;
   useEffect(() => {
-    if (!date || !timeSlot || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) return;
+    if (!date || !timeSlot || !EMAIL_RE.test(email.trim())) return;
     if (status === "paid" || status === "confirming" || status === "payment") return;
     const t = setTimeout(() => {
       fetch("/api/booking-draft", {
@@ -667,7 +693,7 @@ function BookingPageInner() {
       setErrorMsg(`Group size must be between 1 and ${slotCapacity}.`);
       return;
     }
-    const emailOk = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
+    const emailOk = EMAIL_RE.test(email);
     if (!emailOk) {
       setErrorMsg("Please enter a valid email address.");
       return;
@@ -1295,7 +1321,7 @@ function BookingPageInner() {
                     type="button"
                     onClick={async () => {
                       if (!evtName.trim() || !evtEmail.trim()) { setEvtMsg({ type: "err", text: "Please enter your name and email." }); return; }
-                      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(evtEmail)) { setEvtMsg({ type: "err", text: "Please enter a valid email." }); return; }
+                      if (!EMAIL_RE.test(evtEmail)) { setEvtMsg({ type: "err", text: "Please enter a valid email." }); return; }
                       setEvtBooking(true); setEvtMsg(null);
                       try {
                         const res = await fetch("/api/event-bookings", {
@@ -1386,11 +1412,24 @@ function BookingPageInner() {
                     type="email"
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
+                    onBlur={() => setEmailTouched(true)}
                     required
                     autoComplete="email"
                     placeholder="jane@example.com"
                     className="w-full px-4 py-3 border-2 border-ink/15 rounded-xl text-base md:text-sm focus:outline-none focus:border-sky-blue-light"
                   />
+                  {emailInvalid && (
+                    <p className="text-[0.75rem] text-hot-pink mt-1.5">That doesn&apos;t look like a valid email address.</p>
+                  )}
+                  {!emailInvalid && emailSuggestion && (
+                    <button
+                      type="button"
+                      onClick={() => { setEmail(emailSuggestion); setEmailTouched(false); }}
+                      className="text-[0.75rem] text-amber-600 font-medium hover:underline mt-1.5"
+                    >
+                      Did you mean {emailSuggestion}? Tap to fix
+                    </button>
+                  )}
                 </div>
               </div>
 
