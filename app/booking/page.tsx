@@ -1048,7 +1048,10 @@ function BookingPageInner() {
           ) : (
             <form onSubmit={handleSubmit} className="booking-form-card bg-white rounded-3xl p-5 md:p-8 shadow-xl shadow-ink/10 ring-1 ring-ink/[0.06]">
 
-              <h2 className="font-display text-xl md:text-2xl text-ink mb-5 text-center">Let&apos;s get you booked in</h2>
+              <div className="text-center mb-5">
+                <h2 className="font-display text-xl md:text-2xl text-ink">Let&apos;s get you booked in</h2>
+                <div className="mx-auto mt-2.5 h-1.5 w-28 rounded-full bg-gradient-to-r from-amber-400 via-hot-pink to-fuchsia-500" />
+              </div>
 
               <div className="mb-6">
                 <label className="block text-sm font-medium mb-2">{isAdLanding ? "1 · Pick a date" : "Date"}</label>
