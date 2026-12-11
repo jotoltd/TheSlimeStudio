@@ -1225,9 +1225,9 @@ function BookingPageInner() {
                             <div>
                               <label className="block text-[0.8rem] font-medium mb-1">People</label>
                               <div className="flex items-center gap-2">
-                                <button type="button" onClick={() => setWlPeople(Math.max(1, wlPeople - 1))} className="w-8 h-8 rounded-full bg-ink/5 grid place-items-center hover:bg-ink/10">−</button>
+                                <button type="button" onClick={() => setWlPeople(Math.max(1, wlPeople - 1))} className="stepper-btn w-8 h-8 rounded-full grid place-items-center transition-all">−</button>
                                 <span className="font-display w-6 text-center">{wlPeople}</span>
-                                <button type="button" onClick={() => setWlPeople(Math.min(20, wlPeople + 1))} className="w-8 h-8 rounded-full bg-ink/5 grid place-items-center hover:bg-ink/10">+</button>
+                                <button type="button" onClick={() => setWlPeople(Math.min(20, wlPeople + 1))} className="stepper-btn w-8 h-8 rounded-full grid place-items-center transition-all">+</button>
                               </div>
                             </div>
                           </div>
@@ -1277,10 +1277,10 @@ function BookingPageInner() {
                       </label>
                       <div className="flex items-center gap-3">
                         <button type="button" onClick={() => setEvtQty(Math.max(1, evtQty - 1))}
-                          className="w-9 h-9 rounded-full bg-ink/5 text-ink grid place-items-center hover:bg-ink/10">−</button>
+                          className="stepper-btn w-9 h-9 rounded-full grid place-items-center transition-all">−</button>
                         <span className="font-display text-lg w-8 text-center">{evtQty}</span>
                         <button type="button" onClick={() => setEvtQty(Math.min(selectedEvent.spots_remaining ?? 10, evtQty + 1))}
-                          className="w-9 h-9 rounded-full bg-ink/5 text-ink grid place-items-center hover:bg-ink/10">+</button>
+                          className="stepper-btn w-9 h-9 rounded-full grid place-items-center transition-all">+</button>
                       </div>
                     </div>
                     <div className="bg-white rounded-xl p-3 flex justify-between">
@@ -1338,7 +1338,7 @@ function BookingPageInner() {
                       type="button"
                       onClick={() => setPeople((p) => Math.max(1, p - 1))}
                       disabled={people <= 1}
-                      className="w-10 h-10 rounded-full bg-white border border-ink/10 text-ink text-lg hover:bg-ink/5 transition-colors disabled:opacity-40 disabled:cursor-not-allowed shadow-sm"
+                      className="stepper-btn w-10 h-10 rounded-full text-lg transition-all disabled:opacity-40 disabled:cursor-not-allowed"
                     >
                       −
                     </button>
@@ -1347,7 +1347,7 @@ function BookingPageInner() {
                       type="button"
                       onClick={() => setPeople((p) => Math.min(slotCapacity, maxPeopleForSlot, p + 1))}
                       disabled={people >= Math.min(slotCapacity, maxPeopleForSlot)}
-                      className="w-10 h-10 rounded-full bg-white border border-ink/10 text-ink text-lg hover:bg-ink/5 transition-colors disabled:opacity-40 disabled:cursor-not-allowed shadow-sm"
+                      className="stepper-btn w-10 h-10 rounded-full text-lg transition-all disabled:opacity-40 disabled:cursor-not-allowed"
                     >
                       +
                     </button>
