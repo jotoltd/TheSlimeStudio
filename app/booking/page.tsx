@@ -986,7 +986,7 @@ function BookingPageInner() {
               </Suspense>
             </div>
           ) : (
-            <form onSubmit={handleSubmit} className="bg-white rounded-3xl p-5 md:p-8 shadow-xl shadow-ink/10 ring-1 ring-ink/[0.06]">
+            <form onSubmit={handleSubmit} className="booking-form-card bg-white rounded-3xl p-5 md:p-8 shadow-xl shadow-ink/10 ring-1 ring-ink/[0.06]">
 
               <div className="mb-6">
                 <label className="block text-sm font-medium mb-2">{isAdLanding ? "1 · Pick a date" : "Date"}</label>

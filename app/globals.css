@@ -1160,6 +1160,16 @@ html[data-theme="xmas"] .no-xmas-divider::after {
   content: none !important;
 }
 
+/* Xmas frame around the booking form card — cranberry → pine → gold
+   gradient border, white interior preserved via padding-box trick. */
+html[data-theme="xmas"] .booking-form-card {
+  border: 3px solid transparent;
+  background:
+    linear-gradient(rgb(var(--c-card)), rgb(var(--c-card))) padding-box,
+    linear-gradient(135deg, #dc2626 0%, #16a34a 45%, #d97706 100%) border-box;
+  box-shadow: 0 18px 50px rgba(220, 38, 38, 0.14), 0 8px 24px rgba(22, 163, 74, 0.1);
+}
+
 /* Xmas theme swaps the wide transparent wordmark for the circular badge
    (components render both; CSS picks one). Fallback: any stray wordmark
    still gets a white tile so it doesn't dissolve into the pine. */
