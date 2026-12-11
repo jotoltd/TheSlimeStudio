@@ -1037,6 +1037,14 @@ function BookingPageInner() {
           ) : (
             <form onSubmit={handleSubmit} className="booking-form-card bg-white rounded-3xl p-5 md:p-8 shadow-xl shadow-ink/10 ring-1 ring-ink/[0.06]">
 
+              <Link
+                href="/gift-card"
+                className="mb-6 flex items-center justify-between gap-3 rounded-2xl px-4 py-3.5 text-white bg-gradient-to-r from-amber-400 via-hot-pink to-fuchsia-500 shadow-lg shadow-hot-pink/30 hover:shadow-xl hover:-translate-y-0.5 transition-all"
+              >
+                <span className="text-[0.9rem] font-semibold">🎁 Buying a gift? Get them a slime voucher</span>
+                <span className="font-display text-sm shrink-0">→</span>
+              </Link>
+
               <div className="mb-6">
                 <label className="block text-sm font-medium mb-2">{isAdLanding ? "1 · Pick a date" : "Date"}</label>
                 <Calendar value={date} onChange={(d) => { setDate(d); setSelectedSession("slime"); setSelectedEvent(null); setTimeSlot(""); }} min={todayISO()} disableDays={[]} blockedDates={[...blockedDates.filter((bd) => {
@@ -1459,12 +1467,6 @@ function BookingPageInner() {
                           🎁 Gift card
                         </button>
                       )}
-                      <Link
-                        href="/gift-card"
-                        className="px-4 py-1.5 rounded-full text-[0.8rem] font-semibold text-white bg-gradient-to-r from-amber-400 via-hot-pink to-fuchsia-500 shadow-md shadow-hot-pink/30 hover:shadow-lg hover:-translate-y-0.5 transition-all"
-                      >
-                        🎁 Buying a gift? Get a voucher →
-                      </Link>
                     </div>
                   )}
 
