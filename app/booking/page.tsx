@@ -766,10 +766,6 @@ function BookingPageInner() {
       <section className="hero-gradient py-8 md:py-[70px] text-center px-4">
         <div className="container">
           <h1 className={`font-display ${isAdLanding ? "text-[2rem]" : "text-[1.5rem]"} md:text-[3.2rem] mt-2 mb-2 text-ink`}>{c.booking_title}</h1>
-          <p className={`${isAdLanding ? "text-[1.2rem]" : "text-[1.1rem]"} md:text-[1.3rem] text-ink/90 mb-2 font-display`}>{c.booking_subtitle}</p>
-          <p className={`${isAdLanding ? "text-[1rem]" : "text-[0.95rem]"} md:text-[1.1rem] text-ink/80 max-w-[560px] mx-auto`}>
-            {c.booking_info}
-          </p>
           <div className="mt-4 flex flex-wrap items-center justify-center gap-2.5">
             <a
               href={STUDIO_MAPS_URL}
