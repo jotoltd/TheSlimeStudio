@@ -128,11 +128,11 @@ export default function InlinePayment({
 }) {
   const [stripe, setStripe] = useState<Stripe | null>(null);
 
-  // MaintenanceGate sets data-theme before children mount; match the Payment
-  // Element (an iframe we can't restyle) to the active site theme.
+  // The booking card is always white regardless of site theme, so the
+  // Payment Element always uses Stripe's light theme — night theme renders
+  // dark fields which look broken on the white card.
   const themeAttr =
     typeof document !== "undefined" ? document.documentElement.dataset.theme ?? "" : "";
-  const dark = themeAttr === "halloween" || themeAttr === "lab" || themeAttr === "xmas";
   const accent =
     themeAttr === "halloween" ? "#ff7a1a" :
     themeAttr === "lab" ? "#4ade80" :
@@ -156,16 +156,14 @@ export default function InlinePayment({
       options={{
         clientSecret,
         appearance: {
-          theme: dark ? "night" : "stripe",
+          theme: "stripe",
           variables: {
             colorPrimary: accent,
             borderRadius: "12px",
           },
           // Stripe's defaults render inputs grey — force them to match the
           // site's white fields with a subtle ink border + sky focus ring.
-          // Only for light themes; night theme already styles itself.
-          ...(!dark && {
-            rules: {
+          rules: {
               ".Input": {
                 backgroundColor: "#ffffff",
                 border: "2px solid rgba(33, 27, 61, 0.15)",
@@ -199,8 +197,7 @@ export default function InlinePayment({
                 backgroundColor: "transparent",
                 boxShadow: "none",
               },
-            },
-          }),
+          },
         },
       }}
     >
