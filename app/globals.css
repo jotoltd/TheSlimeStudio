@@ -1155,6 +1155,10 @@ html[data-theme="xmas"] .text-center h1.font-display::after {
   color: #b45309;
   opacity: 0.8;
 }
+/* Opt-out for headings that shouldn't get the rule (e.g. booking title) */
+html[data-theme="xmas"] .no-xmas-divider::after {
+  content: none !important;
+}
 
 /* Xmas theme swaps the wide transparent wordmark for the circular badge
    (components render both; CSS picks one). Fallback: any stray wordmark
