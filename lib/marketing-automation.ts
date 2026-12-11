@@ -88,7 +88,7 @@ export async function sendAbandonedCheckoutEmails() {
       <p>Hi ${escapeHtml(rcpt.name || "there")},</p>
       <p>Your booking didn't quite make it through checkout — no payment was taken, so nothing is reserved yet.</p>
       <p style="text-align:center;margin:24px 0;">
-        <a href="${SITE}/booking" style="background:#ff2d78;color:#fff;padding:12px 28px;border-radius:999px;text-decoration:none;font-weight:600;">Finish your booking</a>
+        <a href="${SITE}/booking?utm_source=email&utm_medium=automation&utm_campaign=abandoned_checkout" style="background:#ff2d78;color:#fff;padding:12px 28px;border-radius:999px;text-decoration:none;font-weight:600;">Finish your booking</a>
       </p>
       <p style="color:#666;font-size:0.9rem;">Popular slots fill up fast — grab yours while it's going.</p>
     `
@@ -145,7 +145,7 @@ export async function sendWinBackEmails() {
       <p>It's been a couple of months since your last slime session — the studio's been bubbling away without you.</p>
       <p>New toppings, new colours and plenty of weekend slots going spare. Come and get messy again:</p>
       <p style="text-align:center;margin:24px 0;">
-        <a href="${SITE}/booking" style="background:#ff2d78;color:#fff;padding:12px 28px;border-radius:999px;text-decoration:none;font-weight:600;">Book a session</a>
+        <a href="${SITE}/booking?utm_source=email&utm_medium=automation&utm_campaign=winback" style="background:#ff2d78;color:#fff;padding:12px 28px;border-radius:999px;text-decoration:none;font-weight:600;">Book a session</a>
       </p>
       <p style="color:#666;font-size:0.9rem;">Not this month? No worries — we'll leave you alone until next time. 😊</p>
     `

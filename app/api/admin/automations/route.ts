@@ -20,13 +20,45 @@ export async function GET(req: NextRequest) {
   const since = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000).toISOString();
   const { data: logs } = await supabaseAdmin
     .from("email_logs")
-    .select("type")
+    .select("type, recipient")
     .or("type.like.auto_%,type.in.(abandoned_checkout,winback)")
     .eq("status", "sent")
     .gte("created_at", since);
 
-  const counts = new Map<string, number>();
-  for (const l of logs || []) counts.set(l.type, (counts.get(l.type) || 0) + 1);
+  // Count sends + engagement per step. Engagement rows look like
+  // `auto_open:auto_welcome_0` (type, recipient) — dedupe per recipient.
+  const sent = new Map<string, Set<string>>();
+  const opens = new Map<string, Set<string>>();
+  const clicks = new Map<string, Set<string>>();
+  const bareSent = new Map<string, Set<string>>(); // legacy sweeps log bare types
+  for (const l of logs || []) {
+    const m = l.type.match(/^auto_(open|click|bounce|complaint):(.+)$/);
+    if (m) {
+      const map = m[1] === "open" ? opens : m[1] === "click" ? clicks : null;
+      if (map) {
+        const set = map.get(m[2]) || new Set<string>();
+        set.add(l.recipient);
+        map.set(m[2], set);
+      }
+      continue;
+    }
+    if (/^auto_(open|click|bounce|complaint)/.test(l.type)) continue; // unattributed engagement
+    const map = /^auto_/.test(l.type) ? sent : bareSent;
+    const set = map.get(l.type) || new Set<string>();
+    set.add(l.recipient);
+    map.set(l.type, set);
+  }
+  const LEGACY = new Set(["abandoned_checkout", "winback"]);
+  const stat = (key: string, i: number) => {
+    const sendKey = `auto_${key}_${i}`;
+    const legacyKey = i === 0 && LEGACY.has(key) ? key : null;
+    const size = (m: Map<string, Set<string>>, k: string) => m.get(k)?.size || 0;
+    return {
+      sent: size(sent, sendKey) + (legacyKey ? size(bareSent, legacyKey) : 0),
+      opens: size(opens, sendKey) + (legacyKey ? size(opens, legacyKey) : 0),
+      clicks: size(clicks, sendKey) + (legacyKey ? size(clicks, legacyKey) : 0),
+    };
+  };
 
   // Live abandoned-form pipeline stats for the hub card.
   const { count: draftsPending } = await supabaseAdmin
@@ -43,11 +75,7 @@ export async function GET(req: NextRequest) {
       enabled: a.enabled,
       steps: a.steps.map((s: AutoStep, i: number) => ({
         ...s,
-        // Legacy sweeps log under their bare type (`abandoned_checkout`,
-        // `winback`) rather than `auto_{key}_{i}`.
-        sent30d:
-          counts.get(`auto_${a.key}_${i}`) ||
-          (i === 0 ? counts.get(a.key) || 0 : 0),
+        ...stat(a.key, i),
       })),
     })),
   });

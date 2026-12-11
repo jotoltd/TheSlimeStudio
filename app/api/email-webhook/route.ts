@@ -57,6 +57,21 @@ async function attributeToCampaign(recipient: string, subject: string): Promise<
   return type.startsWith("campaign:") ? type.slice(9) : null;
 }
 
+// Same attribution for automation sends — logged as `auto_{key}_{step}`,
+// `abandoned_checkout` or `winback`.
+async function attributeToAutomation(recipient: string, subject: string): Promise<string | null> {
+  const { data } = await supabaseAdmin
+    .from("email_logs")
+    .select("type")
+    .eq("recipient", recipient.toLowerCase())
+    .eq("subject", subject)
+    .or("type.like.auto_%,type.in.(abandoned_checkout,winback)")
+    .order("created_at", { ascending: false })
+    .limit(1);
+  const type = data?.[0]?.type || "";
+  return /^(auto_|abandoned_checkout|winback)/.test(type) ? type : null;
+}
+
 export async function POST(req: NextRequest) {
   const raw = await req.text();
   const secret = await webhookSecret();
@@ -76,6 +91,7 @@ export async function POST(req: NextRequest) {
   if (!recipient) return NextResponse.json({ ok: true });
 
   const campaignId = await attributeToCampaign(recipient, subject);
+  const autoType = campaignId ? null : await attributeToAutomation(recipient, subject);
   const logType =
     event.type === "email.opened" ? "campaign_open" :
     event.type === "email.clicked" ? "campaign_click" :
@@ -83,10 +99,13 @@ export async function POST(req: NextRequest) {
     event.type === "email.complained" ? "campaign_complaint" : null;
 
   if (logType) {
+    // Automation engagement gets its own prefix so it never pollutes campaign
+    // stats or the send counters in /api/admin/emails.
+    const prefix = autoType ? "auto" : "campaign";
     await supabaseAdmin.from("email_logs").insert({
       recipient,
       subject,
-      type: campaignId ? `${logType}:${campaignId}` : logType,
+      type: campaignId ? `${logType}:${campaignId}` : autoType ? `${prefix}_${logType.slice(8)}:${autoType}` : logType,
       status: "sent",
     });
   }

@@ -5,7 +5,8 @@ import Link from "next/link";
 
 type AutoStep = {
   delayHours: number; subject: string; heading: string; body: string;
-  ctaText?: string; ctaUrl?: string; mintCode?: boolean; sent30d: number;
+  ctaText?: string; ctaUrl?: string; mintCode?: boolean;
+  sent: number; opens: number; clicks: number;
 };
 type Automation = {
   key: string; name: string; description: string; enabled: boolean; steps: AutoStep[];
@@ -331,7 +332,7 @@ export default function EmailHubPage() {
                   {draft.steps.map((s, i) => (
                     <div key={i} className="bg-slate-50 rounded-xl p-4 space-y-2">
                       <div className="flex items-center justify-between">
-                        <p className="text-xs font-bold text-slate-400 uppercase">Step {i + 1} · sends {s.delayHours}h after trigger · {s.sent30d} sent (30d)</p>
+                        <p className="text-xs font-bold text-slate-400 uppercase">Step {i + 1} · sends {s.delayHours}h after trigger · {s.sent} sent · {s.opens} opens · {s.clicks} clicks (30d)</p>
                         <button
                           onClick={() => sendTest(draft.key, i)}
                           disabled={testSending === `${draft.key}:${i}`}
@@ -390,7 +391,7 @@ export default function EmailHubPage() {
                     <div key={i} className="flex items-center gap-3 text-sm">
                       <span className="text-xs font-bold text-slate-400 w-20 shrink-0">+{s.delayHours}h</span>
                       <span className="text-slate-700 truncate flex-1">{s.subject}</span>
-                      <span className="text-xs text-slate-400 whitespace-nowrap">{s.sent30d} sent</span>
+                      <span className="text-xs text-slate-400 whitespace-nowrap">{s.sent} sent{s.opens ? ` · ${s.opens}✉` : ""}{s.clicks ? ` · ${s.clicks}↗` : ""}</span>
                     </div>
                   ))}
                 </div>

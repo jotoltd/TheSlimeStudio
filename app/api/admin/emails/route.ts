@@ -37,7 +37,7 @@ export async function GET(req: NextRequest) {
   // Rows written by the Resend webhook are engagement events (opens, clicks,
   // bounces, complaints), not sends — exclude them so the counters and the
   // by-type breakdown reflect real emails counted against the Resend quota.
-  const isEngagement = (type: string) => /^campaign_(open|click|bounce|complaint)/.test(type);
+  const isEngagement = (type: string) => /^(campaign|auto)_(open|click|bounce|complaint)/.test(type);
   const rows = (logs || []).filter((l) => !isEngagement(l.type));
   const byType: Record<string, { sent: number; failed: number }> = {};
   let sent30 = 0, failed30 = 0, monthCount = 0, todayCount = 0;
