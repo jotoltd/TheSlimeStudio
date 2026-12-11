@@ -1350,7 +1350,9 @@ function BookingPageInner() {
                 )}
               </div>
 
-              <label className="block text-sm font-medium mb-3">{isAdLanding ? "4 · Your details" : "Your details"}</label>
+              {isAdLanding && (
+                <label className="block text-sm font-medium mb-3">4 · Your details</label>
+              )}
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
                 <div>
                   <label className="block text-sm font-medium mb-2">Your Name</label>
