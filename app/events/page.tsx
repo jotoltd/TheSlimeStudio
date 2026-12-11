@@ -10,6 +10,7 @@ export const dynamic = "force-dynamic";
 export const metadata: Metadata = {
   title: "Special Events — Themed Slime Sessions in Holt, Norfolk",
   description: "Adult evenings, after-school clubs, seasonal sessions and more at The Slime Studio.",
+  alternates: { canonical: "https://theslimestudio.co.uk/events" },
 };
 
 export default async function EventsPage() {

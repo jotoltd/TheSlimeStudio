@@ -237,6 +237,42 @@ export default async function RootLayout({
                 "https://www.facebook.com/theslimestudio",
                 "https://www.instagram.com/theslimestudio",
               ],
+              // Lets Google show a "Book" action directly in search results.
+              potentialAction: {
+                "@type": "ReserveAction",
+                target: {
+                  "@type": "EntryPoint",
+                  urlTemplate: "https://theslimestudio.co.uk/booking",
+                },
+                result: {
+                  "@type": "Reservation",
+                  name: "Slime-making session",
+                },
+              },
+            }),
+          }}
+        />
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{
+            __html: JSON.stringify({
+              "@context": "https://schema.org",
+              "@type": "Service",
+              name: "Slime-Making Sessions",
+              serviceType: "Children's slime-making workshop",
+              provider: { "@type": "LocalBusiness", name: "The Slime Studio", url: SITE_URL },
+              areaServed: [
+                { "@type": "City", name: "Holt" },
+                { "@type": "AdministrativeArea", name: "Norfolk" },
+              ],
+              offers: {
+                "@type": "Offer",
+                price: "15.00",
+                priceCurrency: "GBP",
+                availability: "https://schema.org/InStock",
+                url: `${SITE_URL}/booking`,
+                description: "45-minute hands-on slime-making session, up to 10 slime makers per slot",
+              },
             }),
           }}
         />

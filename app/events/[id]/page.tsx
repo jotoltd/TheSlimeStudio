@@ -99,9 +99,48 @@ export default async function EventPage({ params }: { params: Promise<{ id: stri
     spots_remaining: (inst.capacity || event.capacity) - (bookingCounts[inst.id] || 0),
   }));
 
+  // Event JSON-LD for the next few upcoming dates — lets Google show dates,
+  // venue and price directly in search results.
+  const eventSchema = {
+    "@context": "https://schema.org",
+    "@graph": instancesWithCounts.slice(0, 5).map((inst) => ({
+      "@type": "Event",
+      name: event.title,
+      description: event.description || undefined,
+      startDate: `${inst.date}T${inst.start_time}:00+00:00`,
+      eventStatus: "https://schema.org/EventScheduled",
+      eventAttendanceMode: "https://schema.org/OfflineEventAttendanceMode",
+      location: {
+        "@type": "Place",
+        name: "The Slime Studio",
+        address: {
+          "@type": "PostalAddress",
+          streetAddress: "Unit A, Feathers Yard",
+          addressLocality: "Holt",
+          addressRegion: "Norfolk",
+          postalCode: "NR25 6BF",
+          addressCountry: "GB",
+        },
+      },
+      image: event.image_url ? [event.image_url] : undefined,
+      organizer: { "@type": "LocalBusiness", name: "The Slime Studio", url: "https://theslimestudio.co.uk" },
+      offers: {
+        "@type": "Offer",
+        price: String(event.price),
+        priceCurrency: "GBP",
+        availability: inst.spots_remaining > 0 ? "https://schema.org/InStock" : "https://schema.org/SoldOut",
+        url: `https://theslimestudio.co.uk/events/${event.slug || event.id}`,
+      },
+    })),
+  };
+
   return (
     <>
       <Navbar />
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(eventSchema) }}
+      />
       <Suspense fallback={<PageSkeleton />}>
         <EventDetailClient event={event} instances={instancesWithCounts} />
       </Suspense>
