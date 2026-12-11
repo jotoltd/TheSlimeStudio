@@ -167,7 +167,7 @@ export default function ShopPage() {
                   className="hero-gradient relative w-[150px] h-[95px] rounded-xl shadow-lg overflow-hidden flex flex-col items-center justify-center gap-1"
                 >
                   <Image src="/images/header_logo.png" alt="The Slime Studio" width={100} height={31} className="default-logo w-[100px] h-auto object-contain" />
-                  <Image src="/images/logo.png" alt="The Slime Studio" width={44} height={44} className="xmas-logo w-11 h-11 rounded-full object-cover bg-white ring-2 ring-amber-200" />
+                  <Image src="/images/logo.webp" alt="The Slime Studio" width={44} height={44} className="xmas-logo w-11 h-11 rounded-full object-cover bg-white ring-2 ring-amber-200" />
                   <span className="font-display text-[0.55rem] tracking-wide text-ink/70 uppercase">Gift Card</span>
                 </div>
                 {/* Bow */}

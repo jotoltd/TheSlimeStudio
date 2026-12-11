@@ -57,7 +57,7 @@ export default async function HomePage() {
         <div className="container relative z-[2]">
           <div className="max-w-lg mx-auto">
             <Image
-              src="/images/logo.png"
+              src="/images/logo.webp"
               alt="The Slime Studio — Make Your Own Slime"
               width={480}
               height={480}

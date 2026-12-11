@@ -66,10 +66,6 @@ export default function SettingsPage() {
   const [savingPrizes, setSavingPrizes] = useState(false);
   const [prizeMsg, setPrizeMsg] = useState("");
 
-  // Pressie unwrap game (site_content.present_game_enabled)
-  const [pressiesEnabled, setPressiesEnabled] = useState(true);
-  const [pressieMsg, setPressieMsg] = useState("");
-
   // Stripe settings
   const [stripeMode, setStripeMode] = useState<"live" | "test">("test");
   const [stripeConfigured, setStripeConfigured] = useState(false);
@@ -177,7 +173,6 @@ export default function SettingsPage() {
       setSpinEnabled(map.spin_wheel_enabled !== "false");
       setSpinAutopopup(map.spin_wheel_autopopup !== "false");
       setSpinPrizes(parseSpinSegments(map[SPIN_CONFIG_KEY]));
-      setPressiesEnabled(map.present_game_enabled !== "false");
     } catch {}
   }
 
@@ -296,13 +291,6 @@ export default function SettingsPage() {
     setSpinAutopopup(nv); setSpinMsg("");
     const err = await saveSpinFlag("spin_wheel_autopopup", nv);
     if (err) { setSpinAutopopup(!nv); setSpinMsg(err); }
-  }
-
-  async function togglePressies() {
-    const nv = !pressiesEnabled;
-    setPressiesEnabled(nv); setPressieMsg("");
-    const err = await saveSpinFlag("present_game_enabled", nv);
-    if (err) { setPressiesEnabled(!nv); setPressieMsg(err); }
   }
 
   function updatePrize(i: number, patch: Partial<SpinSegment>) {
@@ -666,33 +654,6 @@ export default function SettingsPage() {
                 )}
               </div>
             </div>
-          </div>
-
-          <div className="border-t border-ink/[0.08] pt-6 mt-6">
-            <div className="flex items-center justify-between flex-wrap gap-4">
-              <div>
-                <h2 className="font-display text-[1.1rem] mb-1">🎄 Pressie Unwrapper (/pressies)</h2>
-                <p className="text-[0.85rem] text-ink-soft">
-                  {pressiesEnabled
-                    ? "ON — page live, footer link shown, one unwrap per visitor per day"
-                    : "OFF — /pressies rejects unwraps and the footer link hides"}
-                </p>
-              </div>
-              <button
-                onClick={togglePressies}
-                className={`relative w-16 h-9 rounded-full transition-colors ${pressiesEnabled ? "bg-green-400" : "bg-ink/15"}`}
-              >
-                <span
-                  className={`absolute top-1 left-1 w-7 h-7 rounded-full bg-white shadow-sm transition-transform ${
-                    pressiesEnabled ? "translate-x-7" : ""
-                  }`}
-                />
-              </button>
-            </div>
-            <p className="text-[0.78rem] text-ink-soft mt-2">
-              Uses the same prize table as the wheel (edited above). Prizes still require an account to claim.
-            </p>
-            {pressieMsg && <p className="text-[0.85rem] mt-3 text-red-600">{pressieMsg}</p>}
           </div>
 
           <div className="border-t border-ink/[0.08] pt-6 mt-6">

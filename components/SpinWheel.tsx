@@ -332,7 +332,7 @@ export default function SpinWheel() {
               </div>
               <div className="absolute inset-0 grid place-items-center pointer-events-none">
                 <Image
-                  src="/images/logo.png"
+                  src="/images/logo.webp"
                   alt="The Slime Studio"
                   width={40}
                   height={40}

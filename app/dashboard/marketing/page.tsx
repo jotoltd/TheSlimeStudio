@@ -505,7 +505,7 @@ export default function MarketingPage() {
       ]);
       if (cancelled) return;
 
-      const [bg, logo] = await Promise.all([loadImage(photo.src), loadImage("/images/logo.png")]);
+      const [bg, logo] = await Promise.all([loadImage(photo.src), loadImage("/images/logo.webp")]);
       if (cancelled) return;
 
       // Background — cover crop
