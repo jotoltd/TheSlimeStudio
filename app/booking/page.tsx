@@ -1051,7 +1051,7 @@ function BookingPageInner() {
               <h2 className="font-display text-xl md:text-2xl text-ink mb-5 text-center">Let&apos;s get you booked in</h2>
 
               <div className="mb-6">
-                <label className="block text-sm font-medium mb-2">{isAdLanding ? "1 · Pick a date" : "Date"}</label>
+                <label className="block text-sm font-medium mb-2">{isAdLanding ? "1 · What date?" : "What date?"}</label>
                 <Calendar value={date} onChange={(d) => { setDate(d); setSelectedSession("slime"); setSelectedEvent(null); setTimeSlot(""); }} min={todayISO()} disableDays={[]} blockedDates={[...blockedDates.filter((bd) => {
                   // Don't block dates that have an 'open' override
                   const ov = dateOverrides.find((o) => o.date === bd);
@@ -1164,7 +1164,7 @@ function BookingPageInner() {
               {/* Time slots — only when Slime Making Session is selected */}
               {selectedSession === "slime" && timeSlots.length > 0 && (
                 <div className="mb-6">
-                  <label className="block text-sm font-medium mb-3">{isAdLanding ? "2 · Pick a time" : "Time Slot"}</label>
+                  <label className="block text-sm font-medium mb-3">{isAdLanding ? "2 · What time?" : "What time?"}</label>
                   {loadingSlots ? (
                     <div className="text-sm text-ink-soft py-4 text-center">Checking availability...</div>
                   ) : (
