@@ -1316,7 +1316,7 @@ function BookingPageInner() {
               <div className="mb-6 bg-ink/[0.02] border border-ink/[0.06] rounded-2xl px-4 py-4 md:px-5 md:py-5">
                 <div className="flex items-center justify-between gap-3 flex-wrap">
                   <label className="text-sm font-medium">
-                    {isAdLanding ? "3 · How many slime makers" : "Number of Slime Makers"}
+                    {isAdLanding ? "3 · How many slime makers?" : "How many slime makers?"}
                     {timeSlot && <span className="text-ink-soft font-normal"> (max {maxPeopleForSlot} left)</span>}
                   </label>
                   <div className="flex items-center gap-3">
