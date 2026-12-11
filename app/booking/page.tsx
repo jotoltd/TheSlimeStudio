@@ -1239,7 +1239,7 @@ function BookingPageInner() {
                         {showWaitlist ? "Hide waitlist" : "Sold out? Join the waitlist →"}
                       </button>
                       {showWaitlist && (
-                        <div className="mt-3 bg-ink/[0.03] rounded-xl p-4">
+                        <div className="mt-3 bg-white border border-ink/[0.08] rounded-xl p-4">
                           <p className="text-[0.85rem] text-ink-soft mb-3">
                             Leave your details and we&apos;ll email you if a space opens up on this date.
                           </p>
@@ -1282,7 +1282,7 @@ function BookingPageInner() {
 
               {/* Event booking form — only when an event is selected */}
               {selectedSession !== "slime" && selectedEvent && (
-                <div className="mb-6 bg-ink/[0.02] rounded-xl p-4">
+                <div className="mb-6 bg-white border border-ink/[0.08] rounded-xl p-4">
                   <h3 className="font-display text-sm mb-3 text-ink">{selectedEvent.title} — {selectedEvent.start_time}</h3>
                   <div className="space-y-3">
                     <div>
@@ -1359,7 +1359,7 @@ function BookingPageInner() {
 
               {selectedSession === "slime" && (
               <>
-              <div className="mb-6 bg-ink/[0.02] border border-ink/[0.06] rounded-2xl px-4 py-4 md:px-5 md:py-5">
+              <div className="mb-6 bg-white border border-ink/[0.08] rounded-2xl px-4 py-4 md:px-5 md:py-5">
                 <div className="flex items-center justify-between gap-3 flex-wrap">
                   <label className="text-sm font-medium">
                     {isAdLanding ? "3 · How many slime makers?" : "How many slime makers?"}
@@ -1616,7 +1616,7 @@ function BookingPageInner() {
                   {showTerms ? "Hide" : "Read"} Participation Terms & Consent
                 </button>
                 {showTerms && (
-                  <div className="bg-ink/[0.03] border border-ink/10 rounded-xl p-4 mb-3 text-[0.8rem] text-ink-soft leading-relaxed max-h-64 overflow-y-auto">
+                  <div className="bg-white border border-ink/[0.08] rounded-xl p-4 mb-3 text-[0.8rem] text-ink-soft leading-relaxed max-h-64 overflow-y-auto">
                     <p className="font-medium text-ink mb-2">Slime Making – Participation Terms & Consent</p>
                     <p className="mb-2">By booking and/or participating in a slime-making session at The Slime Studio, I confirm that I have read and agree to the following:</p>
                     <ul className="list-disc pl-4 space-y-1.5 mb-3">
