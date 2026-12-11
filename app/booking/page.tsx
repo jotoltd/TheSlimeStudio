@@ -763,7 +763,7 @@ function BookingPageInner() {
     <>
       {!isAdLanding && <Navbar />}
 
-      <section className="hero-gradient py-8 md:py-[70px] text-center px-4">
+      <section className="hero-gradient pt-8 md:pt-[70px] pb-24 md:pb-40 text-center px-4">
         <div className="container">
           <h1 className={`font-display no-xmas-divider ${isAdLanding ? "text-[2rem]" : "text-[1.5rem]"} md:text-[3.2rem] mt-2 mb-2 text-ink`}>{c.booking_title}</h1>
           {isAdLanding && (
