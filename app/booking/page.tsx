@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState, Suspense, lazy } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, Suspense, lazy, type ReactNode } from "react";
 import { usePathname } from "next/navigation";
 import Link from "next/link";
 import Image from "next/image";
@@ -57,6 +57,18 @@ type DayEvent = {
   spots_remaining: number;
   capacity: number;
 };
+
+// Soft brand-gradient highlight around the form section that still needs
+// input — the same amber→pink→fuchsia gradient as the total box, so the
+// eye is drawn to whatever's next.
+function StepGlow({ active, children }: { active: boolean; children: ReactNode }) {
+  if (!active) return <>{children}</>;
+  return (
+    <div className="rounded-2xl bg-gradient-to-r from-amber-400/25 via-hot-pink/25 to-fuchsia-500/25 p-3 -m-3 ring-1 ring-hot-pink/25">
+      {children}
+    </div>
+  );
+}
 
 function BookingPageInner() {
   const { content: c } = useContent();
@@ -473,6 +485,23 @@ function BookingPageInner() {
     !loadingSlots &&
     dayEvents.length === 0 &&
     timeSlots.every((s) => (remaining[s] ?? 0) === 0 || isSlotInPast(s, date));
+
+  // Which form section is the current required step — drives the gradient
+  // highlight so users always know what to fill in next.
+  const emailOk = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim());
+  const evtEmailOk = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(evtEmail.trim());
+  const formStep =
+    selectedSession === "slime"
+      ? !timeSlot
+        ? "when"
+        : !name.trim() || !emailOk
+          ? "details"
+          : !termsAgreed
+            ? "terms"
+            : null
+      : !evtName.trim() || !evtEmailOk
+        ? "event"
+        : null;
 
   useEffect(() => {
     if (!hoursLoaded || !selectedDayEmpty) { setScanState("idle"); return; }
@@ -1045,6 +1074,7 @@ function BookingPageInner() {
                 <span className="font-display text-sm shrink-0">→</span>
               </Link>
 
+              <StepGlow active={formStep === "when"}>
               <div className="mb-6">
                 <label className="block text-sm font-medium mb-2">{isAdLanding ? "1 · Pick a date" : "Date"}</label>
                 <Calendar value={date} onChange={(d) => { setDate(d); setSelectedSession("slime"); setSelectedEvent(null); setTimeSlot(""); }} min={todayISO()} disableDays={[]} blockedDates={[...blockedDates.filter((bd) => {
@@ -1066,10 +1096,12 @@ function BookingPageInner() {
                   </button>
                 )}
               </div>
+              </StepGlow>
 
               {/* Session picker — only shown when the day has events, i.e. a
                   real choice to make. Slime-only days skip it entirely. */}
               {dayEvents.length > 0 && (
+              <StepGlow active={formStep === "when"}>
               <div className="mb-6">
                 <label className="block text-sm font-medium mb-3">Choose a Session</label>
                 {loadingSlots ? (
@@ -1140,6 +1172,7 @@ function BookingPageInner() {
                   </div>
                 )}
               </div>
+              </StepGlow>
               )}
 
               {/* Closed-day notice — only as a fallback when the
@@ -1158,6 +1191,7 @@ function BookingPageInner() {
 
               {/* Time slots — only when Slime Making Session is selected */}
               {selectedSession === "slime" && timeSlots.length > 0 && (
+                <StepGlow active={formStep === "when"}>
                 <div className="mb-6">
                   <label className="block text-sm font-medium mb-3">{isAdLanding ? "2 · Pick a time" : "Time Slot"}</label>
                   {loadingSlots ? (
@@ -1241,10 +1275,12 @@ function BookingPageInner() {
                     </div>
                   )}
                 </div>
+                </StepGlow>
               )}
 
               {/* Event booking form — only when an event is selected */}
               {selectedSession !== "slime" && selectedEvent && (
+                <StepGlow active={formStep === "event"}>
                 <div className="mb-6 bg-ink/[0.02] rounded-xl p-4">
                   <h3 className="font-display text-sm mb-3 text-ink">{selectedEvent.title} — {selectedEvent.start_time}</h3>
                   <div className="space-y-3">
@@ -1318,6 +1354,7 @@ function BookingPageInner() {
                     {evtBooking ? "Processing..." : `Continue to Payment — £${(selectedEvent.price * evtQty).toFixed(2)}`}
                   </button>
                 </div>
+                </StepGlow>
               )}
 
               {selectedSession === "slime" && (
@@ -1362,6 +1399,7 @@ function BookingPageInner() {
               {isAdLanding && (
                 <label className="block text-sm font-medium mb-3">4 · Your details</label>
               )}
+              <StepGlow active={formStep === "details"}>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
                 <div>
                   <label className="block text-sm font-medium mb-2">Your Name</label>
@@ -1403,6 +1441,7 @@ function BookingPageInner() {
                   <p className="text-[0.72rem] text-ink-soft mt-1.5">Only used if we need to reach you about your booking.</p>
                 )}
               </div>
+              </StepGlow>
 
               {/* Discount code / gift card — collapsed behind toggle pills so
                   the form stays clean for the vast majority who have neither. */}
@@ -1543,6 +1582,7 @@ function BookingPageInner() {
               </div>
 
               {/* Terms & Consent */}
+              <StepGlow active={formStep === "terms"}>
               <div className="mb-6">
                 <label className="flex items-start gap-3 cursor-pointer">
                   <input
@@ -1583,6 +1623,7 @@ function BookingPageInner() {
                   </div>
                 )}
               </div>
+              </StepGlow>
 
               </>
               )}
