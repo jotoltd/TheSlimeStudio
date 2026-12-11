@@ -1517,22 +1517,22 @@ function BookingPageInner() {
                 )}
               </div>
 
-              <div className="flex items-center justify-between gap-3 bg-gradient-to-r from-sky-200/70 via-bright-lavender/50 to-pink-200/70 border-2 border-ink/10 rounded-2xl px-4 py-4 md:px-6 md:py-5 mb-6 shadow-md">
-                <div className="text-[0.8rem] md:text-sm text-ink">
+              <div className="flex items-center justify-between gap-3 bg-gradient-to-r from-sky-300 via-fuchsia-300 to-rose-300 border-2 border-white/60 rounded-2xl px-4 py-4 md:px-6 md:py-5 mb-6 shadow-lg shadow-fuchsia-500/30">
+                <div className="text-[0.8rem] md:text-sm text-white drop-shadow-sm">
                   {timeSlot && (
-                    <div className="font-semibold mb-0.5">
+                    <div className="font-bold mb-0.5">
                       {new Date(date + "T12:00:00").toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" })} · {timeSlot}
                     </div>
                   )}
-                  <div className="font-semibold uppercase tracking-wider text-[0.7rem] text-ink/70">Total · {people} {people === 1 ? "maker" : "makers"} × £{pricePerPerson.toFixed(2)}</div>
+                  <div className="font-semibold uppercase tracking-wider text-[0.7rem] text-white/80">Total · {people} {people === 1 ? "maker" : "makers"} × £{pricePerPerson.toFixed(2)}</div>
                   {appliedDiscount && (
-                    <div className="text-green-600 text-[0.75rem] normal-case tracking-normal font-body">Discount −£{appliedDiscount.discountAmount.toFixed(2)}</div>
+                    <div className="text-white text-[0.75rem] font-semibold drop-shadow-sm">Discount −£{appliedDiscount.discountAmount.toFixed(2)}</div>
                   )}
                   {giftCardCover > 0 && (
-                    <div className="text-purple-600 text-[0.75rem] normal-case tracking-normal font-body">Gift card −£{giftCardCover.toFixed(2)}</div>
+                    <div className="text-white text-[0.75rem] font-semibold drop-shadow-sm">Gift card −£{giftCardCover.toFixed(2)}</div>
                   )}
                 </div>
-                <span className="font-display text-3xl md:text-4xl text-ink drop-shadow-sm">£{finalPrice.toFixed(2)}</span>
+                <span className="font-display text-3xl md:text-4xl text-white drop-shadow-md">£{finalPrice.toFixed(2)}</span>
               </div>
 
               {/* Terms & Consent */}
