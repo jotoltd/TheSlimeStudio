@@ -1050,7 +1050,7 @@ function BookingPageInner() {
                     onClick={() => { setDate(nextAvailable); setSelectedSession("slime"); setSelectedEvent(null); setTimeSlot(""); }}
                     className="mt-3 w-full flex items-center justify-center gap-2 rounded-xl border-2 border-dashed border-hot-pink/40 bg-hot-pink/5 px-4 py-2.5 text-[0.85rem] font-medium text-hot-pink hover:bg-hot-pink/10 hover:border-hot-pink/60 transition-colors"
                   >
-                    ⚡ Nothing left that day — next available:{" "}
+                    ⚡ {timeSlots.length === 0 ? "Closed this day" : "Fully booked"} — next available:{" "}
                     {new Date(nextAvailable + "T00:00:00").toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" })} →
                   </button>
                 )}
