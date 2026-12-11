@@ -815,6 +815,17 @@ function BookingPageInner() {
       <section className="hero-gradient pt-8 md:pt-[70px] pb-24 md:pb-40 text-center px-4">
         <div className="container">
           <h1 className={`font-display no-xmas-divider ${isAdLanding ? "text-[2rem]" : "text-[1.5rem]"} md:text-[3.2rem] mt-2 mb-2 text-ink`}>{c.booking_title}</h1>
+          {!isAdLanding && (
+            <div className="mt-5 max-w-md mx-auto">
+              <Link
+                href="/gift-card"
+                className="flex items-center justify-between gap-3 rounded-2xl px-4 py-3 text-white bg-gradient-to-r from-amber-400 via-hot-pink to-fuchsia-500 shadow-lg shadow-hot-pink/30 hover:shadow-xl hover:-translate-y-0.5 transition-all"
+              >
+                <span className="text-[0.85rem] font-semibold text-left">🎁 Buying a gift? Get them a slime voucher</span>
+                <span className="font-display text-sm shrink-0">→</span>
+              </Link>
+            </div>
+          )}
           {isAdLanding && (
             <div className="mt-6">
               <a href="#book" className="btn-primary btn-book-now inline-block !px-10 !py-4 !text-[1.05rem]">Book Your Slot</a>
@@ -1036,14 +1047,6 @@ function BookingPageInner() {
             </div>
           ) : (
             <form onSubmit={handleSubmit} className="booking-form-card bg-white rounded-3xl p-5 md:p-8 shadow-xl shadow-ink/10 ring-1 ring-ink/[0.06]">
-
-              <Link
-                href="/gift-card"
-                className="mb-6 flex items-center justify-between gap-3 rounded-2xl px-4 py-3.5 text-white bg-gradient-to-r from-amber-400 via-hot-pink to-fuchsia-500 shadow-lg shadow-hot-pink/30 hover:shadow-xl hover:-translate-y-0.5 transition-all"
-              >
-                <span className="text-[0.9rem] font-semibold">🎁 Buying a gift? Get them a slime voucher</span>
-                <span className="font-display text-sm shrink-0">→</span>
-              </Link>
 
               <div className="mb-6">
                 <label className="block text-sm font-medium mb-2">{isAdLanding ? "1 · Pick a date" : "Date"}</label>
