@@ -1160,6 +1160,13 @@ html[data-theme="xmas"] .no-xmas-divider::after {
   content: none !important;
 }
 
+/* Soft brand-pink glow for form controls that still need input — used on
+   elements whose background can't take a gradient border (tinted buttons,
+   checkbox). */
+.field-glow {
+  box-shadow: 0 0 0 2px rgb(var(--c-hot-pink) / 0.55), 0 0 14px rgb(var(--c-hot-pink) / 0.28);
+}
+
 /* Xmas frame around the booking form card — cranberry → pine → gold
    gradient border, white interior preserved via padding-box trick. */
 html[data-theme="xmas"] .booking-form-card {

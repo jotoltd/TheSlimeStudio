@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState, Suspense, lazy, type ReactNode } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, Suspense, lazy } from "react";
 import { usePathname } from "next/navigation";
 import Link from "next/link";
 import Image from "next/image";
@@ -57,18 +57,6 @@ type DayEvent = {
   spots_remaining: number;
   capacity: number;
 };
-
-// Soft brand-gradient highlight around the form section that still needs
-// input — the same amber→pink→fuchsia gradient as the total box, so the
-// eye is drawn to whatever's next.
-function StepGlow({ active, children }: { active: boolean; children: ReactNode }) {
-  if (!active) return <>{children}</>;
-  return (
-    <div className="rounded-2xl bg-gradient-to-r from-amber-400/25 via-hot-pink/25 to-fuchsia-500/25 p-3 -m-3 ring-1 ring-hot-pink/25">
-      {children}
-    </div>
-  );
-}
 
 function BookingPageInner() {
   const { content: c } = useContent();
@@ -486,22 +474,14 @@ function BookingPageInner() {
     dayEvents.length === 0 &&
     timeSlots.every((s) => (remaining[s] ?? 0) === 0 || isSlotInPast(s, date));
 
-  // Which form section is the current required step — drives the gradient
-  // highlight so users always know what to fill in next.
+  // Email validity for the per-field gradient highlight below.
   const emailOk = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim());
   const evtEmailOk = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(evtEmail.trim());
-  const formStep =
-    selectedSession === "slime"
-      ? !timeSlot
-        ? "when"
-        : !name.trim() || !emailOk
-          ? "details"
-          : !termsAgreed
-            ? "terms"
-            : null
-      : !evtName.trim() || !evtEmailOk
-        ? "event"
-        : null;
+
+  // Gradient border for white inputs — same amber→pink→fuchsia ramp as the
+  // total box. Applied via background layers so border-radius survives.
+  const GLOW_BORDER =
+    "border-transparent bg-[linear-gradient(#fff,#fff)_padding-box,linear-gradient(90deg,#fbbf24,rgb(var(--c-hot-pink)),#d946ef)_border-box]";
 
   useEffect(() => {
     if (!hoursLoaded || !selectedDayEmpty) { setScanState("idle"); return; }
@@ -1074,10 +1054,9 @@ function BookingPageInner() {
                 <span className="font-display text-sm shrink-0">→</span>
               </Link>
 
-              <StepGlow active={formStep === "when"}>
               <div className="mb-6">
                 <label className="block text-sm font-medium mb-2">{isAdLanding ? "1 · Pick a date" : "Date"}</label>
-                <Calendar value={date} onChange={(d) => { setDate(d); setSelectedSession("slime"); setSelectedEvent(null); setTimeSlot(""); }} min={todayISO()} disableDays={[]} blockedDates={[...blockedDates.filter((bd) => {
+                <Calendar highlight={!timeSlot} value={date} onChange={(d) => { setDate(d); setSelectedSession("slime"); setSelectedEvent(null); setTimeSlot(""); }} min={todayISO()} disableDays={[]} blockedDates={[...blockedDates.filter((bd) => {
                   // Don't block dates that have an 'open' override
                   const ov = dateOverrides.find((o) => o.date === bd);
                   if (ov && ov.is_open) return false;
@@ -1096,12 +1075,10 @@ function BookingPageInner() {
                   </button>
                 )}
               </div>
-              </StepGlow>
 
               {/* Session picker — only shown when the day has events, i.e. a
                   real choice to make. Slime-only days skip it entirely. */}
               {dayEvents.length > 0 && (
-              <StepGlow active={formStep === "when"}>
               <div className="mb-6">
                 <label className="block text-sm font-medium mb-3">Choose a Session</label>
                 {loadingSlots ? (
@@ -1172,7 +1149,6 @@ function BookingPageInner() {
                   </div>
                 )}
               </div>
-              </StepGlow>
               )}
 
               {/* Closed-day notice — only as a fallback when the
@@ -1191,7 +1167,6 @@ function BookingPageInner() {
 
               {/* Time slots — only when Slime Making Session is selected */}
               {selectedSession === "slime" && timeSlots.length > 0 && (
-                <StepGlow active={formStep === "when"}>
                 <div className="mb-6">
                   <label className="block text-sm font-medium mb-3">{isAdLanding ? "2 · Pick a time" : "Time Slot"}</label>
                   {loadingSlots ? (
@@ -1214,7 +1189,7 @@ function BookingPageInner() {
                                 ? "bg-ink/[0.03] text-ink/30 cursor-not-allowed"
                                 : timeSlot === slot
                                 ? "bg-sky-blue-light text-ink shadow-sm"
-                                : "bg-ink/[0.04] text-ink hover:bg-sky-blue-light/30"
+                                : `bg-ink/[0.04] text-ink hover:bg-sky-blue-light/30${!timeSlot ? " field-glow" : ""}`
                             }`}
                           >
                             {slot}
@@ -1275,12 +1250,10 @@ function BookingPageInner() {
                     </div>
                   )}
                 </div>
-                </StepGlow>
               )}
 
               {/* Event booking form — only when an event is selected */}
               {selectedSession !== "slime" && selectedEvent && (
-                <StepGlow active={formStep === "event"}>
                 <div className="mb-6 bg-ink/[0.02] rounded-xl p-4">
                   <h3 className="font-display text-sm mb-3 text-ink">{selectedEvent.title} — {selectedEvent.start_time}</h3>
                   <div className="space-y-3">
@@ -1288,13 +1261,13 @@ function BookingPageInner() {
                       <label className="block text-sm font-medium mb-1.5">Name *</label>
                       <input type="text" value={evtName} onChange={(e) => setEvtName(e.target.value)} placeholder="Your name"
                         autoComplete="name"
-                        className="w-full px-4 py-2.5 border-2 border-ink/15 rounded-xl text-base md:text-sm focus:outline-none focus:border-sky-blue-light" />
+                        className={`w-full px-4 py-2.5 border-2 rounded-xl text-base md:text-sm focus:outline-none ${!evtName.trim() ? GLOW_BORDER : "border-ink/15 focus:border-sky-blue-light"}`} />
                     </div>
                     <div>
                       <label className="block text-sm font-medium mb-1.5">Email *</label>
                       <input type="email" value={evtEmail} onChange={(e) => setEvtEmail(e.target.value)} placeholder="you@example.com"
                         autoComplete="email"
-                        className="w-full px-4 py-2.5 border-2 border-ink/15 rounded-xl text-base md:text-sm focus:outline-none focus:border-sky-blue-light" />
+                        className={`w-full px-4 py-2.5 border-2 rounded-xl text-base md:text-sm focus:outline-none ${!evtEmailOk ? GLOW_BORDER : "border-ink/15 focus:border-sky-blue-light"}`} />
                     </div>
                     <div>
                       <label className="block text-sm font-medium mb-1.5">Phone (optional)</label>
@@ -1354,7 +1327,6 @@ function BookingPageInner() {
                     {evtBooking ? "Processing..." : `Continue to Payment — £${(selectedEvent.price * evtQty).toFixed(2)}`}
                   </button>
                 </div>
-                </StepGlow>
               )}
 
               {selectedSession === "slime" && (
@@ -1399,7 +1371,6 @@ function BookingPageInner() {
               {isAdLanding && (
                 <label className="block text-sm font-medium mb-3">4 · Your details</label>
               )}
-              <StepGlow active={formStep === "details"}>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
                 <div>
                   <label className="block text-sm font-medium mb-2">Your Name</label>
@@ -1410,7 +1381,7 @@ function BookingPageInner() {
                     required
                     autoComplete="name"
                     placeholder="Jane Smith"
-                    className="w-full px-4 py-3 border-2 border-ink/15 rounded-xl text-base md:text-sm focus:outline-none focus:border-sky-blue-light"
+                    className={`w-full px-4 py-3 border-2 rounded-xl text-base md:text-sm focus:outline-none ${!name.trim() ? GLOW_BORDER : "border-ink/15 focus:border-sky-blue-light"}`}
                   />
                 </div>
                 <div>
@@ -1422,7 +1393,7 @@ function BookingPageInner() {
                     required
                     autoComplete="email"
                     placeholder="jane@example.com"
-                    className="w-full px-4 py-3 border-2 border-ink/15 rounded-xl text-base md:text-sm focus:outline-none focus:border-sky-blue-light"
+                    className={`w-full px-4 py-3 border-2 rounded-xl text-base md:text-sm focus:outline-none ${!emailOk ? GLOW_BORDER : "border-ink/15 focus:border-sky-blue-light"}`}
                   />
                 </div>
               </div>
@@ -1441,7 +1412,6 @@ function BookingPageInner() {
                   <p className="text-[0.72rem] text-ink-soft mt-1.5">Only used if we need to reach you about your booking.</p>
                 )}
               </div>
-              </StepGlow>
 
               {/* Discount code / gift card — collapsed behind toggle pills so
                   the form stays clean for the vast majority who have neither. */}
@@ -1582,9 +1552,8 @@ function BookingPageInner() {
               </div>
 
               {/* Terms & Consent */}
-              <StepGlow active={formStep === "terms"}>
               <div className="mb-6">
-                <label className="flex items-start gap-3 cursor-pointer">
+                <label className={`flex items-start gap-3 cursor-pointer rounded-xl ${!termsAgreed ? "field-glow px-3 py-2 -mx-3 -my-2" : ""}`}>
                   <input
                     type="checkbox"
                     checked={termsAgreed}
@@ -1623,7 +1592,6 @@ function BookingPageInner() {
                   </div>
                 )}
               </div>
-              </StepGlow>
 
               </>
               )}
