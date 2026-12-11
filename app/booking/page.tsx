@@ -1399,7 +1399,7 @@ function BookingPageInner() {
                   the form stays clean for the vast majority who have neither. */}
               <div className="mb-5">
                 <div className="flex items-center gap-2 mb-3">
-                  <span className="text-[0.7rem] font-semibold uppercase tracking-wider text-ink-soft">Offers</span>
+                  <span className="text-[0.7rem] font-semibold uppercase tracking-wider text-ink-soft">Have a discount code or gift card?</span>
                   <span className="flex-1 h-px bg-ink/[0.07]" />
                 </div>
                 <div className="space-y-2">
