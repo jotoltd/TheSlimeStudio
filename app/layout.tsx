@@ -40,6 +40,42 @@ const getSiteTheme = unstable_cache(
   { revalidate: 60 }
 );
 
+// Opening hours for the LocalBusiness JSON-LD, derived live from the
+// opening_hours table so schema.org data can't drift from reality (the old
+// hardcoded hours claimed Sunday opened at 10:00 — it opens at 11:00).
+// Sessions run 45 min, so close time = latest slot + 1 hour.
+const DAY_NAMES = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+
+const getOpeningHoursSpec = unstable_cache(
+  async () => {
+    try {
+      const { data } = await supabaseAdmin
+        .from("opening_hours")
+        .select("day_of_week, is_open, time_slots")
+        .eq("is_open", true);
+      return (data || [])
+        .filter((d) => Array.isArray(d.time_slots) && d.time_slots.length > 0)
+        .map((d) => {
+          const slots = (d.time_slots as string[]).slice().sort();
+          const opens = slots[0];
+          const [h, m] = slots[slots.length - 1].split(":").map(Number);
+          const closeTotal = Math.min(h * 60 + m + 45, 23 * 60 + 59);
+          const closes = `${String(Math.floor(closeTotal / 60)).padStart(2, "0")}:${String(closeTotal % 60).padStart(2, "0")}`;
+          return {
+            "@type": "OpeningHoursSpecification",
+            dayOfWeek: DAY_NAMES[d.day_of_week as number] || "Saturday",
+            opens,
+            closes,
+          };
+        });
+    } catch {
+      return [];
+    }
+  },
+  ["opening-hours-spec"],
+  { revalidate: 300 }
+);
+
 const poppins = Poppins({
   weight: ["300", "400", "500", "600", "700"],
   subsets: ["latin"],
@@ -147,6 +183,7 @@ export default async function RootLayout({
   children: React.ReactNode;
 }) {
   const siteTheme = await getSiteTheme();
+  const openingHoursSpec = await getOpeningHoursSpec();
   return (
     <html
       lang="en"
@@ -217,22 +254,7 @@ export default async function RootLayout({
                 latitude: "52.9063",
                 longitude: "1.0315",
               },
-              openingHoursSpecification: [
-                {
-                  "@type": "OpeningHoursSpecification",
-                  dayOfWeek: ["Saturday", "Sunday"],
-                  opens: "10:00",
-                  closes: "16:00",
-                },
-                {
-                  "@type": "OpeningHoursSpecification",
-                  dayOfWeek: ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"],
-                  opens: "10:00",
-                  closes: "16:00",
-                  validFrom: "2026-07-01",
-                  validThrough: "2026-09-05",
-                },
-              ],
+              openingHoursSpecification: openingHoursSpec,
               sameAs: [
                 "https://www.facebook.com/theslimestudio",
                 "https://www.instagram.com/theslimestudio",
@@ -263,6 +285,13 @@ export default async function RootLayout({
               provider: { "@type": "LocalBusiness", name: "The Slime Studio", url: SITE_URL },
               areaServed: [
                 { "@type": "City", name: "Holt" },
+                { "@type": "AdministrativeArea", name: "North Walsham" },
+                { "@type": "AdministrativeArea", name: "Norwich" },
+                { "@type": "AdministrativeArea", name: "Cromer" },
+                { "@type": "AdministrativeArea", name: "Sheringham" },
+                { "@type": "AdministrativeArea", name: "Fakenham" },
+                { "@type": "AdministrativeArea", name: "Great Yarmouth" },
+                { "@type": "AdministrativeArea", name: "King's Lynn" },
                 { "@type": "AdministrativeArea", name: "Norfolk" },
               ],
               offers: {
