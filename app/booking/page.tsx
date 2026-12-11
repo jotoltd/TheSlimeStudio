@@ -1551,10 +1551,10 @@ function BookingPageInner() {
                     onChange={(e) => setTermsAgreed(e.target.checked)}
                     className="accent-hot-pink w-5 h-5 mt-0.5 flex-shrink-0"
                   />
-                  <span className="text-[0.8rem] text-ink-soft leading-relaxed">
+                  <span className="text-[0.7rem] text-ink-soft leading-relaxed">
                     I confirm that I am aged 18 or over and have read and agree to The Slime Studio Participation Terms & Consent. Where I am booking for or accompanying children, I confirm that I am authorised to accept these terms on their behalf.
                     {termsPreAgreed && (
-                      <span className="block text-[0.75rem] text-green-600 mt-1">Previously agreed — you won&apos;t need to re-agree on future bookings.</span>
+                      <span className="block text-[0.68rem] text-green-600 mt-1">Previously agreed — you won&apos;t need to re-agree on future bookings.</span>
                     )}
                   </span>
                 </label>
