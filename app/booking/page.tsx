@@ -1517,14 +1517,14 @@ function BookingPageInner() {
                 )}
               </div>
 
-              <div className="flex items-center justify-between gap-3 bg-gradient-to-r from-sky-blue-light/25 via-white to-bright-lavender/30 border border-ink/[0.06] rounded-2xl px-4 py-4 md:px-5 md:py-5 mb-6 shadow-sm">
-                <div className="text-xs md:text-sm text-ink-soft">
+              <div className="flex items-center justify-between gap-3 bg-gradient-to-r from-sky-200/70 via-bright-lavender/50 to-pink-200/70 border-2 border-ink/10 rounded-2xl px-4 py-4 md:px-6 md:py-5 mb-6 shadow-md">
+                <div className="text-[0.8rem] md:text-sm text-ink">
                   {timeSlot && (
-                    <div className="font-medium text-ink mb-0.5">
+                    <div className="font-semibold mb-0.5">
                       {new Date(date + "T12:00:00").toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" })} · {timeSlot}
                     </div>
                   )}
-                  <div className="font-semibold uppercase tracking-wider text-[0.7rem] text-ink-soft/80">Total · {people} {people === 1 ? "maker" : "makers"} × £{pricePerPerson.toFixed(2)}</div>
+                  <div className="font-semibold uppercase tracking-wider text-[0.7rem] text-ink/70">Total · {people} {people === 1 ? "maker" : "makers"} × £{pricePerPerson.toFixed(2)}</div>
                   {appliedDiscount && (
                     <div className="text-green-600 text-[0.75rem] normal-case tracking-normal font-body">Discount −£{appliedDiscount.discountAmount.toFixed(2)}</div>
                   )}
@@ -1532,7 +1532,7 @@ function BookingPageInner() {
                     <div className="text-purple-600 text-[0.75rem] normal-case tracking-normal font-body">Gift card −£{giftCardCover.toFixed(2)}</div>
                   )}
                 </div>
-                <span className="font-display text-2xl md:text-3xl text-ink">£{finalPrice.toFixed(2)}</span>
+                <span className="font-display text-3xl md:text-4xl text-ink drop-shadow-sm">£{finalPrice.toFixed(2)}</span>
               </div>
 
               {/* Terms & Consent */}
