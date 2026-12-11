@@ -543,6 +543,7 @@ function BookingPageInner() {
     setAppliedDiscount(null);
     setDiscountCode("");
     setDiscountError("");
+    setShowDiscountField(false);
     discountValidatedFor.current = null;
   }
 
@@ -613,6 +614,7 @@ function BookingPageInner() {
     setGiftCardCode("");
     setGiftCardBalance(null);
     setGiftCardError("");
+    setShowGiftCardField(false);
   }
 
   function selectSlot(slot: string) {
@@ -1054,17 +1056,13 @@ function BookingPageInner() {
                 )}
               </div>
 
-              {/* Choose a session card — /go skips this unless the day has events,
-                  since slime is already the selected (and only relevant) option */}
-              {(!isAdLanding || dayEvents.length > 0) && (
+              {/* Session picker — only shown when the day has events, i.e. a
+                  real choice to make. Slime-only days skip it entirely. */}
+              {dayEvents.length > 0 && (
               <div className="mb-6">
                 <label className="block text-sm font-medium mb-3">Choose a Session</label>
                 {loadingSlots ? (
                   <div className="text-sm text-ink-soft py-4 text-center">Checking availability...</div>
-                ) : timeSlots.length === 0 && dayEvents.length === 0 ? (
-                  <div className="text-sm text-ink-soft py-4 text-center bg-ink/[0.03] rounded-xl">
-                    We&apos;re closed on this day. Please choose another date.
-                  </div>
                 ) : (
                   <div className="space-y-2">
                     {/* Slime Making Session card */}
@@ -1133,9 +1131,8 @@ function BookingPageInner() {
               </div>
               )}
 
-              {/* /go: the session picker is hidden when no events exist, so surface
-                  the closed-day notice here instead */}
-              {isAdLanding && dayEvents.length === 0 && !loadingSlots && timeSlots.length === 0 && (
+              {/* Closed-day notice — no slime slots and no events to book */}
+              {dayEvents.length === 0 && !loadingSlots && timeSlots.length === 0 && (
                 <div className="mb-6 text-sm text-ink-soft py-4 text-center bg-ink/[0.03] rounded-xl">
                   We&apos;re closed on this day. Please choose another date.
                 </div>
@@ -1307,40 +1304,44 @@ function BookingPageInner() {
 
               {selectedSession === "slime" && (
               <>
-              <div className="mb-6">
-                <label className="block text-sm font-medium mb-2">
-                  {isAdLanding ? "3 · How many slime makers" : "Number of Slime Makers"} {timeSlot && `(max ${maxPeopleForSlot} available)`}
-                </label>
-                <div className="flex items-center gap-4">
-                  <button
-                    type="button"
-                    onClick={() => setPeople((p) => Math.max(1, p - 1))}
-                    disabled={people <= 1}
-                    className="w-10 h-10 rounded-full bg-ink/10 text-ink text-lg hover:bg-ink/15 transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
-                  >
-                    −
-                  </button>
-                  <span className="font-display text-2xl w-10 text-center">{people}</span>
-                  <button
-                    type="button"
-                    onClick={() => setPeople((p) => Math.min(slotCapacity, maxPeopleForSlot, p + 1))}
-                    disabled={people >= Math.min(slotCapacity, maxPeopleForSlot)}
-                    className="w-10 h-10 rounded-full bg-ink/10 text-ink text-lg hover:bg-ink/15 transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
-                  >
-                    +
-                  </button>
+              <div className="mb-6 bg-ink/[0.02] border border-ink/[0.06] rounded-2xl px-4 py-4 md:px-5 md:py-5">
+                <div className="flex items-center justify-between gap-3 flex-wrap">
+                  <label className="text-sm font-medium">
+                    {isAdLanding ? "3 · How many slime makers" : "Number of Slime Makers"}
+                    {timeSlot && <span className="text-ink-soft font-normal"> (max {maxPeopleForSlot} left)</span>}
+                  </label>
+                  <div className="flex items-center gap-3">
+                    <button
+                      type="button"
+                      onClick={() => setPeople((p) => Math.max(1, p - 1))}
+                      disabled={people <= 1}
+                      className="w-10 h-10 rounded-full bg-white border border-ink/10 text-ink text-lg hover:bg-ink/5 transition-colors disabled:opacity-40 disabled:cursor-not-allowed shadow-sm"
+                    >
+                      −
+                    </button>
+                    <span className="font-display text-2xl w-10 text-center">{people}</span>
+                    <button
+                      type="button"
+                      onClick={() => setPeople((p) => Math.min(slotCapacity, maxPeopleForSlot, p + 1))}
+                      disabled={people >= Math.min(slotCapacity, maxPeopleForSlot)}
+                      className="w-10 h-10 rounded-full bg-white border border-ink/10 text-ink text-lg hover:bg-ink/5 transition-colors disabled:opacity-40 disabled:cursor-not-allowed shadow-sm"
+                    >
+                      +
+                    </button>
+                  </div>
                 </div>
                 {timeSlot && (
-                  <p className="text-[0.85rem] text-ink-soft mt-2.5">
-                    Running total: <span className="font-display text-ink">£{totalPrice.toFixed(2)}</span>
-                    {people > 1 && <span className="text-ink-soft/70"> ({people} × £{pricePerPerson.toFixed(2)})</span>}
-                  </p>
+                  <div className="mt-3 pt-3 border-t border-ink/[0.06] flex items-center justify-between gap-2">
+                    <span className="text-[0.8rem] text-ink-soft">Running total</span>
+                    <span className="font-display text-lg text-ink">
+                      £{totalPrice.toFixed(2)}
+                      {people > 1 && <span className="text-[0.75rem] text-ink-soft font-body"> ({people} × £{pricePerPerson.toFixed(2)})</span>}
+                    </span>
+                  </div>
                 )}
               </div>
 
-              {isAdLanding && (
-                <label className="block text-sm font-medium mb-2">4 · Your details</label>
-              )}
+              <label className="block text-sm font-medium mb-3">{isAdLanding ? "4 · Your details" : "Your details"}</label>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
                 <div>
                   <label className="block text-sm font-medium mb-2">Your Name</label>
@@ -1383,120 +1384,134 @@ function BookingPageInner() {
                 )}
               </div>
 
-              {/* Discount code */}
-              <div className="mb-4">
-                {appliedDiscount ? (
-                  <div className="flex items-center justify-between bg-green-50 border-2 border-green-200 rounded-xl p-3">
-                    <div>
-                      <span className="text-[0.85rem] font-medium text-green-700">Code &quot;{appliedDiscount.code}&quot; applied</span>
-                      <span className="text-[0.8rem] text-green-600 ml-2">−£{appliedDiscount.discountAmount.toFixed(2)}</span>
+              {/* Discount code / gift card — collapsed behind toggle pills so
+                  the form stays clean for the vast majority who have neither. */}
+              <div className="mb-5">
+                <div className="flex items-center gap-2 mb-3">
+                  <span className="text-[0.7rem] font-semibold uppercase tracking-wider text-ink-soft">Offers</span>
+                  <span className="flex-1 h-px bg-ink/[0.07]" />
+                </div>
+                <div className="space-y-2">
+                  {appliedDiscount && (
+                    <div className="flex items-center justify-between bg-green-50 border-2 border-green-200 rounded-xl p-3">
+                      <div>
+                        <span className="text-[0.85rem] font-medium text-green-700">Code &quot;{appliedDiscount.code}&quot; applied</span>
+                        <span className="text-[0.8rem] text-green-600 ml-2">−£{appliedDiscount.discountAmount.toFixed(2)}</span>
+                      </div>
+                      <button type="button" onClick={removeDiscount} className="text-[0.8rem] text-ink-soft hover:text-hot-pink">Remove</button>
                     </div>
-                    <button type="button" onClick={removeDiscount} className="text-[0.8rem] text-ink-soft hover:text-hot-pink">Remove</button>
-                  </div>
-                ) : showDiscountField ? (
-                  <div className="flex gap-2">
-                    <input
-                      type="text"
-                      value={discountCode}
-                      onChange={(e) => setDiscountCode(e.target.value.toUpperCase())}
-                      onKeyDown={(e) => e.key === "Enter" && (e.preventDefault(), applyDiscount())}
-                      placeholder="Discount code"
-                      className="flex-1 min-w-0 px-4 py-2.5 border-2 border-ink/15 rounded-xl text-base md:text-sm focus:outline-none focus:border-sky-blue-light uppercase"
-                    />
-                    <button
-                      type="button"
-                      onClick={applyDiscount}
-                      disabled={discountChecking || !discountCode.trim()}
-                      className="shrink-0 px-4 py-2.5 rounded-xl bg-ink/5 text-ink text-sm font-medium hover:bg-ink/10 disabled:opacity-60"
-                    >
-                      {discountChecking ? "..." : "Apply"}
-                    </button>
-                  </div>
-                ) : (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setShowDiscountField(true);
-                      // On /go one link reveals both code fields — fewer lines
-                      // for ad traffic who almost never have a gift card.
-                      if (isAdLanding) setShowGiftCardField(true);
-                    }}
-                    className="text-[0.8rem] text-sky-blue-light hover:underline"
-                  >
-                    {isAdLanding ? "Have a discount code or gift card?" : "Have a discount code?"}
-                  </button>
-                )}
+                  )}
+                  {giftCardBalance !== null && (
+                    <div className="flex items-center justify-between bg-purple-50 border-2 border-purple-200 rounded-xl p-3">
+                      <div>
+                        <span className="text-[0.85rem] font-medium text-purple-700">Gift card applied</span>
+                        <span className="text-[0.8rem] text-purple-600 ml-2">£{giftCardBalance.toFixed(2)} available</span>
+                      </div>
+                      <button type="button" onClick={removeGiftCard} className="text-[0.8rem] text-ink-soft hover:text-hot-pink">Remove</button>
+                    </div>
+                  )}
+
+                  {(!appliedDiscount || giftCardBalance === null) && (
+                    <div className="flex flex-wrap gap-2">
+                      {!appliedDiscount && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setShowDiscountField(true);
+                            // On /go one tap reveals both code fields — fewer
+                            // lines for ad traffic who rarely have a gift card.
+                            if (isAdLanding) setShowGiftCardField(true);
+                          }}
+                          className={`px-3.5 py-1.5 rounded-full text-[0.8rem] font-medium border-2 transition-colors ${
+                            showDiscountField
+                              ? "border-sky-blue-light bg-sky-blue-light/10 text-ink"
+                              : "border-ink/15 text-ink-soft hover:border-ink/30 hover:text-ink"
+                          }`}
+                        >
+                          🏷️ Discount code
+                        </button>
+                      )}
+                      {giftCardBalance === null && (
+                        <button
+                          type="button"
+                          onClick={() => setShowGiftCardField(true)}
+                          className={`px-3.5 py-1.5 rounded-full text-[0.8rem] font-medium border-2 transition-colors ${
+                            showGiftCardField
+                              ? "border-sky-blue-light bg-sky-blue-light/10 text-ink"
+                              : "border-ink/15 text-ink-soft hover:border-ink/30 hover:text-ink"
+                          }`}
+                        >
+                          🎁 Gift card
+                        </button>
+                      )}
+                    </div>
+                  )}
+
+                  {showDiscountField && !appliedDiscount && (
+                    <div className="flex gap-2">
+                      <input
+                        type="text"
+                        value={discountCode}
+                        onChange={(e) => setDiscountCode(e.target.value.toUpperCase())}
+                        onKeyDown={(e) => e.key === "Enter" && (e.preventDefault(), applyDiscount())}
+                        placeholder="Discount code"
+                        className="flex-1 min-w-0 px-4 py-2.5 border-2 border-ink/15 rounded-xl text-base md:text-sm focus:outline-none focus:border-sky-blue-light uppercase"
+                      />
+                      <button
+                        type="button"
+                        onClick={applyDiscount}
+                        disabled={discountChecking || !discountCode.trim()}
+                        className="shrink-0 px-4 py-2.5 rounded-xl bg-ink/5 text-ink text-sm font-medium hover:bg-ink/10 disabled:opacity-60"
+                      >
+                        {discountChecking ? "..." : "Apply"}
+                      </button>
+                    </div>
+                  )}
+                  {showGiftCardField && giftCardBalance === null && (
+                    <div className="flex gap-2">
+                      <input
+                        type="text"
+                        value={giftCardCode}
+                        onChange={(e) => setGiftCardCode(e.target.value.toUpperCase())}
+                        onKeyDown={(e) => e.key === "Enter" && (e.preventDefault(), validateGiftCard())}
+                        placeholder="SS-XXXXX"
+                        className="flex-1 min-w-0 px-4 py-2.5 border-2 border-ink/15 rounded-xl text-base md:text-sm focus:outline-none focus:border-sky-blue-light uppercase"
+                      />
+                      <button
+                        type="button"
+                        onClick={validateGiftCard}
+                        disabled={giftCardChecking || !giftCardCode.trim()}
+                        className="shrink-0 px-4 py-2.5 rounded-xl bg-ink/5 text-ink text-sm font-medium hover:bg-ink/10 disabled:opacity-60"
+                      >
+                        {giftCardChecking ? "..." : "Apply"}
+                      </button>
+                    </div>
+                  )}
+                </div>
                 {discountError && (
                   <p className="text-[0.8rem] text-hot-pink mt-1.5">{discountError}</p>
-                )}
-              </div>
-
-              {/* Gift card */}
-              <div className="mb-4">
-                {giftCardBalance !== null ? (
-                  <div className="flex items-center justify-between bg-purple-50 border-2 border-purple-200 rounded-xl p-3">
-                    <div>
-                      <span className="text-[0.85rem] font-medium text-purple-700">Gift card applied</span>
-                      <span className="text-[0.8rem] text-purple-600 ml-2">£{giftCardBalance.toFixed(2)} available</span>
-                    </div>
-                    <button type="button" onClick={removeGiftCard} className="text-[0.8rem] text-ink-soft hover:text-hot-pink">Remove</button>
-                  </div>
-                ) : !showGiftCardField ? (
-                  // On /go the gift card field is normally revealed together
-                  // with the discount field by the combined link above — but
-                  // when that link is already gone (e.g. a referral code
-                  // pre-opened the discount field) keep a link here so the
-                  // gift card field stays reachable.
-                  (!isAdLanding || showDiscountField || appliedDiscount) && (
-                    <button
-                      type="button"
-                      onClick={() => setShowGiftCardField(true)}
-                      className="text-[0.8rem] text-sky-blue-light hover:underline"
-                    >
-                      Have a gift card?
-                    </button>
-                  )
-                ) : (
-                  <div className="flex gap-2">
-                    <input
-                      type="text"
-                      value={giftCardCode}
-                      onChange={(e) => setGiftCardCode(e.target.value.toUpperCase())}
-                      onKeyDown={(e) => e.key === "Enter" && (e.preventDefault(), validateGiftCard())}
-                      placeholder="SS-XXXXX"
-                      className="flex-1 min-w-0 px-4 py-2.5 border-2 border-ink/15 rounded-xl text-base md:text-sm focus:outline-none focus:border-sky-blue-light uppercase"
-                    />
-                    <button
-                      type="button"
-                      onClick={validateGiftCard}
-                      disabled={giftCardChecking || !giftCardCode.trim()}
-                      className="shrink-0 px-4 py-2.5 rounded-xl bg-ink/5 text-ink text-sm font-medium hover:bg-ink/10 disabled:opacity-60"
-                    >
-                      {giftCardChecking ? "..." : "Apply"}
-                    </button>
-                  </div>
                 )}
                 {giftCardError && (
                   <p className="text-[0.8rem] text-hot-pink mt-1.5">{giftCardError}</p>
                 )}
               </div>
 
-              <div className="flex items-center justify-between bg-sky-blue-light/20 rounded-xl p-4 md:p-5 mb-6">
+              <div className="flex items-center justify-between gap-3 bg-gradient-to-r from-sky-blue-light/25 via-white to-bright-lavender/30 border border-ink/[0.06] rounded-2xl px-4 py-4 md:px-5 md:py-5 mb-6 shadow-sm">
                 <div className="text-xs md:text-sm text-ink-soft">
                   {timeSlot && (
                     <div className="font-medium text-ink mb-0.5">
                       {new Date(date + "T12:00:00").toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" })} · {timeSlot}
                     </div>
                   )}
-                  <div>Total ({people} × £{pricePerPerson.toFixed(2)})</div>
+                  <div className="font-semibold uppercase tracking-wider text-[0.7rem] text-ink-soft/80">Total · {people} {people === 1 ? "maker" : "makers"} × £{pricePerPerson.toFixed(2)}</div>
                   {appliedDiscount && (
-                    <div className="text-green-600 text-[0.75rem]">Discount −£{appliedDiscount.discountAmount.toFixed(2)}</div>
+                    <div className="text-green-600 text-[0.75rem] normal-case tracking-normal font-body">Discount −£{appliedDiscount.discountAmount.toFixed(2)}</div>
                   )}
                   {giftCardCover > 0 && (
-                    <div className="text-purple-600 text-[0.75rem]">Gift card −£{giftCardCover.toFixed(2)}</div>
+                    <div className="text-purple-600 text-[0.75rem] normal-case tracking-normal font-body">Gift card −£{giftCardCover.toFixed(2)}</div>
                   )}
                 </div>
-                <span className="font-display text-xl md:text-2xl">£{finalPrice.toFixed(2)}</span>
+                <span className="font-display text-2xl md:text-3xl text-ink">£{finalPrice.toFixed(2)}</span>
               </div>
 
               {/* Terms & Consent */}
