@@ -151,13 +151,19 @@ function BookingPageInner() {
   const cardSectionRef = useRef<HTMLElement | null>(null);
   useEffect(() => {
     if (status === "payment" || status === "confirming" || status === "paid" || status === "cancelled") {
-      cardSectionRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+      // Instant jump for post-payment states — a smooth scroll after a
+      // redirect can land mid-animation and look broken.
+      cardSectionRef.current?.scrollIntoView({ behavior: status === "payment" ? "smooth" : "auto", block: "start" });
     }
   }, [status]);
 
   useEffect(() => {
     // Auto-apply referral code from tracking link
     if (typeof window !== "undefined") {
+      // Always land at the top — after a payment redirect the browser can
+      // restore a stale scroll position and leave the confirmation below
+      // the fold.
+      window.scrollTo(0, 0);
       const refCode = localStorage.getItem("refCode");
       if (refCode) {
         setDiscountCode(refCode);
