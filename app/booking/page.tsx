@@ -1461,9 +1461,9 @@ function BookingPageInner() {
                       )}
                       <Link
                         href="/gift-card"
-                        className="px-3.5 py-1.5 rounded-full text-[0.8rem] font-medium border-2 border-dashed border-ink/15 text-ink-soft hover:border-hot-pink/50 hover:text-hot-pink transition-colors"
+                        className="px-4 py-1.5 rounded-full text-[0.8rem] font-semibold text-white bg-gradient-to-r from-amber-400 via-hot-pink to-fuchsia-500 shadow-md shadow-hot-pink/30 hover:shadow-lg hover:-translate-y-0.5 transition-all"
                       >
-                        Buying a gift? →
+                        🎁 Buying a gift? Get a voucher →
                       </Link>
                     </div>
                   )}
