@@ -1561,7 +1561,7 @@ function BookingPageInner() {
                 <button
                   type="button"
                   onClick={() => setShowTerms(!showTerms)}
-                  className="text-[0.85rem] text-sky-blue-light hover:underline mt-2"
+                  className="text-[0.75rem] text-ink-soft hover:text-sky-blue-light hover:underline mt-1.5"
                 >
                   {showTerms ? "Hide" : "Read"} Participation Terms & Consent
                 </button>
