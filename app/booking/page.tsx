@@ -465,6 +465,7 @@ function BookingPageInner() {
   // (closed, fully booked, or all slots past), scan forward through open
   // days and offer the first with a free slot, so customers don't bounce.
   const [nextAvailable, setNextAvailable] = useState<string | null>(null);
+  const [scanState, setScanState] = useState<"idle" | "scanning" | "done">("idle");
   const scannedFromRef = useRef<string | null>(null);
 
   const selectedDayEmpty =
@@ -473,9 +474,10 @@ function BookingPageInner() {
     timeSlots.every((s) => (remaining[s] ?? 0) === 0 || isSlotInPast(s, date));
 
   useEffect(() => {
-    if (!hoursLoaded || !selectedDayEmpty) return;
+    if (!hoursLoaded || !selectedDayEmpty) { setScanState("idle"); return; }
     if (scannedFromRef.current === date) return;
     scannedFromRef.current = date;
+    setScanState("scanning");
     let cancelled = false;
     (async () => {
       const today = new Date();
@@ -495,11 +497,11 @@ function BookingPageInner() {
         const used = avail.slotUsed || {};
         const hasSpot = getSlotsForDate(iso).slots.some((s) => slotCapacity - (used[s] || 0) > 0);
         if (hasSpot) {
-          if (!cancelled) setNextAvailable(iso);
+          if (!cancelled) { setNextAvailable(iso); setScanState("done"); }
           return;
         }
       }
-      if (!cancelled) setNextAvailable(null);
+      if (!cancelled) { setNextAvailable(null); setScanState("done"); }
     })();
     return () => { cancelled = true; };
   }, [hoursLoaded, selectedDayEmpty, date, blockedDates, getSlotsForDate, slotCapacity]);
@@ -1131,10 +1133,17 @@ function BookingPageInner() {
               </div>
               )}
 
-              {/* Closed-day notice — no slime slots and no events to book */}
-              {dayEvents.length === 0 && !loadingSlots && timeSlots.length === 0 && (
+              {/* Closed-day notice — only as a fallback when the
+                  next-available scan found nothing (the chip covers the
+                  normal case, so we don't say it twice). */}
+              {dayEvents.length === 0 && !loadingSlots && timeSlots.length === 0 && scanState === "done" && !nextAvailable && (
                 <div className="mb-6 text-sm text-ink-soft py-4 text-center bg-ink/[0.03] rounded-xl">
                   We&apos;re closed on this day. Please choose another date.
+                </div>
+              )}
+              {dayEvents.length === 0 && !loadingSlots && timeSlots.length === 0 && scanState === "scanning" && (
+                <div className="mb-6 text-sm text-ink-soft py-4 text-center">
+                  Finding the next available day…
                 </div>
               )}
 
