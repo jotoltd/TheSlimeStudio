@@ -1517,7 +1517,7 @@ function BookingPageInner() {
                 )}
               </div>
 
-              <div className="flex items-center justify-between gap-3 bg-gradient-to-r from-sky-blue-light/80 via-bright-lavender/80 to-pink-soft/80 border-2 border-white/70 rounded-2xl px-4 py-4 md:px-6 md:py-5 mb-6 shadow-lg shadow-bright-lavender/40">
+              <div className="flex items-center justify-between gap-3 bg-bright-lavender/25 border border-ink/10 rounded-2xl px-4 py-4 md:px-6 md:py-5 mb-6">
                 <div className="text-[0.8rem] md:text-sm text-ink">
                   {timeSlot && (
                     <div className="font-bold mb-0.5">
@@ -1532,7 +1532,7 @@ function BookingPageInner() {
                     <div className="text-purple-700 text-[0.75rem] font-semibold">Gift card −£{giftCardCover.toFixed(2)}</div>
                   )}
                 </div>
-                <span className="font-display text-3xl md:text-4xl text-ink drop-shadow-sm">£{finalPrice.toFixed(2)}</span>
+                <span className="font-display text-3xl md:text-4xl text-ink">£{finalPrice.toFixed(2)}</span>
               </div>
 
               {/* Terms & Consent */}
