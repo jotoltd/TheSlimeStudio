@@ -143,6 +143,10 @@ function GiftCardSuccessInner() {
           <p>• Share each code with its recipient — we&apos;ve also emailed them to you</p>
         </div>
 
+        <Link href="/booking" className="block w-full py-3 rounded-xl bg-gradient-to-r from-amber-400 via-hot-pink to-fuchsia-500 text-white font-semibold text-sm mb-4 hover:opacity-90 transition-opacity">
+          Treat yourself too — book a session →
+        </Link>
+
         <div className="space-y-3">
           {giftCards.length === 1 && (
             <Link href="/gift-card/balance" className="block text-center text-sky-blue-light text-sm hover:underline">

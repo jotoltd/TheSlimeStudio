@@ -4,7 +4,7 @@ import { useState, useEffect, Suspense } from "react";
 import { useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { supabase } from "@/lib/supabase";
-import { getAdSource, getGclid, getMetaCookies } from "@/lib/ad-tracking";
+import { getAdSource, getGclid, getMetaCookies, trackViewContent, trackInitiateCheckout } from "@/lib/ad-tracking";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
 import PageSkeleton from "@/components/PageSkeleton";
@@ -68,6 +68,9 @@ function GiftCardInner() {
         setCustomerId(data.customerId);
       }
     }).catch(() => {});
+    // Funnel signal for Meta — ViewContent on page view so the Sales campaign
+    // can see the top of the funnel, not just Purchases.
+    trackViewContent("Gift Card");
   }, []);
 
   function updateCard(index: number, patch: Partial<DraftCard>) {
@@ -123,6 +126,7 @@ function GiftCardInner() {
     }
 
     setLoading(true);
+    trackInitiateCheckout(total, "GBP");
 
     try {
       const res = await fetch("/api/gift-card-purchase", {
