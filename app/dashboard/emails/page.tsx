@@ -5,7 +5,7 @@ import Link from "next/link";
 
 type AutoStep = {
   delayHours: number; subject: string; heading: string; body: string;
-  ctaText?: string; ctaUrl?: string; mintCode?: boolean;
+  ctaText?: string; ctaUrl?: string; mintCode?: boolean; enabled?: boolean;
   sent: number; opens: number; clicks: number;
 };
 type Automation = {
@@ -333,6 +333,15 @@ export default function EmailHubPage() {
                     <div key={i} className="bg-slate-50 rounded-xl p-4 space-y-2">
                       <div className="flex items-center justify-between">
                         <p className="text-xs font-bold text-slate-400 uppercase">Step {i + 1} · sends {s.delayHours}h after trigger · {s.sent} sent · {s.opens} opens · {s.clicks} clicks (30d)</p>
+                        <label className="flex items-center gap-1.5 text-xs font-semibold text-slate-500">
+                          <input
+                            type="checkbox"
+                            checked={s.enabled !== false}
+                            onChange={(e) => setDraft({ ...draft, steps: draft.steps.map((x, j) => j === i ? { ...x, enabled: e.target.checked } : x) })}
+                            className="accent-pink-500"
+                          />
+                          Send
+                        </label>
                         <button
                           onClick={() => sendTest(draft.key, i)}
                           disabled={testSending === `${draft.key}:${i}`}
@@ -390,7 +399,7 @@ export default function EmailHubPage() {
                   {a.steps.map((s, i) => (
                     <div key={i} className="flex items-center gap-3 text-sm">
                       <span className="text-xs font-bold text-slate-400 w-20 shrink-0">+{s.delayHours}h</span>
-                      <span className="text-slate-700 truncate flex-1">{s.subject}</span>
+                      <span className="text-slate-700 truncate flex-1">{s.subject}{s.enabled === false && <span className="ml-2 text-xs font-bold text-slate-400">(off)</span>}</span>
                       <span className="text-xs text-slate-400 whitespace-nowrap">{s.sent} sent{s.opens ? ` · ${s.opens}✉` : ""}{s.clicks ? ` · ${s.clicks}↗` : ""}</span>
                     </div>
                   ))}

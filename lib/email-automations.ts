@@ -29,6 +29,7 @@ export type AutoStep = {
   ctaText?: string;
   ctaUrl?: string;
   mintCode?: boolean; // step 3 of welcome series — mint a 10% code per recipient
+  enabled?: boolean; // per-step kill switch — defaults on
 };
 
 export type AutomationDef = {
@@ -148,6 +149,7 @@ function sanitiseStep(raw: unknown, fallback: AutoStep): AutoStep {
     ctaText: str("ctaText", 60) || fallback.ctaText,
     ctaUrl: str("ctaUrl", 500) || fallback.ctaUrl,
     mintCode: r.mintCode === undefined ? fallback.mintCode : !!r.mintCode,
+    enabled: r.enabled === undefined ? fallback.enabled !== false : !!r.enabled,
   };
 }
 
@@ -266,6 +268,7 @@ async function runSeries(opts: {
 
   for (let i = 0; i < automation.steps.length; i++) {
     const step = automation.steps[i];
+    if (step.enabled === false) continue;
     const type = `${typePrefix}_${i}`;
     // 48h upper window: with a daily cron each step becomes due in a ~24h span,
     // so this catches it even if one run is skipped — and stops backfill from
@@ -341,7 +344,7 @@ export async function sendWelcomeSeries() {
 export async function sendWelcomeInstant(email: string, name?: string) {
   const autos = await loadAutomations();
   const auto = autos.find((a) => a.key === "welcome");
-  if (!auto?.enabled) return;
+  if (!auto?.enabled || auto.steps[0]?.enabled === false) return;
   const step = auto.steps[0];
   const resend = getResend();
   if (!resend) return;
@@ -501,6 +504,7 @@ export async function sendAbandonedFormEmails() {
   const unsub = await unsubscribedEmails();
   for (let i = 0; i < auto.steps.length; i++) {
     const step = auto.steps[i];
+    if (step.enabled === false) continue;
     const type = `auto_abandoned_form_${i}`;
     const done = await alreadyEmailed(type, unique.map((u) => u.email));
     for (const c of unique) {
