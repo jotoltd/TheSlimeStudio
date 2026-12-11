@@ -1459,6 +1459,12 @@ function BookingPageInner() {
                           🎁 Gift card
                         </button>
                       )}
+                      <Link
+                        href="/gift-card"
+                        className="px-3.5 py-1.5 rounded-full text-[0.8rem] font-medium border-2 border-dashed border-ink/15 text-ink-soft hover:border-hot-pink/50 hover:text-hot-pink transition-colors"
+                      >
+                        Buying a gift? →
+                      </Link>
                     </div>
                   )}
 
@@ -1605,10 +1611,6 @@ function BookingPageInner() {
                   Secure payment · Instant confirmation
                 </p>
                 <PaymentBadges className="mt-3" />
-                <p className="text-[0.75rem] text-ink-soft mt-3">
-                  Buying for someone else?{" "}
-                  <Link href="/gift-card" className="text-hot-pink font-medium hover:underline">Get them a gift card instead →</Link>
-                </p>
               </div>
               )}
             </form>
