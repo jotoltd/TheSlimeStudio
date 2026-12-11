@@ -1603,9 +1603,6 @@ function BookingPageInner() {
                   />
                   <span className="text-[0.7rem] text-ink-soft leading-relaxed">
                     I confirm that I am aged 18 or over and have read and agree to The Slime Studio Participation Terms & Consent. Where I am booking for or accompanying children, I confirm that I am authorised to accept these terms on their behalf.
-                    {termsPreAgreed && (
-                      <span className="block text-[0.68rem] text-green-600 mt-1">Previously agreed — you won&apos;t need to re-agree on future bookings.</span>
-                    )}
                   </span>
                 </label>
                 <button
