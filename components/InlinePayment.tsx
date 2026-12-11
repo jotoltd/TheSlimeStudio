@@ -161,6 +161,46 @@ export default function InlinePayment({
             colorPrimary: accent,
             borderRadius: "12px",
           },
+          // Stripe's defaults render inputs grey — force them to match the
+          // site's white fields with a subtle ink border + sky focus ring.
+          // Only for light themes; night theme already styles itself.
+          ...(!dark && {
+            rules: {
+              ".Input": {
+                backgroundColor: "#ffffff",
+                border: "2px solid rgba(33, 27, 61, 0.15)",
+                boxShadow: "none",
+                color: "#211b3d",
+              },
+              ".Input:focus": {
+                border: "2px solid #64d8ec",
+                boxShadow: "none",
+              },
+              ".Input::placeholder": {
+                color: "rgba(90, 82, 120, 0.6)",
+              },
+              ".Label": {
+                color: "#211b3d",
+                fontWeight: "500",
+              },
+              ".Tab": {
+                backgroundColor: "#ffffff",
+                border: "1px solid rgba(33, 27, 61, 0.15)",
+                boxShadow: "none",
+              },
+              ".Tab:hover": {
+                border: "1px solid rgba(33, 27, 61, 0.3)",
+              },
+              ".Tab--selected": {
+                border: "1px solid #64d8ec",
+                boxShadow: "0 0 0 1px #64d8ec",
+              },
+              ".Block": {
+                backgroundColor: "transparent",
+                boxShadow: "none",
+              },
+            },
+          }),
         },
       }}
     >
