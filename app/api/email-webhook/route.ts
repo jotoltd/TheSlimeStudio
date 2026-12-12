@@ -67,9 +67,13 @@ async function attributeToAutomation(recipient: string, subject: string): Promis
     .eq("subject", subject)
     .or("type.like.auto_%,type.in.(abandoned_checkout,winback)")
     .order("created_at", { ascending: false })
-    .limit(1);
-  const type = data?.[0]?.type || "";
-  return /^(auto_|abandoned_checkout|winback)/.test(type) ? type : null;
+    .limit(5);
+  // Skip engagement rows (auto_open:…, auto_click:…) — they share the
+  // recipient+subject of the send and would attribute to a bogus nested type.
+  const type = (data || [])
+    .map((r) => r.type || "")
+    .find((t) => /^(auto_|abandoned_checkout|winback)/.test(t) && !/^auto_(delivered|open|click|bounce|complaint)(:|$)/.test(t));
+  return type || null;
 }
 
 export async function POST(req: NextRequest) {
@@ -92,22 +96,40 @@ export async function POST(req: NextRequest) {
 
   const campaignId = await attributeToCampaign(recipient, subject);
   const autoType = campaignId ? null : await attributeToAutomation(recipient, subject);
-  const logType =
-    event.type === "email.opened" ? "campaign_open" :
-    event.type === "email.clicked" ? "campaign_click" :
-    event.type === "email.bounced" ? "campaign_bounce" :
-    event.type === "email.complained" ? "campaign_complaint" : null;
 
-  if (logType) {
-    // Automation engagement gets its own prefix so it never pollutes campaign
-    // stats or the send counters in /api/admin/emails.
-    const prefix = autoType ? "auto" : "campaign";
-    await supabaseAdmin.from("email_logs").insert({
-      recipient,
-      subject,
-      type: campaignId ? `${logType}:${campaignId}` : autoType ? `${prefix}_${logType.slice(8)}:${autoType}` : logType,
-      status: "sent",
-    });
-  }
+  const kind =
+    event.type === "email.delivered" ? "delivered" :
+    event.type === "email.opened" ? "open" :
+    event.type === "email.clicked" ? "click" :
+    event.type === "email.bounced" ? "bounce" :
+    event.type === "email.complained" ? "complaint" : null;
+  if (!kind) return NextResponse.json({ ok: true });
+
+  // Campaign/automation sends keep their prefixed types so per-campaign stats
+  // keep working; everything else (booking confirmations, receipts…) logs a
+  // bare kind that the dashboard merges onto the matching send row.
+  const type = campaignId
+    ? `campaign_${kind}:${campaignId}`
+    : autoType
+      ? `auto_${kind}:${autoType}`
+      : kind;
+
+  // Dedupe — Resend fires an event on every open/pixel load. One row per
+  // recipient per send keeps the stats accurate without flooding the log.
+  const { data: existing } = await supabaseAdmin
+    .from("email_logs")
+    .select("id")
+    .eq("recipient", recipient)
+    .eq("type", type)
+    .eq("subject", subject)
+    .limit(1);
+  if (existing?.length) return NextResponse.json({ ok: true });
+
+  await supabaseAdmin.from("email_logs").insert({
+    recipient,
+    subject,
+    type,
+    status: "sent",
+  });
   return NextResponse.json({ ok: true });
 }

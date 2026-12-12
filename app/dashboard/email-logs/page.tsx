@@ -69,6 +69,48 @@ const TOGGLES = [
   { key: "email_reward_codes", label: "Loyalty reward emails", desc: "Reward codes sent when stamps are earned" },
 ];
 
+// Engagement rows (delivered/opened/clicked/bounced/complained) are written by
+// the Resend webhook, not real sends. They're merged onto the matching send
+// row so "Recent emails" stays one line per email actually sent.
+const ENGAGEMENT_RE = /^(?:(?:campaign|auto)_(?:delivered|open|click|bounce|complaint)|(?:delivered|open|click|bounce|complaint)$)/;
+const isEngagementRow = (l: EmailLog) => ENGAGEMENT_RE.test(l.type || "");
+
+type Engagement = Partial<Record<"delivered" | "open" | "click" | "bounce" | "complaint", string>>;
+
+// Maps an engagement row back to the send row it belongs to:
+//   campaign_open:{id}  -> send type `campaign:{id}`
+//   auto_open:{type}    -> send type `{type}`
+//   open (bare)         -> matched by recipient + subject
+function buildEngagementMap(logs: EmailLog[]): Map<string, Engagement> {
+  const map = new Map<string, Engagement>();
+  const add = (key: string, kind: keyof Engagement, at: string) => {
+    const cur = map.get(key) || {};
+    if (!cur[kind]) cur[kind] = at; // keep the first occurrence
+    map.set(key, cur);
+  };
+  for (const l of logs) {
+    if (!isEngagementRow(l)) continue;
+    const m = l.type.match(/^(campaign|auto)_(delivered|open|click|bounce|complaint):(.+)$/);
+    const bare = l.type.match(/^(delivered|open|click|bounce|complaint)$/);
+    const recipient = l.recipient.toLowerCase();
+    if (m) {
+      const sendType = m[1] === "campaign" ? `campaign:${m[3]}` : m[3];
+      add(`${recipient}|${sendType}`, m[2] as keyof Engagement, l.created_at);
+    } else if (bare) {
+      add(`${recipient}|subj:${l.subject}`, bare[1] as keyof Engagement, l.created_at);
+    }
+  }
+  return map;
+}
+
+function engagementFor(log: EmailLog, map: Map<string, Engagement>): Engagement | undefined {
+  const recipient = log.recipient.toLowerCase();
+  return (
+    map.get(`${recipient}|${log.type}`) ||
+    map.get(`${recipient}|subj:${log.subject}`)
+  );
+}
+
 const TYPE_LABELS: Record<string, string> = {
   booking_confirmation: "Booking confirmation",
   cancellation: "Cancellation",
@@ -85,6 +127,7 @@ const TYPE_LABELS: Record<string, string> = {
 export default function EmailsPage() {
   const [data, setData] = useState<EmailData | null>(null);
   const [logs, setLogs] = useState<EmailLog[]>([]);
+  const [engagement, setEngagement] = useState<Map<string, Engagement>>(new Map());
   const [loading, setLoading] = useState(true);
   const [filter, setFilter] = useState<string>("all");
   const [testTo, setTestTo] = useState("");
@@ -114,13 +157,10 @@ export default function EmailsPage() {
     if (filter !== "all") params.set("type", filter);
     const logsRes = await fetch(`/api/admin/email-logs?${params}`);
     const json = await logsRes.json();
-    // Engagement rows (campaign opens/clicks/bounces/complaints) come from the
-    // Resend webhook, not real sends — keep them out of the "recent emails"
-    // list and the type filter chips. Per-recipient engagement lives on the
-    // Campaigns page.
-    const ENGAGEMENT = ["campaign_open", "campaign_click", "campaign_bounce", "campaign_complaint"];
-    const rows = ((json.logs || []) as EmailLog[]).filter((l) => !ENGAGEMENT.some((p) => l.type?.startsWith(p)));
-    setLogs(rows);
+    const all = (json.logs || []) as EmailLog[];
+    const sends = all.filter((l) => !isEngagementRow(l));
+    setLogs(sends);
+    setEngagement(buildEngagementMap(all));
     setLoading(false);
   }, [filter]);
 
@@ -383,7 +423,27 @@ export default function EmailsPage() {
                     <td className="py-3 pr-4 text-[0.9rem]">{log.subject}</td>
                     <td className="py-3 pr-4 text-[0.9rem]">{TYPE_LABELS[log.type] || log.type.replace(/_/g, " ")}</td>
                     <td className="py-3">
-                      <span className={`px-2 py-0.5 rounded-full text-[0.75rem] font-medium ${log.status === "sent" ? "bg-green-100 text-green-700" : "bg-red-100 text-red-700"}`}>{log.status}</span>
+                      <div className="flex flex-wrap gap-1">
+                        <span className={`px-2 py-0.5 rounded-full text-[0.75rem] font-medium ${log.status === "sent" ? "bg-green-100 text-green-700" : "bg-red-100 text-red-700"}`}>{log.status}</span>
+                        {(() => {
+                          const eng = engagementFor(log, engagement);
+                          if (!eng) return null;
+                          const badge = (kind: keyof Engagement, label: string, cls: string) =>
+                            eng[kind] ? (
+                              <span key={kind} title={`${label} ${new Date(eng[kind]!).toLocaleString("en-GB")}`}
+                                className={`px-2 py-0.5 rounded-full text-[0.75rem] font-medium ${cls}`}>
+                                {label}
+                              </span>
+                            ) : null;
+                          return (<>
+                            {badge("delivered", "delivered", "bg-sky-100 text-sky-700")}
+                            {badge("open", "opened", "bg-blue-100 text-blue-700")}
+                            {badge("click", "clicked", "bg-violet-100 text-violet-700")}
+                            {badge("bounce", "bounced", "bg-red-100 text-red-700")}
+                            {badge("complaint", "complained", "bg-red-100 text-red-700")}
+                          </>);
+                        })()}
+                      </div>
                     </td>
                   </tr>
                 ))}
