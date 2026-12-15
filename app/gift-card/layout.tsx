@@ -13,6 +13,33 @@ export const metadata: Metadata = {
   },
 };
 
+const giftCardSchema = {
+  "@context": "https://schema.org",
+  "@type": "Product",
+  name: "Slime Studio Gift Card",
+  description:
+    "Gift card for The Slime Studio, Holt, Norfolk — redeemable against slime-making sessions, birthday parties and shop products. Instant email delivery, from £10.",
+  brand: { "@type": "Brand", name: "The Slime Studio" },
+  image: "https://theslimestudio.co.uk/images/logo-email.png",
+  offers: {
+    "@type": "AggregateOffer",
+    lowPrice: "10",
+    highPrice: "500",
+    priceCurrency: "GBP",
+    availability: "https://schema.org/InStock",
+    url: "https://theslimestudio.co.uk/gift-card",
+    seller: { "@type": "LocalBusiness", name: "The Slime Studio", url: "https://theslimestudio.co.uk" },
+  },
+};
+
 export default function GiftCardLayout({ children }: { children: React.ReactNode }) {
-  return children;
+  return (
+    <>
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(giftCardSchema) }}
+      />
+      {children}
+    </>
+  );
 }

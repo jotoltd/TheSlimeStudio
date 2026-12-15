@@ -239,6 +239,7 @@ export default async function RootLayout({
               description:
                 "Hands-on slime-making sessions for children and families in Holt, Norfolk. Book a workshop, shop DIY kits, handmade slimes and accessories.",
               url: "https://theslimestudio.co.uk",
+              email: "studio@theslimestudio.co.uk",
               hasMap: "https://www.google.com/maps/dir/?api=1&destination=The%20Slime%20Studio%2C%20Unit%203%2C%20The%20Barn%2C%20Market%20Place%2C%20Holt%2C%20NR25%206BW",
               priceRange: "££",
               address: {
@@ -300,7 +301,7 @@ export default async function RootLayout({
                 priceCurrency: "GBP",
                 availability: "https://schema.org/InStock",
                 url: `${SITE_URL}/booking`,
-                description: "45-minute hands-on slime-making session, up to 10 slime makers per slot",
+                description: "45-minute hands-on slime-making session, up to 15 slime makers per slot",
               },
             }),
           }}
