@@ -31,6 +31,13 @@ const reviewSchema = {
   "@type": "LocalBusiness",
   name: "The Slime Studio",
   url: "https://theslimestudio.co.uk",
+  aggregateRating: {
+    "@type": "AggregateRating",
+    ratingValue: "5.0",
+    reviewCount: "8",
+    bestRating: "5",
+    worstRating: "1",
+  },
   review: REVIEWS.map((r) => ({
     "@type": "Review",
     reviewRating: { "@type": "Rating", ratingValue: "5", bestRating: "5" },
