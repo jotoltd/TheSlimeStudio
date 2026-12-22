@@ -8,19 +8,26 @@ import { useCart } from "@/components/CartContext";
 import { supabase } from "@/lib/supabase";
 import SlimeHamburger from "@/components/SlimeHamburger";
 
-const allNavLinks = [
+// Primary nav — the pages that matter for bookings and sales. Everything
+// else lives in the mobile drawer's "More" section and the footer.
+const primaryLinks = [
   { href: "/", label: "Home" },
-  { href: "/about", label: "About" },
+  { href: "/slime-making", label: "Slime Making" },
+  { href: "/squishy-making", label: "Squishy Making" },
   { href: "/parties", label: "Parties" },
-  { href: "/blog", label: "Blog" },
   { href: "/events", label: "Events" },
-  { href: "/shop", label: "Shop" },
   { href: "/gift-card", label: "Gift Cards" },
+  { href: "/faqs", label: "FAQs" },
+  { href: "/contact", label: "Contact" },
+];
+
+const secondaryLinks = [
+  { href: "/about", label: "About" },
+  { href: "/blog", label: "Blog" },
+  { href: "/shop", label: "Shop" },
   { href: "/gallery", label: "Gallery" },
   { href: "/loyalty", label: "Loyalty" },
   { href: "/subscribe", label: "Subscribe" },
-  { href: "/faqs", label: "FAQs" },
-  { href: "/contact", label: "Contact" },
 ];
 
 export default function Navbar() {
@@ -78,10 +85,13 @@ export default function Navbar() {
       .catch(() => {});
   }, []);
 
-  const navLinks = allNavLinks.filter((l) => {
+  const navLinks = primaryLinks.filter((l) => {
+    if (!eventsOn && l.href === "/events") return false;
+    return true;
+  });
+  const moreLinks = secondaryLinks.filter((l) => {
     if (!loyaltyEnabled && l.href === "/loyalty") return false;
     if (!shopLive && l.href === "/shop") return false;
-    if (!eventsOn && l.href === "/events") return false;
     if (!subscribeOn && l.href === "/subscribe") return false;
     return true;
   });
@@ -270,6 +280,32 @@ export default function Navbar() {
                   </li>
                 ))}
               </ul>
+
+              {moreLinks.length > 0 && (
+                <>
+                  <div className="relative px-6 pt-3 pb-1">
+                    <span className="text-[0.7rem] font-semibold uppercase tracking-[0.15em] text-ink/40">More</span>
+                  </div>
+                  <ul className="relative px-4 pb-3 flex flex-col gap-1">
+                    {moreLinks.map((link, i) => (
+                      <li key={link.href} style={{ animation: `linkIn 0.3s ease-out ${60 + (navLinks.length + i) * 35}ms both` }}>
+                        <Link
+                          href={link.href}
+                          onClick={() => setOpen(false)}
+                          className={`flex items-center gap-3 py-2 font-display text-[1rem] px-4 rounded-2xl transition-all active:scale-[0.98] ${
+                            pathname === link.href
+                              ? "bg-blush-pop/20 text-ink font-semibold"
+                              : "text-ink/60 hover:bg-ink/[0.05]"
+                          }`}
+                        >
+                          {link.label}
+                          <span className="ml-auto text-ink/30 text-sm">›</span>
+                        </Link>
+                      </li>
+                    ))}
+                  </ul>
+                </>
+              )}
 
               <div className="relative border-t border-ink/10 px-4 py-3 flex items-center gap-2">
                 <Link
