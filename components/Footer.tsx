@@ -77,6 +77,8 @@ export default function Footer() {
             <ul className="space-y-2.5">
               <li><Link href="/about" className="text-[0.9rem] hover:text-ink transition-colors">About</Link></li>
               <li><Link href="/parties" className="text-[0.9rem] hover:text-ink transition-colors">Parties</Link></li>
+              <li><Link href="/slime-making" className="text-[0.9rem] hover:text-ink transition-colors">Slime Making</Link></li>
+              <li><Link href="/squishy-making" className="text-[0.9rem] hover:text-ink transition-colors">Squishy Making</Link></li>
               <li><Link href="/blog" className="text-[0.9rem] hover:text-ink transition-colors">Blog</Link></li>
               <li><Link href="/gallery" className="text-[0.9rem] hover:text-ink transition-colors">Gallery</Link></li>
               {shopLive && <li><Link href="/shop" className="text-[0.9rem] hover:text-ink transition-colors">Shop</Link></li>}

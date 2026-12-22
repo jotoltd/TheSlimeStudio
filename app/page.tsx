@@ -178,6 +178,60 @@ export default async function HomePage() {
         </div>
       </section>
 
+      {/* Experiences */}
+      <section className="section">
+        <div className="container">
+          <div className="text-center mb-12 reveal">
+            <h2 className="font-display text-[1.8rem] md:text-[2.8rem] mt-4 mb-3 text-ink">
+              Choose Your Experience
+            </h2>
+            <p className="text-[1.05rem] text-ink-soft max-w-[620px] mx-auto">
+              Three ways to get creative — all sessions include everything you need, and you take your creations home.
+            </p>
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 md:gap-6 max-w-4xl mx-auto">
+            {[
+              {
+                href: "/slime-making",
+                img: "/images/slime_studio_pink_slime_experience.jpg.jpeg",
+                emoji: "🫧",
+                title: "Slime Making",
+                desc: "Choose your texture, colour and scent, then decorate at the charm bar. £15 per person · 45 mins",
+              },
+              {
+                href: "/squishy-making",
+                img: "/images/foam_beads.jpg.jpeg",
+                emoji: "🧸",
+                title: "Squishy Making",
+                desc: "Mix your own slime filling, add glitter and beads, and fill a squishy to take home. £15 per person · 45 mins",
+              },
+              {
+                href: "/booking?session=combo",
+                img: "/images/slime_studio_teal_slime.jpg.jpeg",
+                emoji: "✨",
+                title: "Slime & Squishy Combo",
+                desc: "Can't decide? Make both and take them both home. £25 per person · 1 hour",
+              },
+            ].map((exp) => (
+              <Link
+                key={exp.title}
+                href={exp.href}
+                className="reveal group bg-white rounded-[16px] md:rounded-[20px] overflow-hidden shadow-sm hover:-translate-y-1.5 hover:shadow-lg transition-all"
+              >
+                <div className="relative aspect-[4/3]">
+                  <Image src={exp.img} alt={exp.title} fill sizes="(max-width: 640px) 100vw, 33vw" className="object-cover" />
+                </div>
+                <div className="p-4 md:p-6 text-center">
+                  <div className="text-[1.6rem] mb-1.5">{exp.emoji}</div>
+                  <h3 className="font-display text-[1rem] md:text-[1.15rem] mb-1.5 text-ink group-hover:text-hot-pink transition-colors">{exp.title}</h3>
+                  <p className="text-[0.8rem] md:text-[0.9rem] text-ink-soft leading-snug">{exp.desc}</p>
+                </div>
+              </Link>
+            ))}
+          </div>
+        </div>
+      </section>
+
       {/* Why Choose Us */}
       <section className="section">
         <div className="container">

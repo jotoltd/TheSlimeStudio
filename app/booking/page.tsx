@@ -212,6 +212,12 @@ function BookingPageInner() {
         url.searchParams.delete("gad_source");
         window.history.replaceState({}, "", url.toString());
       }
+      // Deep links like /booking?session=squishy preselect the experience —
+      // used by the /slime-making and /squishy-making landing pages.
+      const sessionParam = params.get("session");
+      if (sessionParam === "slime" || sessionParam === "squishy" || sessionParam === "combo") {
+        setSessionType(sessionParam);
+      }
       // On the /go ad-landing page a bare visit is still provably ad-channel
       // (ad click or shared link — the page is otherwise undiscoverable), so
       // stamp a tracked-link source when no click id/utm came through.
