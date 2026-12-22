@@ -320,7 +320,7 @@ export default function EventDetailClient({
 
         <div className="text-center mt-8">
           <Link href="/booking" className="text-sky-blue-light hover:underline text-sm">
-            Or book a regular slime session →
+            Or book a slime, squishy or combo session →
           </Link>
         </div>
       </div>
