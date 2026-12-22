@@ -9,9 +9,15 @@ export function isValidTimeSlot(slot: unknown): slot is string {
 }
 
 export function isValidDateString(date: unknown): date is string {
-  if (typeof date !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(date)) return false;
-  const d = new Date(date + "T00:00:00");
-  return !isNaN(d.getTime()) && d.toISOString().slice(0, 10) === date;
+  if (typeof date !== "string") return false;
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(date);
+  if (!m) return false;
+  // Validate as a UTC calendar date — parsing "YYYY-MM-DDT00:00:00" as local
+  // time then round-tripping through toISOString() rejects every valid date
+  // on any machine east of UTC (e.g. UK summer time).
+  const y = +m[1], mo = +m[2], d = +m[3];
+  const dt = new Date(Date.UTC(y, mo - 1, d));
+  return dt.getUTCFullYear() === y && dt.getUTCMonth() === mo - 1 && dt.getUTCDate() === d;
 }
 
 // "Today" as YYYY-MM-DD in UK time. toISOString() is UTC — on Vercel (UTC
