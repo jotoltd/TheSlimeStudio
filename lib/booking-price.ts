@@ -1,4 +1,5 @@
 import { supabaseAdmin } from "@/lib/supabase";
+import { normalizeSessionType, sessionPricePerPerson, type SessionType } from "@/lib/session-types";
 
 // Sanity ceiling — the slot-capacity check is the real limit, but this stops
 // absurd payloads before they reach payment providers or the bookings table.
@@ -11,6 +12,7 @@ export type BookingPrice = {
   giftCardCover: number;
   finalTotal: number;
   discountCode: string | null;
+  sessionType: SessionType;
 };
 
 // Authoritative server-side price for a standard session booking. The client
@@ -20,18 +22,20 @@ export async function computeBookingPrice(opts: {
   people: number;
   discountCode?: string | null;
   giftCardCode?: string | null;
+  sessionType?: unknown;
 }): Promise<BookingPrice | { error: string; status: number }> {
   const people = Math.floor(Number(opts.people));
   if (!Number.isFinite(people) || people < 1 || people > MAX_BOOKING_PEOPLE) {
     return { error: "Please choose between 1 and 50 people.", status: 400 };
   }
+  const sessionType = normalizeSessionType(opts.sessionType);
 
   const { data: settings } = await supabaseAdmin
     .from("booking_settings")
     .select("price_per_person")
     .eq("id", 1)
     .single();
-  const pricePerPerson = Number(settings?.price_per_person) || 15;
+  const pricePerPerson = sessionPricePerPerson(sessionType, Number(settings?.price_per_person) || 15);
   const subtotal = Number((people * pricePerPerson).toFixed(2));
 
   // Discount code — same rules as /api/discount/validate for scope "booking".
@@ -94,5 +98,6 @@ export async function computeBookingPrice(opts: {
     giftCardCover: Number(giftCardCover.toFixed(2)),
     finalTotal: Number(Math.max(0, afterDiscount - giftCardCover).toFixed(2)),
     discountCode,
+    sessionType,
   };
 }

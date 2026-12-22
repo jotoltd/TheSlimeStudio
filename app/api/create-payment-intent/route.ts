@@ -11,6 +11,7 @@ import { computeBookingPrice } from "@/lib/booking-price";
 import { sanitizePushToken, sendPushToCustomerOrDevice } from "@/lib/apns";
 import { rateLimited, clientIp } from "@/lib/rate-limit";
 import { isValidDateString, isValidTimeSlot } from "@/lib/time-slots";
+import { normalizeSessionType, sessionTypeSummary, withSessionTag } from "@/lib/session-types";
 
 export const runtime = "nodejs";
 
@@ -31,6 +32,7 @@ export async function POST(req: NextRequest) {
     discountCode?: string;
     giftCardCode?: string;
     bookingRef?: string;
+    sessionType?: string;
   };
   let { people } = body as { people: number };
   // Party status is decided server-side, never by the client — a self-declared
@@ -67,7 +69,8 @@ export async function POST(req: NextRequest) {
   // Price is computed server-side — the client's totalPrice is display-only.
   // Discount and gift-card codes are re-validated here, so a tampered request
   // can't create a free or underpaid booking.
-  const price = await computeBookingPrice({ people, discountCode, giftCardCode });
+  const sessionType = normalizeSessionType(body.sessionType);
+  const price = await computeBookingPrice({ people, discountCode, giftCardCode, sessionType });
   if ("error" in price) {
     return NextResponse.json({ error: price.error }, { status: price.status });
   }
@@ -184,7 +187,7 @@ export async function POST(req: NextRequest) {
         is_party: false,
         discount_code: price.discountCode,
         discount_amount: price.discountAmount,
-        notes: withGclidTag(sanitizeAdSource(body.adSource), body.gclid),
+        notes: withSessionTag(withGclidTag(sanitizeAdSource(body.adSource), body.gclid), sessionType),
         device_token: sanitizePushToken(body.deviceToken),
       })
       .select("id")
@@ -229,7 +232,7 @@ export async function POST(req: NextRequest) {
           from: EMAIL_FROM,
           to: email,
           subject: ov.email_tpl_booking_subject || "Booking Confirmed — The Slime Studio",
-          html: bookingConfirmationHtml({ name, date, timeSlot, people, totalPrice: 0, isParty: false }, ov),
+          html: bookingConfirmationHtml({ name, date, timeSlot, people, totalPrice: 0, isParty: false, sessionType }, ov),
         });
         await logEmail(email, "Booking Confirmed — The Slime Studio", "booking_confirmation", "sent");
       }
@@ -323,6 +326,7 @@ export async function POST(req: NextRequest) {
         totalPrice: String(price.finalTotal),
         phone: body.phone || "",
         discountCode: price.discountCode || "",
+        sessionType,
         giftCardCode: giftCardCode || "",
         giftCardAmount: String(price.giftCardCover),
         adSource: sanitizeAdSource(body.adSource) || "",
@@ -338,7 +342,7 @@ export async function POST(req: NextRequest) {
       receipt_email: email,
       description: isParty
         ? `Birthday Party Booking — ${people} children`
-        : `Slime Studio Session — ${people} ${people === 1 ? "person" : "people"} — ${date} at ${timeSlot}`,
+        : `${sessionTypeSummary(sessionType)} — ${people} ${people === 1 ? "person" : "people"} — ${date} at ${timeSlot}`,
     });
 
     await sendCapiEvent({

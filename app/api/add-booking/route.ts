@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { supabaseAdmin } from "@/lib/supabase";
 import { verifyToken } from "@/lib/auth";
 import { nextHourSlotWithDate } from "@/lib/time-slots";
+import { normalizeSessionType, withSessionTag } from "@/lib/session-types";
 
 export const runtime = "nodejs";
 
@@ -15,7 +16,7 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
-  const { date, time_slot, people, name, email: rawEmail, phone, is_party, notes, total_price, duration } = await req.json();
+  const { date, time_slot, people, name, email: rawEmail, phone, is_party, notes, total_price, duration, session_type } = await req.json();
   const email = String(rawEmail || "").trim().toLowerCase();
 
   if (!date || !time_slot || !name) {
@@ -80,8 +81,10 @@ export async function POST(req: NextRequest) {
     }, { status: 409 });
   }
 
-  // Insert the booking
+  // Insert the booking — non-party bookings carry a session-type tag in
+  // notes (same convention as online bookings).
   const sessionId = `manual_${Date.now()}`;
+  const finalNotes = is_party ? (notes || null) : withSessionTag(notes, normalizeSessionType(session_type));
   const { data, error } = await supabaseAdmin.from("bookings").insert({
     date,
     time_slot: slot,
@@ -92,7 +95,7 @@ export async function POST(req: NextRequest) {
     phone: phone || null,
     is_party: is_party || false,
     payment_status: "paid",
-    notes: notes || null,
+    notes: finalNotes,
     stripe_session_id: sessionId,
   }).select("id").single();
 

@@ -15,7 +15,7 @@ export async function POST(req: NextRequest) {
   // the redemption beyond what the card actually covered.
   let giftCardCode: string | undefined;
   let giftCardAmount = 0;
-  let { name, email, date, timeSlot, people, totalPrice, phone, isParty } = body;
+  let { name, email, date, timeSlot, people, totalPrice, phone, isParty, sessionType } = body;
 
   if (!paymentIntentId) {
     return NextResponse.json({ error: "Missing payment intent ID" }, { status: 400 });
@@ -49,6 +49,7 @@ export async function POST(req: NextRequest) {
     isParty = md.type === "party";
     giftCardCode = md.giftCardCode || undefined;
     giftCardAmount = Number(md.giftCardAmount) || 0;
+    sessionType = md.sessionType || sessionType;
   }
   people = Math.min(Math.max(1, Math.floor(Number(people)) || 1), 50);
   void fromRedirect;
@@ -80,6 +81,7 @@ export async function POST(req: NextRequest) {
     adSource: intent.metadata?.adSource || body.adSource || null,
     gclid: intent.metadata?.gclid || body.gclid || null,
     deviceToken: intent.metadata?.deviceToken || body.deviceToken || null,
+    sessionType,
   });
 
   if (!result.bookingId) {

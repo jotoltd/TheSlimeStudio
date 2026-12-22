@@ -1,5 +1,6 @@
 import { Resend } from "resend";
 import { supabaseAdmin, STUDIO_ADDRESS, STUDIO_MAPS_URL, PARKING_NOTE } from "@/lib/supabase";
+import { sessionTypeSummary, type SessionType } from "@/lib/session-types";
 
 let _resend: Resend | null = null;
 
@@ -112,6 +113,7 @@ export function bookingConfirmationHtml(opts: {
   people: number;
   totalPrice: number;
   isParty?: boolean;
+  sessionType?: SessionType;
 }, ov: Record<string, string> = {}): string {
   const dateStr = opts.date ? new Date(opts.date).toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long", year: "numeric" }) : "";
   return emailWrapper(`
@@ -127,7 +129,7 @@ export function bookingConfirmationHtml(opts: {
       <p style="margin: 4px 0; color: #333; font-size: 0.9rem;"><strong>Time:</strong> ${escapeHtml(opts.timeSlot)}</p>
       <p style="margin: 4px 0; color: #333; font-size: 0.9rem;"><strong>${opts.isParty ? "Children" : "People"}:</strong> ${opts.people}</p>
       <p style="margin: 4px 0; color: #333; font-size: 0.9rem;"><strong>Total:</strong> &pound;${opts.totalPrice.toFixed(2)}</p>
-      ${opts.isParty ? '<p style="margin: 4px 0; color: #333; font-size: 0.9rem;"><strong>Type:</strong> Birthday Party (1.5 hours)</p>' : '<p style="margin: 4px 0; color: #333; font-size: 0.9rem;"><strong>Type:</strong> Standard Session (45 minutes)</p>'}
+      ${opts.isParty ? '<p style="margin: 4px 0; color: #333; font-size: 0.9rem;"><strong>Type:</strong> Birthday Party (1.5 hours)</p>' : `<p style="margin: 4px 0; color: #333; font-size: 0.9rem;"><strong>Type:</strong> ${escapeHtml(sessionTypeSummary(opts.sessionType || "slime"))}</p>`}
     </div>
     <div style="background: #fdeef7; border-radius: 12px; padding: 16px; margin: 16px 0;">
       <p style="margin: 0 0 4px; color: #333; font-size: 0.9rem;"><strong>Getting here</strong></p>

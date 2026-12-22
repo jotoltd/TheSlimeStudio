@@ -3,6 +3,13 @@ import { generateRewardCode, redeemRewardCode } from "@/lib/loyalty-rewards";
 import { withGclidTag, uploadClickConversion, sanitizeAdSource } from "@/lib/google-ads";
 import { sanitizePushToken } from "@/lib/apns";
 import {
+  normalizeSessionType,
+  sessionTypeFromNotes,
+  sessionTypeSummary,
+  withSessionTag,
+  type SessionType,
+} from "@/lib/session-types";
+import {
   getResend,
   EMAIL_FROM,
   CONTACT_EMAIL,
@@ -32,6 +39,8 @@ export type BookingDetails = {
   adSource?: string | null;
   gclid?: string | null;
   deviceToken?: string | null;
+  // Standard sessions only — ignored for party bookings.
+  sessionType?: SessionType | string | null;
 };
 
 export type CreateBookingResult = {
@@ -88,7 +97,7 @@ export async function expireStalePendingGiftCards() {
 export async function createPaidBooking(details: BookingDetails): Promise<CreateBookingResult> {
   const {
     paymentRef, name, email, phone, date, timeSlot,
-    people, totalPrice, isParty, discountCode, giftCardCode, giftCardAmount, adSource, gclid, deviceToken,
+    people, totalPrice, isParty, discountCode, giftCardCode, giftCardAmount, adSource, gclid, deviceToken, sessionType,
   } = details;
 
   // Idempotency: has this payment already produced a booking?
@@ -121,7 +130,9 @@ export async function createPaidBooking(details: BookingDetails): Promise<Create
       payment_status: "paid",
       stripe_session_id: paymentRef,
       discount_code: discountCode || null,
-      notes: withGclidTag(sanitizeAdSource(adSource), gclid),
+      notes: isParty
+        ? withGclidTag(sanitizeAdSource(adSource), gclid)
+        : withSessionTag(withGclidTag(sanitizeAdSource(adSource), gclid), normalizeSessionType(sessionType)),
       device_token: sanitizePushToken(deviceToken),
       admin_notes: overCapacity
         ? "⚠️ OVER CAPACITY — payment was taken after the slot filled up. Review and contact the customer."
@@ -317,6 +328,7 @@ export async function settleExistingBooking(
     totalPrice: booking.total_price,
     isParty: booking.is_party || false,
     discountCode: booking.discount_code,
+    sessionType: sessionTypeFromNotes(booking.notes),
   };
   await sendCustomerConfirmation(details).catch(() => {});
   await sendAdminNotification(details, false).catch(() => {});
@@ -352,6 +364,7 @@ export async function sendCustomerConfirmation(d: BookingDetails) {
       people: d.people,
       totalPrice: Number(d.totalPrice),
       isParty: d.isParty,
+      sessionType: d.isParty ? undefined : normalizeSessionType(d.sessionType),
     }, ov),
   });
   await logEmail(d.email, "Booking Confirmation", "booking_confirmation", "sent");
@@ -373,6 +386,7 @@ export async function sendAdminNotification(d: BookingDetails, overCapacity: boo
       <p><strong>Date:</strong> ${escapeHtml(d.date)}</p>
       <p><strong>Time:</strong> ${escapeHtml(d.timeSlot)}</p>
       <p><strong>People:</strong> ${d.people}</p>
+      ${!d.isParty ? `<p><strong>Session:</strong> ${escapeHtml(sessionTypeSummary(normalizeSessionType(d.sessionType)))}</p>` : ""}
       <p><strong>Total:</strong> £${Number(d.totalPrice).toFixed(2)}</p>
       <p><strong>Payment:</strong> Paid</p>
       ${d.adSource ? `<p style="color:#1877f2"><strong>📣 Source:</strong> ${adSourceLabel(d.adSource)}</p>` : ""}

@@ -284,6 +284,7 @@ export async function POST(req: NextRequest) {
             gift_card_code?: string;
             giftCardCode?: string;
             giftCardAmount?: string;
+            sessionType?: string;
           };
         };
 
@@ -333,6 +334,7 @@ export async function POST(req: NextRequest) {
             adSource: md.adSource || null,
             gclid: md.gclid || null,
             deviceToken: md.deviceToken || null,
+            sessionType: md.sessionType || null,
           });
           if (result.created) {
             console.warn(`[stripe-webhook] Recovered booking ${result.bookingId} for ${intent.id} — client never confirmed it.`);

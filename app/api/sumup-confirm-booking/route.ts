@@ -11,6 +11,7 @@ import {
 import { computeBookingPrice } from "@/lib/booking-price";
 import { gclidFromNotes, uploadClickConversion } from "@/lib/google-ads";
 import { isValidDateString, isValidTimeSlot } from "@/lib/time-slots";
+import { normalizeSessionType } from "@/lib/session-types";
 
 export const runtime = "nodejs";
 
@@ -28,6 +29,7 @@ export async function POST(req: NextRequest) {
     giftCardCode?: string;
     giftCardAmount?: number;
     gclid?: string;
+    sessionType?: string;
   };
 
   const { checkoutRef } = body;
@@ -128,6 +130,7 @@ export async function POST(req: NextRequest) {
       isParty: false,
       discountCode: body.discountCode || null,
       gclid: body.gclid || null,
+      sessionType: normalizeSessionType(body.sessionType),
     };
 
     if (
@@ -149,6 +152,7 @@ export async function POST(req: NextRequest) {
       const price = await computeBookingPrice({
         people: fallbackDetails.people,
         giftCardCode: body.giftCardCode,
+        sessionType: fallbackDetails.sessionType,
       });
       if (!("error" in price)) {
         fallbackDetails.giftCardCode = body.giftCardCode;

@@ -10,6 +10,7 @@ import {
   emailTemplates,
   logEmail,
 } from "@/lib/email";
+import { sessionTypeFromNotes } from "@/lib/session-types";
 
 export const runtime = "nodejs";
 
@@ -129,6 +130,7 @@ export async function POST(req: NextRequest) {
             name: booking.name, date: newDate, timeSlot: newTimeSlot,
             people: newPeople, totalPrice: Number(booking.total_price || 0),
             isParty: booking.is_party,
+            sessionType: sessionTypeFromNotes(booking.notes),
           }, { ...ov, email_tpl_booking_heading: "Your booking has been moved" }),
         });
         emailed = true;

@@ -7,6 +7,7 @@ import { withGclidTag, sanitizeAdSource } from "@/lib/google-ads";
 import { computeBookingPrice } from "@/lib/booking-price";
 import { rateLimited, clientIp } from "@/lib/rate-limit";
 import { isValidDateString, isValidTimeSlot } from "@/lib/time-slots";
+import { normalizeSessionType, sessionTypeSummary, withSessionTag } from "@/lib/session-types";
 
 export const runtime = "nodejs";
 
@@ -35,8 +36,10 @@ export async function POST(req: NextRequest) {
     totalPrice: number;
     discountCode?: string;
     giftCardCode?: string;
+    sessionType?: string;
   };
   let people = rawPeople;
+  const sessionType = normalizeSessionType(body.sessionType);
 
   const email = String(rawEmail || "").trim().toLowerCase();
 
@@ -61,6 +64,7 @@ export async function POST(req: NextRequest) {
     people,
     discountCode,
     giftCardCode: body.giftCardCode,
+    sessionType,
   });
   if ("error" in price) {
     return NextResponse.json({ error: price.error }, { status: price.status });
@@ -170,7 +174,7 @@ export async function POST(req: NextRequest) {
         currency: "GBP",
         merchant_code: (process.env.SUMUP_MERCHANT_ID || "").toUpperCase() || undefined,
         checkout_reference: checkoutRef,
-        description: `Slime Studio Session — ${price.people} ${price.people === 1 ? "person" : "people"} — ${date} at ${timeSlot}`,
+        description: `${sessionTypeSummary(sessionType)} — ${price.people} ${price.people === 1 ? "person" : "people"} — ${date} at ${timeSlot}`,
         redirect_url: `${origin}/booking?sumup_status=paid&ref=${checkoutRef}`,
         hosted_checkout: { enabled: true },
       }),
@@ -201,7 +205,7 @@ export async function POST(req: NextRequest) {
       discount_amount: price.discountAmount,
       gift_card_code: body.giftCardCode || null,
       gift_card_amount: price.giftCardCover,
-      notes: withGclidTag(sanitizeAdSource(body.adSource), body.gclid),
+      notes: withSessionTag(withGclidTag(sanitizeAdSource(body.adSource), body.gclid), sessionType),
     }).select().single();
 
     if (insertError || !booking) {

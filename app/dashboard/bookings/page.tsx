@@ -5,6 +5,7 @@ import { type Booking, type BookingSettings, paymentMethodFor, isSlotPlaceholder
 import PageHeader from "@/components/PageHeader";
 import PaymentMethodBadge from "@/components/PaymentMethodBadge";
 import Pagination from "@/components/Pagination";
+import { sessionTypeFromNotes, sessionTypeSummary, stripSessionTag, SESSION_TYPES, SESSION_LABELS, type SessionType } from "@/lib/session-types";
 
 const PAGE_SIZE = 50;
 
@@ -112,6 +113,18 @@ function AdSourceBadge({ notes, className = "" }: { notes: string | null | undef
   );
 }
 
+// Squishy/combo bookings carry a "[Session:...]" tag in notes — slime is the
+// default and stays unbadged so existing rows aren't noisy.
+function SessionBadge({ notes, className = "" }: { notes: string | null | undefined; className?: string }) {
+  const t = sessionTypeFromNotes(notes);
+  if (t === "slime") return null;
+  return (
+    <span className={`text-[0.6rem] bg-sky-blue-light/20 text-sky-blue-light px-1.5 py-0.5 rounded-full font-medium ${className}`}>
+      {sessionTypeSummary(t)}
+    </span>
+  );
+}
+
 export default function BookingsAdminPage() {
   const [bookings, setBookings] = useState<Booking[]>([]);
   const [loading, setLoading] = useState(true);
@@ -127,7 +140,7 @@ export default function BookingsAdminPage() {
   const [editMsg, setEditMsg] = useState("");
   const [editCustomTime, setEditCustomTime] = useState(false);
   const [showAddBooking, setShowAddBooking] = useState(false);
-  const [addForm, setAddForm] = useState({ date: todayISO(), time_slot: "", people: "1", name: "", email: "", phone: "", notes: "", is_party: false, total_price: "0", duration: 1 as 1 | 2 });
+  const [addForm, setAddForm] = useState({ date: todayISO(), time_slot: "", people: "1", name: "", email: "", phone: "", notes: "", is_party: false, total_price: "0", duration: 1 as 1 | 2, session_type: "slime" as SessionType });
   const [savingAdd, setSavingAdd] = useState(false);
   const [addMsg, setAddMsg] = useState("");
   const [addSlotAvailability, setAddSlotAvailability] = useState<Record<string, number>>({});
@@ -511,7 +524,7 @@ export default function BookingsAdminPage() {
         setAddMsg("");
         setShowAddBooking(false);
         setAddCustomTime(false);
-        setAddForm({ date: todayISO(), time_slot: "", people: "1", name: "", email: "", phone: "", notes: "", is_party: false, total_price: "0", duration: 1 });
+        setAddForm({ date: todayISO(), time_slot: "", people: "1", name: "", email: "", phone: "", notes: "", is_party: false, total_price: "0", duration: 1, session_type: "slime" });
         loadBookings();
       }
     } catch {
@@ -682,6 +695,7 @@ export default function BookingsAdminPage() {
                   <span className="ml-2 font-medium">{b.name}</span>
                   <span className="text-ink-soft ml-1">({b.people})</span>
                   {b.is_party && <span className="ml-1 text-[0.7rem] bg-bright-lavender/20 px-1.5 py-0.5 rounded-full">Party</span>}
+                  <SessionBadge notes={b.notes} className="ml-1" />
                 </div>
                 <div className="flex items-center gap-1">
                   {b.attendance_status === "attended" && <span className="text-green-600 text-[0.75rem]">✓ Attended</span>}
@@ -960,11 +974,12 @@ export default function BookingsAdminPage() {
                         <div className="text-[0.9rem] font-medium text-ink">
                           {b.name}
                           {b.is_party && <span className="ml-1.5 text-[0.6rem] bg-bright-lavender/20 px-1.5 py-0.5 rounded-full align-middle">Party</span>}
+                          <SessionBadge notes={b.notes} className="ml-1.5 align-middle" />
                           <AdSourceBadge notes={b.notes} className="ml-1.5 align-middle" />
                         </div>
                         <div className="text-[0.8rem] text-ink-soft">{b.email}</div>
                         {b.phone && <div className="text-[0.75rem] text-ink-soft">{b.phone}</div>}
-                        {b.notes && !b.notes.startsWith("[Ad:") && <div className="text-[0.7rem] text-ink-soft mt-0.5 italic">📝 {b.notes.length > 30 ? b.notes.slice(0, 30) + "…" : b.notes}</div>}
+                        {(() => { const n = stripSessionTag(b.notes); return n && !n.startsWith("[Ad:") && <div className="text-[0.7rem] text-ink-soft mt-0.5 italic">📝 {n.length > 30 ? n.slice(0, 30) + "…" : n}</div>; })()}
                       </td>
                       <td className="py-3.5 pr-4 text-[0.8rem] text-ink-soft">{new Date(b.created_at).toLocaleString("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}</td>
                       <td className="py-3.5 pr-4">
@@ -1164,6 +1179,14 @@ export default function BookingsAdminPage() {
                   );
                 })()}
               </div>
+              {!addForm.is_party && (
+                <div>
+                  <label className="block text-sm font-medium mb-1.5">Session type</label>
+                  <select value={addForm.session_type} onChange={(e) => setAddForm({ ...addForm, session_type: e.target.value as SessionType })} className="w-full px-4 py-2.5 border-2 border-ink/15 rounded-xl text-sm focus:outline-none focus:border-sky-blue-light">
+                    {SESSION_TYPES.map((t) => <option key={t} value={t}>{SESSION_LABELS[t]}</option>)}
+                  </select>
+                </div>
+              )}
               <div className="md:col-span-2">
                 <label className="flex items-center gap-2 text-sm">
                   <input type="checkbox" checked={addForm.is_party} onChange={(e) => setAddForm({ ...addForm, is_party: e.target.checked, duration: e.target.checked ? 2 : 1 })} />
@@ -1209,7 +1232,7 @@ export default function BookingsAdminPage() {
                 {customerResults.map((b) => (
                   <div key={b.id} className={`flex items-center justify-between rounded-lg px-4 py-3 ${b.is_party ? "bg-bright-lavender/10" : "bg-ink/[0.03]"}`}>
                     <div>
-                      <div className="text-[0.9rem] font-medium">{b.name} {b.is_party && <span className="text-[0.65rem] bg-bright-lavender/20 px-1.5 py-0.5 rounded-full ml-1">Party</span>}</div>
+                      <div className="text-[0.9rem] font-medium">{b.name} {b.is_party && <span className="text-[0.65rem] bg-bright-lavender/20 px-1.5 py-0.5 rounded-full ml-1">Party</span>}<SessionBadge notes={b.notes} className="ml-1" /></div>
                       <div className="text-[0.8rem] text-ink-soft">{new Date(b.date).toLocaleDateString("en-GB")} at {b.time_slot} · {b.people} people · £{Number(b.total_price).toFixed(2)}</div>
                       <div className="text-[0.75rem] text-ink-soft">{b.email} {b.phone && `· ${b.phone}`}</div>
                     </div>
@@ -1244,6 +1267,7 @@ function BookingCard({ b, onEdit, onCancel, cancelling }: { b: Booking; onEdit: 
           <div className="flex items-center gap-2">
             <span className="font-display text-[1rem]">{b.time_slot}</span>
             {b.is_party && <span className="text-[0.65rem] bg-bright-lavender/20 px-1.5 py-0.5 rounded-full">Party</span>}
+            <SessionBadge notes={b.notes} className="ml-1" />
           </div>
           <div className="text-[0.8rem] text-ink-soft mt-0.5">{sessionDate}</div>
         </div>
@@ -1262,6 +1286,7 @@ function BookingCard({ b, onEdit, onCancel, cancelling }: { b: Booking; onEdit: 
         <div className="text-[0.9rem] font-medium">
           {b.name} <span className="text-[0.75rem] text-ink-soft font-normal">· {b.people} {b.people === 1 ? "person" : "people"}</span>
           <AdSourceBadge notes={b.notes} className="ml-1.5 align-middle" />
+          <SessionBadge notes={b.notes} className="ml-1.5 align-middle" />
         </div>
         <div className="text-[0.8rem] text-ink-soft">{b.email}</div>
         {b.phone && <div className="text-[0.8rem] text-ink-soft">{b.phone}</div>}
@@ -1270,7 +1295,7 @@ function BookingCard({ b, onEdit, onCancel, cancelling }: { b: Booking; onEdit: 
         <span className="font-display text-ink">£{Number(b.total_price).toFixed(2)}</span>
         <span className="text-ink-soft text-[0.7rem]">Booked {bookedDate}</span>
       </div>
-      {b.notes && !b.notes.startsWith("[Ad:") && <div className="text-[0.8rem] text-ink-soft bg-ink/[0.04] rounded-lg px-3 py-2 mb-3">📝 {b.notes}</div>}
+      {(() => { const n = stripSessionTag(b.notes); return n && !n.startsWith("[Ad:") && <div className="text-[0.8rem] text-ink-soft bg-ink/[0.04] rounded-lg px-3 py-2 mb-3">📝 {n}</div>; })()}
       <div className="flex gap-2">
         <button onClick={onEdit} className="px-3 py-1.5 rounded-lg bg-sky-blue-light/30 text-ink text-[0.8rem] hover:bg-sky-blue-light/50 transition-colors">Edit</button>
         <button onClick={onCancel} disabled={cancelling} className="px-3 py-1.5 rounded-lg bg-red-100 text-red-700 text-[0.8rem] hover:bg-red-200 transition-colors disabled:opacity-60">{cancelling ? "Cancelling..." : "Cancel"}</button>

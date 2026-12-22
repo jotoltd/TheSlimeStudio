@@ -14,6 +14,13 @@ import type { BookingSettings, OpeningHour, DateOverride } from "@/lib/supabase"
 import { useContent } from "@/lib/useContent";
 import { localISODate } from "@/lib/time-slots";
 import { trackPurchase, trackInitiateCheckout, getMetaCookies, getAdSource, setAdSource, getGclid } from "@/lib/ad-tracking";
+import {
+  SESSION_TYPES,
+  SESSION_LABELS,
+  SESSION_MINUTES,
+  sessionPricePerPerson,
+  type SessionType,
+} from "@/lib/session-types";
 
 const InlinePayment = lazy(() => import("@/components/InlinePayment"));
 
@@ -121,6 +128,7 @@ function BookingPageInner() {
   const [giftCardChecking, setGiftCardChecking] = useState(false);
   const [selectedEvent, setSelectedEvent] = useState<DayEvent | null>(null);
   const [selectedSession, setSelectedSession] = useState<string>("slime"); // "slime" or event instance id
+  const [sessionType, setSessionType] = useState<SessionType>("slime");
   const [evtQty, setEvtQty] = useState(1);
   const [evtName, setEvtName] = useState("");
   const [evtEmail, setEvtEmail] = useState("");
@@ -293,6 +301,7 @@ function BookingPageInner() {
             giftCardCode: fallback.giftCardCode,
             giftCardAmount: fallback.giftCardAmount,
             gclid: getGclid(),
+            sessionType: fallback.sessionType || undefined,
           }),
         }).then((res) => res.json()).then((data) => {
           if (data.success) {
@@ -540,7 +549,8 @@ function BookingPageInner() {
   }, [hoursLoaded, selectedDayEmpty, date, blockedDates, getSlotsForDate, slotCapacity]);
 
   const maxPeopleForSlot = timeSlot ? remaining[timeSlot] ?? slotCapacity : slotCapacity;
-  const totalPrice = useMemo(() => people * pricePerPerson, [people, pricePerPerson]);
+  const sessionPpp = sessionPricePerPerson(sessionType, pricePerPerson);
+  const totalPrice = useMemo(() => people * sessionPpp, [people, sessionPpp]);
   const afterDiscount = appliedDiscount ? appliedDiscount.finalAmount : totalPrice;
   const giftCardCover = giftCardBalance !== null ? Math.min(giftCardBalance, afterDiscount) : 0;
   const finalPrice = Math.max(0, afterDiscount - giftCardCover);
@@ -764,6 +774,7 @@ function BookingPageInner() {
             giftCardAmount: giftCardCover,
             adSource,
             gclid: getGclid(),
+            sessionType,
             ...getMetaCookies(),
           }),
         });
@@ -776,6 +787,7 @@ function BookingPageInner() {
             discountCode: appliedDiscount?.code,
             giftCardCode: giftCardBalance !== null ? giftCardCode : null,
             giftCardAmount: giftCardCover,
+            sessionType,
           }));
           window.location.href = data.url;
           return;
@@ -807,6 +819,7 @@ function BookingPageInner() {
           bookingRef,
           adSource,
           gclid: getGclid(),
+          sessionType,
           ...getMetaCookies(),
         }),
       });
@@ -995,7 +1008,7 @@ function BookingPageInner() {
             <div className="bg-white rounded-3xl p-5 md:p-8 shadow-sm">
               <h2 className="font-display text-lg md:text-xl mb-2 text-center">Complete Your Payment</h2>
               <p className="text-sm text-ink-soft text-center mb-1">
-                <strong className="text-ink">{people} {people === 1 ? "person" : "people"}</strong> · {new Date(date + "T00:00:00").toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" })} at <strong className="text-ink">{timeSlot}</strong> · <strong className="text-ink">£{finalPrice.toFixed(2)}</strong>
+                <strong className="text-ink">{people} {people === 1 ? "person" : "people"}</strong> · {selectedSession === "slime" ? SESSION_LABELS[sessionType] : "Event"} · {new Date(date + "T00:00:00").toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" })} at <strong className="text-ink">{timeSlot}</strong> · <strong className="text-ink">£{finalPrice.toFixed(2)}</strong>
               </p>
               <p className="text-[0.8rem] text-ink-soft text-center mb-5">
                 Confirmation will be emailed to <strong className="text-ink">{email}</strong>
@@ -1104,38 +1117,46 @@ function BookingPageInner() {
                 )}
               </div>
 
-              {/* Session picker — only shown when the day has events, i.e. a
-                  real choice to make. Slime-only days skip it entirely. */}
-              {dayEvents.length > 0 && (
+              {/* Experience picker — the three standard sessions are always
+                  offered; special events appear when the day has them. */}
+              {(timeSlots.length > 0 || dayEvents.length > 0) && (
               <div className="mb-6">
-                <label className="block text-sm font-medium mb-3">Choose a Session</label>
+                <label className="block text-sm font-medium mb-3">{isAdLanding ? "2 · Choose your experience" : "Choose your experience"}</label>
                 {loadingSlots ? (
                   <div className="text-sm text-ink-soft py-4 text-center">Checking availability...</div>
                 ) : (
                   <div className="space-y-2">
-                    {/* Slime Making Session card */}
-                    {timeSlots.length > 0 && (
-                      <button
-                        type="button"
-                        onClick={() => { setSelectedSession("slime"); setSelectedEvent(null); setTimeSlot(""); }}
-                        className={`w-full flex items-center justify-between rounded-xl border-2 px-4 py-3 transition-all text-left ${
-                          selectedSession === "slime"
-                            ? "border-sky-blue-light bg-sky-blue-light/10 shadow-sm"
-                            : "border-ink/10 bg-white hover:border-ink/20"
-                        }`}
-                      >
-                        <div className="flex items-center gap-3 min-w-0">
-                          <div className="w-12 h-12 rounded-lg bg-bright-lavender/20 grid place-items-center text-2xl flex-shrink-0">🫧</div>
-                          <div className="min-w-0">
-                            <div className="text-sm font-medium text-ink truncate">Slime Making Session</div>
-                            <div className="text-[0.75rem] text-ink-soft">45 mins · £{pricePerPerson.toFixed(2)}/person</div>
+                    {/* Standard session cards */}
+                    {timeSlots.length > 0 && SESSION_TYPES.map((t) => {
+                      const isSelected = selectedSession === "slime" && sessionType === t;
+                      const emoji = t === "slime" ? "🫧" : t === "squishy" ? "🧸" : "✨";
+                      const mins = SESSION_MINUTES[t];
+                      return (
+                        <button
+                          type="button"
+                          key={t}
+                          onClick={() => { setSessionType(t); setSelectedSession("slime"); setSelectedEvent(null); setTimeSlot(""); }}
+                          className={`w-full flex items-center justify-between rounded-xl border-2 px-4 py-3 transition-all text-left ${
+                            isSelected
+                              ? "border-sky-blue-light bg-sky-blue-light/10 shadow-sm"
+                              : "border-ink/10 bg-white hover:border-ink/20"
+                          }`}
+                        >
+                          <div className="flex items-center gap-3 min-w-0">
+                            <div className="w-12 h-12 rounded-lg bg-bright-lavender/20 grid place-items-center text-2xl flex-shrink-0">{emoji}</div>
+                            <div className="min-w-0">
+                              <div className="text-sm font-medium text-ink truncate">{SESSION_LABELS[t]}</div>
+                              <div className="text-[0.75rem] text-ink-soft">
+                                {mins >= 60 ? `${mins / 60} hour` : `${mins} mins`} · £{sessionPricePerPerson(t, pricePerPerson).toFixed(2)}/person
+                              </div>
+                            </div>
                           </div>
-                        </div>
-                        <div className="flex-shrink-0 ml-2 text-[0.8rem] font-medium text-sky-blue-light">
-                          {selectedSession === "slime" ? "Selected" : "Select →"}
-                        </div>
-                      </button>
-                    )}
+                          <div className="flex-shrink-0 ml-2 text-[0.8rem] font-medium text-sky-blue-light">
+                            {isSelected ? "Selected" : "Select →"}
+                          </div>
+                        </button>
+                      );
+                    })}
 
                     {/* Event cards */}
                     {dayEvents.map((evt) => {
@@ -1196,7 +1217,7 @@ function BookingPageInner() {
               {/* Time slots — only when Slime Making Session is selected */}
               {selectedSession === "slime" && timeSlots.length > 0 && (
                 <div className="mb-6">
-                  <label className="block text-sm font-medium mb-3">{isAdLanding ? "2 · What time?" : "What time?"}</label>
+                  <label className="block text-sm font-medium mb-3">{isAdLanding ? "3 · What time?" : "What time?"}</label>
                   {loadingSlots ? (
                     <div className="text-sm text-ink-soft py-4 text-center">Checking availability...</div>
                   ) : (
@@ -1362,7 +1383,7 @@ function BookingPageInner() {
               <div className="mb-6 bg-white border border-ink/[0.08] rounded-2xl px-4 py-4 md:px-5 md:py-5">
                 <div className="flex items-center justify-between gap-3 flex-wrap">
                   <label className="text-sm font-medium">
-                    {isAdLanding ? "3 · How many slime makers?" : "How many slime makers?"}
+                    {isAdLanding ? "4 · How many slime makers?" : "How many slime makers?"}
                     {timeSlot && <span className="text-ink-soft font-normal"> (max {maxPeopleForSlot} left)</span>}
                   </label>
                   <div className="flex items-center gap-3">
@@ -1390,7 +1411,7 @@ function BookingPageInner() {
                     <span className="text-[0.8rem] text-ink-soft">Running total</span>
                     <span className="font-display text-lg text-ink">
                       £{totalPrice.toFixed(2)}
-                      {people > 1 && <span className="text-[0.75rem] text-ink-soft font-body"> ({people} × £{pricePerPerson.toFixed(2)})</span>}
+                      {people > 1 && <span className="text-[0.75rem] text-ink-soft font-body"> ({people} × £{sessionPpp.toFixed(2)})</span>}
                     </span>
                   </div>
                 )}
@@ -1574,7 +1595,10 @@ function BookingPageInner() {
                   <div className="min-w-0">
                     <div className="text-[0.65rem] font-bold uppercase tracking-[0.15em] text-white/80">Total</div>
                     <div className="text-[0.85rem] md:text-sm font-semibold text-white truncate">
-                      {people} {people === 1 ? "slime maker" : "slime makers"} × £{pricePerPerson.toFixed(2)}
+                      {people} {people === 1 ? "slime maker" : "slime makers"} × £{sessionPpp.toFixed(2)}
+                      {selectedSession === "slime" && sessionType !== "slime" && (
+                        <span className="font-normal text-white/80"> · {SESSION_LABELS[sessionType]}</span>
+                      )}
                       {timeSlot && (
                         <span className="font-normal text-white/80">
                           {" · "}{new Date(date + "T12:00:00").toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" })} at {timeSlot}
@@ -1793,7 +1817,7 @@ function BookingPageInner() {
               <div className={`mt-4 space-y-3 ${isAdLanding ? "text-[0.92rem] md:text-[1rem]" : "text-[0.85rem] md:text-[0.9rem]"} text-ink-soft leading-relaxed`}>
                 <div className="flex gap-3">
                   <span className="text-[1.1rem] flex-shrink-0">🕐</span>
-                  <p>Sessions are booked on the hour and last <strong className="text-ink">45 minutes</strong> — but the experience can take anywhere from 30 minutes to the full session, depending on age and ability. Some slime makers are finished in half an hour and ready to go; others take the whole time to sit and play with their slime. Both are completely normal! Please arrive 5 minutes before your slot so we can get you set up and ready to squish!</p>
+                  <p>Sessions are booked on the hour — Slime Making and Squishy Making sessions last <strong className="text-ink">45 minutes</strong>, and the Slime &amp; Squishy combo takes the full <strong className="text-ink">hour</strong>. The actual experience can take anywhere from 30 minutes to the full session, depending on age and ability. Some slime makers are finished in half an hour and ready to go; others take the whole time to sit and play with their slime. Both are completely normal! Please arrive 5 minutes before your slot so we can get you set up and ready to squish!</p>
                 </div>
                 <div className="flex gap-3">
                   <span className="text-[1.1rem] flex-shrink-0">🎨</span>
