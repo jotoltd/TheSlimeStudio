@@ -68,3 +68,16 @@ export function sessionDurationLabel(type: SessionType): string {
 export function sessionTypeSummary(type: SessionType): string {
   return `${SESSION_LABELS[type]} (${sessionDurationLabel(type)})`;
 }
+
+// What we call the people doing the session — "slime makers", "squishy
+// makers", or plain "participants" for the combo (which is both).
+export const SESSION_PARTICIPANTS: Record<SessionType, [string, string]> = {
+  slime: ["slime maker", "slime makers"],
+  squishy: ["squishy maker", "squishy makers"],
+  combo: ["participant", "participants"],
+};
+
+export function sessionParticipantLabel(type: SessionType, count: number): string {
+  const [singular, plural] = SESSION_PARTICIPANTS[type];
+  return count === 1 ? singular : plural;
+}

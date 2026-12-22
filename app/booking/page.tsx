@@ -19,6 +19,7 @@ import {
   SESSION_LABELS,
   SESSION_MINUTES,
   sessionPricePerPerson,
+  sessionParticipantLabel,
   type SessionType,
 } from "@/lib/session-types";
 
@@ -1383,7 +1384,7 @@ function BookingPageInner() {
               <div className="mb-6 bg-white border border-ink/[0.08] rounded-2xl px-4 py-4 md:px-5 md:py-5">
                 <div className="flex items-center justify-between gap-3 flex-wrap">
                   <label className="text-sm font-medium">
-                    {isAdLanding ? "4 · How many slime makers?" : "How many slime makers?"}
+                    {isAdLanding ? `4 · How many ${sessionParticipantLabel(sessionType, 2)}?` : `How many ${sessionParticipantLabel(sessionType, 2)}?`}
                     {timeSlot && <span className="text-ink-soft font-normal"> (max {maxPeopleForSlot} left)</span>}
                   </label>
                   <div className="flex items-center gap-3">
@@ -1595,7 +1596,7 @@ function BookingPageInner() {
                   <div className="min-w-0">
                     <div className="text-[0.65rem] font-bold uppercase tracking-[0.15em] text-white/80">Total</div>
                     <div className="text-[0.85rem] md:text-sm font-semibold text-white truncate">
-                      {people} {people === 1 ? "slime maker" : "slime makers"} × £{sessionPpp.toFixed(2)}
+                      {people} {sessionParticipantLabel(sessionType, people)} × £{sessionPpp.toFixed(2)}
                       {selectedSession === "slime" && sessionType !== "slime" && (
                         <span className="font-normal text-white/80"> · {SESSION_LABELS[sessionType]}</span>
                       )}
@@ -1729,7 +1730,7 @@ function BookingPageInner() {
             <div className="flex-1 min-w-0">
               <p className="text-[0.95rem] font-display truncate">
                 {timeSlot
-                  ? `${date ? new Date(date + "T00:00:00").toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" }) : ""} · ${timeSlot} · ${people} ${people === 1 ? "maker" : "makers"}`
+                  ? `${date ? new Date(date + "T00:00:00").toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" }) : ""} · ${timeSlot} · ${people} ${sessionParticipantLabel(sessionType, people)}`
                   : date
                     ? `${new Date(date + "T00:00:00").toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" })} — pick a time`
                     : "Pick a date & time"}

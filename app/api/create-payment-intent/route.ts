@@ -11,7 +11,7 @@ import { computeBookingPrice } from "@/lib/booking-price";
 import { sanitizePushToken, sendPushToCustomerOrDevice } from "@/lib/apns";
 import { rateLimited, clientIp } from "@/lib/rate-limit";
 import { isValidDateString, isValidTimeSlot } from "@/lib/time-slots";
-import { normalizeSessionType, sessionTypeSummary, withSessionTag } from "@/lib/session-types";
+import { normalizeSessionType, sessionParticipantLabel, sessionTypeSummary, withSessionTag } from "@/lib/session-types";
 
 export const runtime = "nodejs";
 
@@ -298,7 +298,7 @@ export async function POST(req: NextRequest) {
       })} at ${timeSlot}`;
       await sendPushToCustomerOrDevice(customer?.id, body.deviceToken, {
         title: "You're booked in!",
-        body: `${people} slime maker${people > 1 ? "s" : ""} — ${when}. See you at the studio!`,
+        body: `${people} ${sessionParticipantLabel(sessionType, people)} — ${when}. See you at the studio!`,
         data: { kind: "booking", bookingId: String(booking?.id), link: "account" },
       });
     } catch (e) {

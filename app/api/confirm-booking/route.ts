@@ -4,6 +4,7 @@ import { createPaidBooking } from "@/lib/create-booking";
 import { supabaseAdmin } from "@/lib/supabase";
 import { sendCapiEvent, metaContextFromRequest } from "@/lib/capi";
 import { sendPushToCustomerOrDevice } from "@/lib/apns";
+import { normalizeSessionType, sessionParticipantLabel } from "@/lib/session-types";
 
 export const runtime = "nodejs";
 
@@ -123,7 +124,7 @@ export async function POST(req: NextRequest) {
     })} at ${timeSlot}`;
     await sendPushToCustomerOrDevice(customer?.id, intent.metadata?.deviceToken || body.deviceToken, {
       title: "You're booked in!",
-      body: `${people} slime maker${people > 1 ? "s" : ""} — ${when}. See you at the studio!`,
+      body: `${people} ${sessionParticipantLabel(normalizeSessionType(sessionType), people)} — ${when}. See you at the studio!`,
       data: { kind: "booking", bookingId: String(result.bookingId), link: "account" },
     });
   } catch (e) {
