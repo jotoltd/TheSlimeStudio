@@ -146,6 +146,9 @@ export function bookingConfirmationHtml(opts: {
     <p style="color: #333; font-size: 1rem; line-height: 1.6;">
       Need to make changes? Contact us at <a href="mailto:${CONTACT_EMAIL}" style="color: #ff2d78;">${CONTACT_EMAIL}</a>.
     </p>
+    <p style="color: #333; font-size: 0.95rem; line-height: 1.6;">
+      Know someone who'd love this? <a href="https://theslimestudio.co.uk/gift-card" style="color: #ff2d78; font-weight: 600;">Gift cards</a> are available from &pound;10 — the perfect pressie, delivered by email.
+    </p>
   `);
 }
 

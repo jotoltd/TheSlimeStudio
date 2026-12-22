@@ -46,7 +46,7 @@ const reviewSchema = {
   })),
 };
 
-export default function Testimonials() {
+export default function Testimonials({ showCta = true }: { showCta?: boolean }) {
   return (
     <section className="section">
       <script
@@ -92,11 +92,13 @@ export default function Testimonials() {
             </figure>
           ))}
         </div>
-        <div className="text-center mt-10 reveal">
-          <Link href="/booking" className="btn-primary btn-book-now">
-            Book Your Slot
-          </Link>
-        </div>
+        {showCta && (
+          <div className="text-center mt-10 reveal">
+            <Link href="/booking" className="btn-primary btn-book-now">
+              Book Your Slot
+            </Link>
+          </div>
+        )}
       </div>
     </section>
   );

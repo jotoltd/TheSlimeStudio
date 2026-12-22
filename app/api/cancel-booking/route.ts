@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { supabase, supabaseAdmin } from "@/lib/supabase";
 import { verifyToken } from "@/lib/auth";
-import { getResend, EMAIL_FROM, cancellationHtml, logEmail, emailEnabled, emailTemplates } from "@/lib/email";
+import { getResend, EMAIL_FROM, cancellationHtml, emailWrapper, logEmail, emailEnabled, emailTemplates } from "@/lib/email";
 import { getStripeAsync } from "@/lib/stripe";
 import { sendPushToCustomerOrDevice } from "@/lib/apns";
 
@@ -184,6 +184,62 @@ export async function POST(req: NextRequest) {
     } catch (e) {
       console.error("Failed to send cancellation email:", e);
       if (b.email) await logEmail(b.email, "Booking Cancelled — The Slime Studio", "cancellation", "failed");
+    }
+  }
+
+  // Tell the waitlist — a cancellation frees spots on this slot, so email
+  // the first waitlisters (up to the number of spots freed) that a space
+  // opened. Best-effort: never blocks the cancellation response.
+  if (!b.is_party && b.date && b.time_slot && b.people && b.people > 0) {
+    try {
+      const r = getResend();
+      if (r) {
+        let q = supabaseAdmin
+          .from("waitlist")
+          .select("id, name, email")
+          .eq("date", b.date)
+          .eq("time_slot", b.time_slot)
+          .is("notified_at", null)
+          .order("created_at", { ascending: true })
+          .limit(Math.min(b.people, 10));
+        // Don't email the customer who just cancelled about their own slot
+        if (b.email) q = q.neq("email", b.email.toLowerCase());
+        const { data: waiting } = await q;
+
+        const dateStr = new Date(`${b.date}T00:00:00`).toLocaleDateString("en-GB", {
+          weekday: "long", day: "numeric", month: "long", year: "numeric",
+        });
+        for (const w of waiting || []) {
+          try {
+            await r.emails.send({
+              from: EMAIL_FROM,
+              to: w.email,
+              subject: `A space opened up — ${dateStr} at ${b.time_slot} — The Slime Studio`,
+              html: emailWrapper(`
+                <h1 style="color: #ff2d78; font-size: 1.5rem; margin-bottom: 16px;">A space just opened up!</h1>
+                <p style="color: #333; font-size: 1rem; line-height: 1.6;">Hi ${w.name || "there"},</p>
+                <p style="color: #333; font-size: 1rem; line-height: 1.6;">
+                  You joined our waitlist for <strong>${dateStr} at ${b.time_slot}</strong> — a booking has just
+                  been cancelled, so a space is available. These spots go fast, so grab yours now.
+                </p>
+                <div style="text-align: center; margin: 24px 0;">
+                  <a href="https://theslimestudio.co.uk/booking" style="display: inline-block; background: #ff2d78; color: #fff; text-decoration: none; border-radius: 999px; padding: 12px 28px; font-size: 1rem; font-weight: 600;">Book This Slot</a>
+                </div>
+                <p style="color: #888; font-size: 0.85rem;">The Slime Studio · Unit 3, The Barn, Market Place, Holt, NR25 6BW</p>
+              `),
+            });
+            await logEmail(w.email, `Waitlist spot — ${dateStr} ${b.time_slot}`, "waitlist_spot", "sent");
+            await supabaseAdmin
+              .from("waitlist")
+              .update({ notified_at: new Date().toISOString() })
+              .eq("id", w.id);
+          } catch (e) {
+            console.error("Waitlist notify failed:", e);
+          }
+        }
+      }
+    } catch (e) {
+      console.error("Waitlist notification error:", e);
     }
   }
 

@@ -13,6 +13,7 @@ import SchoolHolidays, { meta as m11 } from "./posts/school-holiday-activities-n
 import Toddlers, { meta as m12 } from "./posts/things-to-do-with-toddlers-norfolk";
 import XmasEvents, { meta as m13 } from "./posts/norfolk-christmas-events";
 import FebHalfTerm, { meta as m14 } from "./posts/february-half-term-norfolk";
+import SlimeVsSquishy, { meta as m15 } from "./posts/slime-making-vs-squishy-making";
 
 export type PostMeta = {
   slug: string;
@@ -27,6 +28,7 @@ export type PostMeta = {
 export type Post = { meta: PostMeta; Content: ComponentType };
 
 export const POSTS: Post[] = [
+  { meta: m15, Content: SlimeVsSquishy },
   { meta: m14, Content: FebHalfTerm },
   { meta: m13, Content: XmasEvents },
   { meta: m12, Content: Toddlers },

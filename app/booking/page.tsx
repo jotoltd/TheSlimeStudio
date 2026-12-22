@@ -6,6 +6,7 @@ import Link from "next/link";
 import Image from "next/image";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
+import Testimonials from "@/components/Testimonials";
 import PageSkeleton from "@/components/PageSkeleton";
 import Calendar from "@/components/Calendar";
 import PaymentBadges from "@/components/PaymentBadges";
@@ -1851,6 +1852,10 @@ function BookingPageInner() {
           </div>
         </div>
       </section>
+
+      {/* Social proof right before the footer — last thing a hesitant
+          booker sees. CTA hidden since we're already on the booking page. */}
+      <Testimonials showCta={false} />
 
       {isAdLanding ? (
         <section className="px-4 pb-14 pt-4">
