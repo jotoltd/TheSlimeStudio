@@ -113,6 +113,8 @@ export default function Footer() {
             <Link href="/press" className="text-[0.8rem] text-ink-soft/60 hover:text-ink transition-colors">Press</Link>
             <Link href="/privacy" className="text-[0.8rem] text-ink-soft/60 hover:text-ink transition-colors">Privacy</Link>
             <Link href="/admin" className="text-[0.8rem] text-ink-soft/60 hover:text-ink transition-colors">Admin</Link>
+            <span className="text-ink-soft/40">·</span>
+            <a href="https://wizzz.co.uk" target="_blank" rel="noopener" className="text-[0.8rem] text-ink-soft/60 hover:text-ink transition-colors">Site by <span className="font-semibold">Wizzz</span></a>
             <SocialLinks size={18} />
           </div>
         </div>
