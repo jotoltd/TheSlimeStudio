@@ -238,12 +238,14 @@ export async function POST(req: NextRequest) {
       capacity?: number;
     };
 
-    const start = new Date(start_date + "T00:00:00");
-    const end = new Date(end_date + "T00:00:00");
+    // UTC parse + UTC parts — see /api/opening-hours for why (server-local
+    // parsing shifts generated dates on non-UTC machines).
+    const start = new Date(start_date + "T00:00:00Z");
+    const end = new Date(end_date + "T00:00:00Z");
     const rows: { event_id: string; date: string; start_time: string; capacity: number | null }[] = [];
     const cursor = new Date(start);
     while (cursor <= end) {
-      if (days_of_week.includes(cursor.getDay())) {
+      if (days_of_week.includes(cursor.getUTCDay())) {
         rows.push({
           event_id,
           date: cursor.toISOString().split("T")[0],
@@ -251,7 +253,7 @@ export async function POST(req: NextRequest) {
           capacity: capacity || null,
         });
       }
-      cursor.setDate(cursor.getDate() + 1);
+      cursor.setUTCDate(cursor.getUTCDate() + 1);
     }
 
     if (rows.length === 0) {

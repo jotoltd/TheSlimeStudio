@@ -1,6 +1,6 @@
 import { Resend } from "resend";
 import { supabaseAdmin, STUDIO_ADDRESS, STUDIO_MAPS_URL, PARKING_NOTE } from "@/lib/supabase";
-import { sessionTypeSummary, type SessionType } from "@/lib/session-types";
+import { sessionTypeSummary, SESSION_MINUTES, type SessionType } from "@/lib/session-types";
 
 let _resend: Resend | null = null;
 
@@ -115,14 +115,16 @@ export function bookingConfirmationHtml(opts: {
   isParty?: boolean;
   sessionType?: SessionType;
 }, ov: Record<string, string> = {}): string {
-  const dateStr = opts.date ? new Date(opts.date).toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long", year: "numeric" }) : "";
+  const dateStr = opts.date ? new Date(opts.date).toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long", year: "numeric", timeZone: "Europe/London" }) : "";
+  const st = opts.sessionType || "slime";
+  const durationLabel = SESSION_MINUTES[st] >= 60 ? `${SESSION_MINUTES[st] / 60} hour` : `${SESSION_MINUTES[st]} minutes`;
   return emailWrapper(`
     <h1 style="color: #ff2d78; font-size: 1.5rem; margin-bottom: 16px;">${ov.email_tpl_booking_heading || "Booking Confirmed!"}</h1>
     <p style="color: #333; font-size: 1rem; line-height: 1.6;">
       Hi ${escapeHtml(opts.name)},
     </p>
     <p style="color: #333; font-size: 1rem; line-height: 1.6;">
-      ${ov.email_tpl_booking_body || `${opts.isParty ? "Your birthday party booking at The Slime Studio is confirmed!" : "Your slime-making session at The Slime Studio is confirmed!"} We can't wait to see you.`}
+      ${ov.email_tpl_booking_body || `${opts.isParty ? "Your birthday party booking at The Slime Studio is confirmed!" : `Your ${st === "combo" ? "slime & squishy combo" : `${st}-making`} session at The Slime Studio is confirmed!`} We can't wait to see you.`}
     </p>
     <div style="background: #fdeef7; border-radius: 12px; padding: 16px; margin: 16px 0;">
       <p style="margin: 4px 0; color: #333; font-size: 0.9rem;"><strong>Date:</strong> ${dateStr}</p>
@@ -140,7 +142,7 @@ export function bookingConfirmationHtml(opts: {
     <p style="color: #333; font-size: 1rem; line-height: 1.6;">
       ${ov.email_tpl_booking_note || (opts.isParty
         ? "Please arrive 10 minutes early so we can get everyone set up. Each child will make their own slime to take home!"
-        : "Please arrive 5 minutes before your session. Sessions last 45 minutes — some slime makers finish in around 30, others stay to play with their slime for the full time. Everything you need is provided!"
+        : `Please arrive 5 minutes before your session. Your session lasts ${durationLabel}${st !== "combo" ? " — some slime makers finish in around 30 minutes, others stay to play with their slime for the full time" : ""}. Everything you need is provided!`
       )}
     </p>
     <p style="color: #333; font-size: 1rem; line-height: 1.6;">

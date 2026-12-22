@@ -110,8 +110,11 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: "Start and end dates are required" }, { status: 400 });
     }
 
-    const start = new Date(start_date + "T00:00:00");
-    const end = new Date(end_date + "T00:00:00");
+    // Parse as UTC and read UTC parts — "T00:00:00" without a zone is
+    // server-local, which shifts the generated dates back a day on any
+    // machine east of UTC (e.g. local dev in UK summer time).
+    const start = new Date(start_date + "T00:00:00Z");
+    const end = new Date(end_date + "T00:00:00Z");
     if (end < start) {
       return NextResponse.json({ error: "End date must be after start date" }, { status: 400 });
     }
@@ -119,7 +122,7 @@ export async function POST(req: NextRequest) {
     const rows: { date: string; is_open: boolean; time_slots: string[]; label: string | null }[] = [];
     const cursor = new Date(start);
     while (cursor <= end) {
-      const dow = cursor.getDay();
+      const dow = cursor.getUTCDay();
       if (days_of_week.includes(dow)) {
         rows.push({
           date: cursor.toISOString().split("T")[0],
@@ -128,7 +131,7 @@ export async function POST(req: NextRequest) {
           label: label || null,
         });
       }
-      cursor.setDate(cursor.getDate() + 1);
+      cursor.setUTCDate(cursor.getUTCDate() + 1);
     }
 
     if (rows.length === 0) {

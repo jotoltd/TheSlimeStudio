@@ -370,10 +370,11 @@ export async function sendReviewRequests() {
   const today = londonISODate();
   const oldest = new Date();
   oldest.setDate(oldest.getDate() - 21);
-  const oldestStr = oldest.toISOString().slice(0, 10);
+  // Booking dates are London calendar dates — London-format the cutoffs too.
+  const oldestStr = londonISODate(oldest);
   const yesterday = new Date();
   yesterday.setDate(yesterday.getDate() - 1);
-  const yesterdayStr = yesterday.toISOString().slice(0, 10);
+  const yesterdayStr = londonISODate(yesterday);
 
   const { data } = await supabaseAdmin
     .from("bookings")

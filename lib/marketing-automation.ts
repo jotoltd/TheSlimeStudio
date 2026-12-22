@@ -1,6 +1,7 @@
 import { supabaseAdmin } from "@/lib/supabase";
 import { getResend, EMAIL_FROM, emailWrapper, logEmail, escapeHtml } from "@/lib/email";
 import { unsubscribedEmails, unsubscribeUrl } from "@/lib/email-marketing";
+import { londonISODate } from "@/lib/time-slots";
 
 // Marketing automation sweeps — run daily from /api/cron/expire (vercel.json
 // cron, 06:00). Each sweep is best-effort and dedupes via email_logs so a
@@ -102,8 +103,10 @@ export async function sendWinBackEmails() {
   oldCutoff.setDate(oldCutoff.getDate() - 60);
   const recentCutoff = new Date();
   recentCutoff.setDate(recentCutoff.getDate() - 120);
-  const oldStr = oldCutoff.toISOString().slice(0, 10);
-  const recentStr = recentCutoff.toISOString().slice(0, 10);
+  // Booking/event dates are London calendar dates — format the cutoffs in
+  // London too, or the 23:00–24:00 BST hour compares against yesterday UTC.
+  const oldStr = londonISODate(oldCutoff);
+  const recentStr = londonISODate(recentCutoff);
 
   // Activity sources: session date for bookings, instance date for events,
   // purchase date for gift cards.
