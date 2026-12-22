@@ -1737,7 +1737,7 @@ function BookingPageInner() {
             <div className="flex-1 min-w-0">
               <p className="text-[0.95rem] font-display truncate">
                 {timeSlot
-                  ? `${date ? new Date(date + "T00:00:00").toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" }) : ""} · ${timeSlot} · ${people} ${sessionParticipantLabel(sessionType, people)}`
+                  ? `${date ? new Date(date + "T00:00:00").toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" }) : ""} · ${timeSlot}`
                   : date
                     ? `${new Date(date + "T00:00:00").toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" })} — pick a time`
                     : "Pick a date & time"}
