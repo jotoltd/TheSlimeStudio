@@ -108,6 +108,10 @@ export const SQUISHY_EXPERIENCE: ExperienceConfig = {
     { src: "/images/pink_slime_action.jpg.jpeg", alt: "Child playing with slime at The Slime Studio" },
     { src: "/images/purple_finished_slime.jpg.jpeg", alt: "Finished slime creation" },
     { src: "/images/slime_mixing.jpg.jpeg", alt: "Mixing slime at The Slime Studio" },
+    { src: "/images/studio-1.jpg", alt: "The Slime Studio in Holt" },
+    { src: "/images/studio-2.jpg", alt: "Inside the Slime Studio" },
+    { src: "/images/studio-3.jpg", alt: "The Slime Studio signage" },
+    { src: "/images/studio-4.jpg", alt: "The Slime Studio workshop" },
   ],
   faqs: [
     {

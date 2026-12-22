@@ -31,7 +31,7 @@ export default async function HomePage() {
   // every time the header reflowed (font swaps, content fetches, hydration),
   // landing the recorded LCP at 5-7s. As decoration it loads just as fast and
   // stops competing with the round logo for LCP.
-  preload("/_next/image?url=%2Fimages%2Fslime_mixing.jpg.jpeg&w=1080&q=60", {
+  preload("/_next/image?url=%2Fimages%2Fstudio-1.jpg&w=1080&q=60", {
     as: "image",
     fetchPriority: "high",
   });
@@ -46,10 +46,10 @@ export default async function HomePage() {
         <div
           className="absolute inset-0 z-[1] bg-cover bg-center"
           role="img"
-          aria-label="Children mixing colourful slime at The Slime Studio in Holt, Norfolk"
+          aria-label="The Slime Studio in Holt, Norfolk"
           style={{
             backgroundImage:
-              "url('/_next/image?url=%2Fimages%2Fslime_mixing.jpg.jpeg&w=1080&q=60')",
+              "url('/_next/image?url=%2Fimages%2Fstudio-1.jpg&w=1080&q=60')",
           }}
         >
           <div className="hero-overlay absolute inset-0" />
@@ -279,6 +279,10 @@ export default async function HomePage() {
               { src: "/images/slime_studio_slime_toppings.jpg.jpeg", alt: "Slime toppings and add-ons at The Slime Studio" },
               { src: "/images/foam_beads.jpg.jpeg", alt: "Foam beads for slime making" },
               { src: "/images/pink_slime_action.jpg.jpeg", alt: "Hands-on pink slime making at The Slime Studio" },
+              { src: "/images/studio-1.jpg", alt: "The Slime Studio studio in Holt" },
+              { src: "/images/studio-2.jpg", alt: "Inside the Slime Studio in Holt" },
+              { src: "/images/studio-3.jpg", alt: "The Slime Studio signage in Holt, Norfolk" },
+              { src: "/images/studio-4.jpg", alt: "The Slime Studio workshop in Holt" },
             ].map((img, i) => (
               <div
                 key={i}

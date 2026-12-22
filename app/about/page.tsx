@@ -12,6 +12,10 @@ const carouselImages = [
   { src: "/images/pink_slime_stretch.jpg.jpeg", alt: "Stretching pink slime at The Slime Studio" },
   { src: "/images/blue_slime_closeup.jpg.jpeg", alt: "Close-up of blue sparkle slime made at The Slime Studio" },
   { src: "/images/slime_mixing.jpg.jpeg", alt: "Children mixing slime together at The Slime Studio" },
+  { src: "/images/studio-1.jpg", alt: "The Slime Studio in Holt, Norfolk" },
+  { src: "/images/studio-2.jpg", alt: "Inside the Slime Studio" },
+  { src: "/images/studio-3.jpg", alt: "The Slime Studio signage" },
+  { src: "/images/studio-4.jpg", alt: "The Slime Studio workshop" },
 ];
 
 export default function AboutPage() {
