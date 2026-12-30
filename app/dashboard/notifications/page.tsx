@@ -222,7 +222,7 @@ export default function NotificationsPage() {
       ) : (
         <div className="bg-white rounded-[20px] shadow-sm overflow-hidden divide-y divide-ink/[0.06]">
           {pagedItems.map((n) => {
-            const s = TYPE_STYLE[n.type];
+            const s = TYPE_STYLE[n.type] || TYPE_STYLE.enquiry;
             const unread = new Date(n.at).getTime() > lastSeenMs;
             return (
               <Link
