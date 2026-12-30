@@ -9,8 +9,11 @@ export const runtime = "nodejs";
 
 const RESET_TTL_MS = 60 * 60 * 1000; // 1 hour
 
-function siteOrigin(req: NextRequest): string {
-  return process.env.NEXT_PUBLIC_SITE_URL || req.nextUrl.origin;
+function siteOrigin(): string {
+  // Same fallback as customer-verification — emails must point at the live
+  // site even when the request came from a dev server (which shares the
+  // production database, so prod links still work).
+  return process.env.NEXT_PUBLIC_SITE_URL || "https://theslimestudio.co.uk";
 }
 
 // Always returns ok — the response must not reveal whether the email has an
@@ -39,7 +42,7 @@ export async function POST(req: NextRequest) {
         email: customer.email,
         exp: Date.now() + RESET_TTL_MS,
       });
-      const link = `${siteOrigin(req)}/account/reset-password?token=${token}`;
+      const link = `${siteOrigin()}/account/reset-password?token=${token}`;
 
       const resend = getResend();
       if (resend) {
