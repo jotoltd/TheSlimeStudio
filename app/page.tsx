@@ -4,6 +4,7 @@ import { preload } from "react-dom";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
 import Testimonials from "@/components/Testimonials";
+import LightboxGallery from "@/components/LightboxGallery";
 import RefCapture from "@/components/RefCapture";
 import { STUDIO_MAPS_URL, PARKING_NOTE, supabaseAdmin } from "@/lib/supabase";
 import { getSiteContent } from "@/lib/site-content";
@@ -13,7 +14,7 @@ import { getSiteContent } from "@/lib/site-content";
 export const revalidate = 60;
 
 export default async function HomePage() {
-  const [c, shopRes] = await Promise.all([
+  const [c, shopRes, faqsRes, bookingsRes] = await Promise.all([
     getSiteContent(),
     // On error keep the old behaviour (show Shop) rather than hiding the
     // button because of a transient DB hiccup.
@@ -24,8 +25,25 @@ export default async function HomePage() {
         return { data: null, error: { message: "shop_settings lookup failed" } };
       }
     })(),
+    // Homepage FAQ teaser — first few visible FAQs, "more" links to /faqs.
+    supabaseAdmin
+      .from("faqs")
+      .select("question, answer")
+      .eq("is_visible", true)
+      .order("sort_order", { ascending: true })
+      .limit(6),
+    // Social-proof stats: sessions hosted + total slime makers (people column).
+    supabaseAdmin
+      .from("bookings")
+      .select("people")
+      .eq("payment_status", "paid")
+      .limit(1000),
   ]);
   const shopLive = shopRes.error ? true : !!shopRes.data?.live;
+  const homeFaqs = (faqsRes.data || []) as { question: string; answer: string }[];
+  const paidBookings = bookingsRes.data || [];
+  const sessionsCount = paidBookings.length;
+  const makersCount = paidBookings.reduce((sum, b) => sum + (Number(b.people) || 0), 0);
   // Hero backdrop is a CSS background rather than <Image fill>: as an LCP
   // candidate the absolute-positioned image kept re-stamping its paint time
   // every time the header reflowed (font swaps, content fetches, hydration),
@@ -267,8 +285,8 @@ export default async function HomePage() {
               {c.gallery_text}
             </p>
           </div>
-          <div className="grid grid-cols-2 md:grid-cols-5 gap-2 md:gap-4">
-            {[
+          <LightboxGallery
+            images={[
               { src: "/images/slime_studio_pink_slime_experience.jpg.jpeg", alt: "Child making pink slime at The Slime Studio" },
               { src: "/images/blue_slime_closeup.jpg.jpeg", alt: "Close-up of blue slime with sparkles" },
               { src: "/images/pink_slime_stretch.jpg.jpeg", alt: "Stretching pink slime at The Slime Studio" },
@@ -283,20 +301,63 @@ export default async function HomePage() {
               { src: "/images/studio-2.jpg", alt: "Inside the Slime Studio in Holt" },
               { src: "/images/studio-3.jpg", alt: "The Slime Studio signage in Holt, Norfolk" },
               { src: "/images/studio-4.jpg", alt: "The Slime Studio workshop in Holt" },
-            ].map((img, i) => (
-              <div
-                key={i}
-                className="reveal relative aspect-square rounded-[20px] overflow-hidden cursor-pointer transition-transform hover:scale-105"
-              >
-                <Image src={img.src} alt={img.alt} fill sizes="(max-width: 768px) 50vw, 20vw" className="object-cover" />
-              </div>
-            ))}
-          </div>
+            ]}
+          />
         </div>
       </section>
 
+      {/* Social proof stats */}
+      {sessionsCount > 0 && (
+        <section className="container px-4 -mt-2 mb-8 md:mb-12">
+          <div className="reveal grid grid-cols-3 gap-3 md:gap-6 max-w-3xl mx-auto text-center">
+            <div className="bg-white rounded-[16px] md:rounded-[20px] p-4 md:p-6 shadow-sm">
+              <div className="font-display text-[1.4rem] md:text-[2rem] text-hot-pink">{sessionsCount}+</div>
+              <div className="text-[0.7rem] md:text-[0.85rem] text-ink-soft">sessions hosted</div>
+            </div>
+            <div className="bg-white rounded-[16px] md:rounded-[20px] p-4 md:p-6 shadow-sm">
+              <div className="font-display text-[1.4rem] md:text-[2rem] text-hot-pink">{makersCount}+</div>
+              <div className="text-[0.7rem] md:text-[0.85rem] text-ink-soft">happy slime makers</div>
+            </div>
+            <div className="bg-white rounded-[16px] md:rounded-[20px] p-4 md:p-6 shadow-sm">
+              <div className="font-display text-[1.4rem] md:text-[2rem] text-hot-pink">5.0 ★</div>
+              <div className="text-[0.7rem] md:text-[0.85rem] text-ink-soft">Google rating</div>
+            </div>
+          </div>
+        </section>
+      )}
+
       {/* Reviews */}
       <Testimonials />
+
+      {/* FAQ teaser */}
+      {homeFaqs.length > 0 && (
+        <section className="section pt-0">
+          <div className="container max-w-3xl">
+            <div className="text-center mb-8 reveal">
+              <h2 className="font-display text-[1.8rem] md:text-[2.6rem] mt-4 mb-3 text-ink">
+                Questions? Answered.
+              </h2>
+            </div>
+            <div className="space-y-3">
+              {homeFaqs.map((f) => (
+                <details
+                  key={f.question}
+                  className="reveal bg-white rounded-2xl border border-ink/5 px-5 py-4 group"
+                >
+                  <summary className="font-display text-[0.95rem] text-ink cursor-pointer list-none flex items-center justify-between gap-3">
+                    {f.question}
+                    <span className="text-ink-soft group-open:rotate-45 transition-transform text-lg leading-none">+</span>
+                  </summary>
+                  <p className="text-[0.9rem] text-ink-soft leading-relaxed mt-3">{f.answer}</p>
+                </details>
+              ))}
+            </div>
+            <p className="text-center text-[0.85rem] text-ink-soft mt-6">
+              <Link href="/faqs" className="text-hot-pink font-medium hover:underline">See all FAQs →</Link>
+            </p>
+          </div>
+        </section>
+      )}
 
       {/* Secondary CTA */}
       <section className="container my-10 md:my-20 px-4">

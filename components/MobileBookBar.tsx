@@ -8,7 +8,7 @@ import { usePathname } from "next/navigation";
 // keeps the Book CTA reachable on long mobile pages. Hidden on the
 // booking and gift-card flows themselves (they already end in a CTA) and
 // on admin/dashboard routes.
-const HIDDEN_PREFIXES = ["/admin", "/api", "/dashboard", "/booking", "/gift-card", "/account", "/events"];
+const HIDDEN_PREFIXES = ["/admin", "/api", "/dashboard", "/booking", "/gift-card", "/ebook", "/account", "/events"];
 const SHOW_AFTER_PX = 500;
 
 export default function MobileBookBar() {
@@ -57,6 +57,18 @@ export default function MobileBookBar() {
           </Link>
         </div>
       </div>
+
+      {/* Desktop: floating pill, bottom-right, once scrolled past the hero */}
+      <Link
+        href="/booking"
+        tabIndex={visible ? 0 : -1}
+        aria-hidden={!visible}
+        className={`hidden md:inline-flex fixed bottom-6 right-6 z-[900] items-center gap-2 rounded-full bg-hot-pink px-6 py-3.5 text-on-accent text-sm font-bold shadow-[0_10px_30px_rgba(0,0,0,0.2)] hover:opacity-90 transition-all duration-300 ${
+          visible ? "translate-y-0 opacity-100" : "translate-y-4 opacity-0 pointer-events-none"
+        }`}
+      >
+        🫧 Book a Session
+      </Link>
     </>
   );
 }
