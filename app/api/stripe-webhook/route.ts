@@ -322,6 +322,18 @@ export async function POST(req: NextRequest) {
           break;
         }
 
+        // Embedded eBook purchase — same pending → paid claim as the hosted
+        // checkout path so the download email can't double-send.
+        if (intent.metadata?.type === "ebook") {
+          const { findEbookOrderByPaymentRef, settleEbookOrder } = await import("@/lib/ebook");
+          const order = await findEbookOrderByPaymentRef(intent.id);
+          if (order && order.payment_status !== "paid") {
+            const won = await claimShopOrder(order.id);
+            if (won) await settleEbookOrder(order);
+          }
+          break;
+        }
+
         // If bookingId exists, update it (old checkout session flow)
         if (intent.metadata?.bookingId) {
           await supabaseAdmin
