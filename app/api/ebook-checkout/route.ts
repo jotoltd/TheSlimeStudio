@@ -3,7 +3,8 @@ import { getStripeAsync } from "@/lib/stripe";
 import { supabaseAdmin } from "@/lib/supabase";
 import { withGclidTag, sanitizeAdSource } from "@/lib/google-ads";
 import { metaContextFromRequest } from "@/lib/capi";
-import { EBOOK_PRICE, EBOOK_TITLE } from "@/lib/ebook";
+import { EBOOK_PRICE, EBOOK_TITLE, ebookGiftCardCover, settleEbookOrder, findEbookOrderByNumber } from "@/lib/ebook";
+import { claimShopOrder } from "@/lib/order-settlement";
 import { rateLimited, clientIp } from "@/lib/rate-limit";
 
 export const runtime = "nodejs";
@@ -37,6 +38,22 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: "Invalid payment method" }, { status: 400 });
   }
 
+  // Gift card cover is computed server-side from the live balance.
+  const giftCardCode = typeof body.giftCardCode === "string" && body.giftCardCode.trim()
+    ? body.giftCardCode.trim().toUpperCase()
+    : null;
+  let giftCardCover = 0;
+  let giftCardApplied: string | null = null;
+  if (giftCardCode) {
+    const gc = await ebookGiftCardCover(giftCardCode);
+    if ("error" in gc) {
+      return NextResponse.json({ error: gc.error }, { status: 400 });
+    }
+    giftCardCover = gc.cover;
+    giftCardApplied = gc.code;
+  }
+  const chargeTotal = Math.max(0, PRICE - giftCardCover);
+
   const orderNumber = `EBOOK-${Date.now().toString(36).toUpperCase()}${Math.random().toString(36).substring(2, 6).toUpperCase()}`;
   const notes = withGclidTag(sanitizeAdSource(adSource), body.gclid) || null;
   const metaCtx = metaContextFromRequest(req, body);
@@ -59,9 +76,28 @@ export async function POST(req: NextRequest) {
     total: PRICE,
     payment_status: "pending",
     notes,
+    gift_card_code: giftCardApplied,
+    gift_card_cover: giftCardCover,
   };
 
   const origin = req.nextUrl.origin;
+
+  // Gift card covers the whole price — no payment needed.
+  if (chargeTotal === 0) {
+    const { error } = await supabaseAdmin
+      .from("shop_orders")
+      .insert({ ...orderRow, stripe_session_id: `free_${orderNumber}` });
+    if (error) {
+      console.error("Failed to store free ebook order:", error);
+      return NextResponse.json({ error: "Failed to create order" }, { status: 500 });
+    }
+    const order = await findEbookOrderByNumber(orderNumber);
+    if (order) {
+      const won = await claimShopOrder(order.id);
+      if (won) await settleEbookOrder(order);
+    }
+    return NextResponse.json({ free: true, orderNumber });
+  }
 
   if (paymentMethod === "stripe") {
     const stripe = await getStripeAsync();
@@ -70,6 +106,20 @@ export async function POST(req: NextRequest) {
     }
 
     try {
+      // Gift card cover becomes a one-time amount-off coupon so the charge
+      // equals what the customer saw at checkout.
+      const coverPence = Math.round(giftCardCover * 100);
+      let couponId: string | undefined;
+      if (coverPence > 0) {
+        const coupon = await stripe.coupons.create({
+          id: `ebook-${orderNumber}`.toLowerCase(),
+          amount_off: coverPence,
+          currency: "gbp",
+          duration: "once",
+        });
+        couponId = coupon.id;
+      }
+
       const session = await stripe.checkout.sessions.create({
         mode: "payment",
         line_items: [
@@ -85,6 +135,7 @@ export async function POST(req: NextRequest) {
             quantity: 1,
           },
         ],
+        discounts: couponId ? [{ coupon: couponId }] : undefined,
         success_url: `${origin}/ebook/success?session_id={CHECKOUT_SESSION_ID}`,
         cancel_url: `${origin}/ebook?cancelled=true`,
         customer_email: customerEmail,
@@ -136,10 +187,10 @@ export async function POST(req: NextRequest) {
         "Content-Type": "application/json",
       },
       body: JSON.stringify({
-        amount: PRICE,
+        amount: chargeTotal,
         currency: "GBP",
         checkout_reference: checkoutRef,
-        description: `Slime Studio ${EBOOK_TITLE} - £${PRICE.toFixed(2)}`,
+        description: `Slime Studio ${EBOOK_TITLE} - £${chargeTotal.toFixed(2)}${giftCardCover > 0 ? ` (gift card −£${giftCardCover.toFixed(2)} applied)` : ""}`,
         merchant_code: process.env.SUMUP_MERCHANT_CODE,
         redirect_url: `${origin}/ebook/success?ref=${checkoutRef}`,
       }),

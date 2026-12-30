@@ -1,6 +1,7 @@
 import { supabaseAdmin } from "@/lib/supabase";
 import { sendEbookEmail } from "@/lib/email";
 import { sendCapiEvent } from "@/lib/capi";
+import { redeemGiftCard } from "@/lib/gift-cards";
 import { sanitizeGclid, uploadClickConversion } from "@/lib/google-ads";
 
 export const EBOOK_PRICE = 19.99;
@@ -20,7 +21,11 @@ export type EbookOrderRow = {
   payment_status: string;
   stripe_session_id?: string | null;
   notes?: string | null;
+  gift_card_code?: string | null;
+  gift_card_cover?: number | null;
 };
+
+const ORDER_SELECT = "id, order_number, customer_name, customer_email, total, payment_status, stripe_session_id, notes, gift_card_code, gift_card_cover";
 
 export function isEbookOrderNumber(orderNumber?: string | null): boolean {
   return !!orderNumber && orderNumber.startsWith("EBOOK-");
@@ -29,7 +34,7 @@ export function isEbookOrderNumber(orderNumber?: string | null): boolean {
 export async function findEbookOrderByPaymentRef(ref: string): Promise<EbookOrderRow | null> {
   const { data } = await supabaseAdmin
     .from("shop_orders")
-    .select("id, order_number, customer_name, customer_email, total, payment_status, stripe_session_id, notes")
+    .select(ORDER_SELECT)
     .eq("stripe_session_id", ref)
     .maybeSingle();
   return data && isEbookOrderNumber(data.order_number) ? (data as EbookOrderRow) : null;
@@ -38,16 +43,55 @@ export async function findEbookOrderByPaymentRef(ref: string): Promise<EbookOrde
 export async function findEbookOrderByNumber(orderNumber: string): Promise<EbookOrderRow | null> {
   const { data } = await supabaseAdmin
     .from("shop_orders")
-    .select("id, order_number, customer_name, customer_email, total, payment_status, stripe_session_id, notes")
+    .select(ORDER_SELECT)
     .eq("order_number", orderNumber)
     .maybeSingle();
   return data && isEbookOrderNumber(data.order_number) ? (data as EbookOrderRow) : null;
+}
+
+// Server-side gift card validation for ebook checkout — the client sends only
+// the code; the cover amount is always computed from the card's live balance
+// so a tampered request can't inflate the discount.
+export async function ebookGiftCardCover(
+  code: string
+): Promise<{ code: string; cover: number; balance: number } | { error: string }> {
+  const clean = code.trim().toUpperCase();
+  if (!clean) return { error: "Missing gift card code" };
+
+  const { data: card } = await supabaseAdmin
+    .from("gift_cards")
+    .select("balance, status, expiry_date")
+    .eq("code", clean)
+    .maybeSingle();
+
+  if (!card) return { error: "Gift card not found" };
+  if (card.status !== "active") return { error: `Gift card is ${card.status}` };
+  if (card.expiry_date && new Date(card.expiry_date) < new Date()) {
+    return { error: "Gift card has expired" };
+  }
+  const balance = Number(card.balance) || 0;
+  if (balance <= 0) return { error: "Gift card has no balance left" };
+  return { code: clean, cover: Math.min(balance, EBOOK_PRICE), balance };
 }
 
 // Post-payment side effects for an ebook order. Call only after
 // claimShopOrder() returns true so webhook + success-page races send the
 // download email exactly once.
 export async function settleEbookOrder(order: EbookOrderRow, opts?: { gclid?: string }) {
+  // Redeem the gift-card cover computed at checkout — capped by the card's
+  // remaining balance in case it was partly spent elsewhere since.
+  if (order.gift_card_code) {
+    try {
+      const cover = Number(order.gift_card_cover) || 0;
+      if (cover > 0) {
+        const red = await redeemGiftCard(order.gift_card_code, cover, { shopOrderId: order.id });
+        if (!red.success) console.error("Ebook gift card redeem failed:", red.error);
+      }
+    } catch (e) {
+      console.error("Failed to redeem ebook gift card:", e);
+    }
+  }
+
   // Attach the PDF directly — instant for the buyer, no link to lose. The
   // signed link stays in the email as a backup (some mail filters strip
   // attachments) and is also the recovery path if they delete the file.
