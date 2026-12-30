@@ -8,6 +8,7 @@ import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
 import PageSkeleton from "@/components/PageSkeleton";
 import InlinePayment from "@/components/InlinePayment";
+import PaymentBadges from "@/components/PaymentBadges";
 import Testimonials from "@/components/Testimonials";
 import { supabase } from "@/lib/supabase";
 import { getAdSource, getGclid, getMetaCookies, trackPurchase, trackInitiateCheckout } from "@/lib/ad-tracking";
@@ -29,6 +30,29 @@ const CHAPTERS = [
   { n: "02", title: "The Recipes", desc: "Step-by-step builds for every classic texture — with exact measurements that work." },
   { n: "03", title: "Make It Yours", desc: "Add-ins, colours, scents and texture hacks to customise every batch." },
   { n: "04", title: "Fixes & Care", desc: "Troubleshooting sticky, runny or stiff slime — plus how to store it so it lasts." },
+];
+
+const STEPS = [
+  { icon: "💳", title: "Buy the guide", desc: "One payment of £19.99 — no subscription, no catches." },
+  { icon: "📩", title: "Check your email", desc: "The PDF lands in your inbox instantly — attached, plus a backup link." },
+  { icon: "🫧", title: "Make slime tonight", desc: "Follow the recipes step-by-step and take your first batch home." },
+];
+
+const SLIME_PHOTOS = [
+  { src: "/images/pink_slime_action.jpg.jpeg", alt: "Hands pulling pink slime apart", cls: "md:col-span-2 md:row-span-2 aspect-[4/3] md:aspect-auto" },
+  { src: "/images/blue_slime_closeup.jpg.jpeg", alt: "Close-up of blue slime", cls: "aspect-square" },
+  { src: "/images/purple_finished_slime.jpg.jpeg", alt: "Finished purple slime swirl", cls: "aspect-square" },
+  { src: "/images/foam_beads.jpg.jpeg", alt: "Slime filled with foam beads", cls: "aspect-square" },
+  { src: "/images/slime_studio_teal_slime.jpg.jpeg", alt: "Teal slime at the studio", cls: "aspect-square hidden md:block" },
+];
+
+const COMPARE = [
+  { label: "Price", ebook: "£19.99 once", session: "£15 per person" },
+  { label: "Time needed", ebook: "An evening at home", session: "45 mins at the studio" },
+  { label: "Make unlimited batches", ebook: "Yes — forever", session: "One batch per visit" },
+  { label: "Learn at your own pace", ebook: "Yes", session: "Guided by our team" },
+  { label: "Mess & clean-up", ebook: "Your kitchen, your rules", session: "We handle it all" },
+  { label: "Take slime home", ebook: "Every batch you make", session: "One creation per person" },
 ];
 
 const FAQS = [
@@ -396,8 +420,9 @@ function EbookInner() {
                         {loading ? "One moment…" : `Get the eBook — £${PRICE.toFixed(2)}`}
                       </button>
                       <p className="text-center text-[0.75rem] text-ink-soft">
-                        Card, Apple Pay & Google Pay · PDF attached to your email instantly
+                        PDF attached to your email instantly
                       </p>
+                      <PaymentBadges />
                     </form>
                   </CheckoutCard>
                 )}
@@ -409,6 +434,29 @@ function EbookInner() {
                   </Link>
                 </p>
               </div>
+            </div>
+          </div>
+        </section>
+
+        {/* How it works */}
+        <section className="section px-4">
+          <div className="container max-w-4xl">
+            <div className="flex items-center justify-center gap-3 mb-10">
+              <span className="text-ink/40">↝</span>
+              <h2 className="font-display text-[1.4rem] md:text-[1.7rem] text-ink">How It Works</h2>
+              <span className="text-ink/40">↜</span>
+            </div>
+            <div className="grid sm:grid-cols-3 gap-4">
+              {STEPS.map((s, i) => (
+                <div key={s.title} className="relative bg-white rounded-2xl p-6 border border-ink/5 text-center">
+                  <span className="absolute -top-3 left-1/2 -translate-x-1/2 w-7 h-7 rounded-full bg-hot-pink text-white text-[0.8rem] font-bold flex items-center justify-center">
+                    {i + 1}
+                  </span>
+                  <div className="text-3xl mb-3 mt-1">{s.icon}</div>
+                  <h3 className="font-display text-[1rem] text-ink mb-1.5">{s.title}</h3>
+                  <p className="text-[0.85rem] text-ink-soft leading-snug">{s.desc}</p>
+                </div>
+              ))}
             </div>
           </div>
         </section>
@@ -433,6 +481,60 @@ function EbookInner() {
                 </div>
               ))}
             </div>
+          </div>
+        </section>
+
+        {/* Slime gallery */}
+        <section className="section px-4">
+          <div className="container max-w-5xl">
+            <div className="flex items-center justify-center gap-3 mb-3">
+              <span className="text-ink/40">↝</span>
+              <h2 className="font-display text-[1.4rem] md:text-[1.7rem] text-ink">Slime Worth Making</h2>
+              <span className="text-ink/40">↜</span>
+            </div>
+            <p className="text-center text-[0.9rem] text-ink-soft mb-10">
+              Every texture and colour in the guide — made fresh in your kitchen.
+            </p>
+            <div className="grid grid-cols-2 md:grid-cols-4 md:grid-rows-2 gap-3 max-w-4xl mx-auto">
+              {SLIME_PHOTOS.map((p) => (
+                <div key={p.src} className={`relative rounded-2xl overflow-hidden bg-ink/5 ${p.cls}`}>
+                  <Image src={p.src} alt={p.alt} fill sizes="(max-width: 768px) 50vw, 25vw" className="object-cover hover:scale-105 transition-transform duration-500" />
+                </div>
+              ))}
+            </div>
+          </div>
+        </section>
+
+        {/* eBook vs studio session */}
+        <section className="bg-soft-pink py-14 md:py-16">
+          <div className="container max-w-3xl">
+            <div className="flex items-center justify-center gap-3 mb-3">
+              <span className="text-ink/40">↝</span>
+              <h2 className="font-display text-[1.4rem] md:text-[1.7rem] text-ink">eBook or Studio Session?</h2>
+              <span className="text-ink/40">↜</span>
+            </div>
+            <p className="text-center text-[0.9rem] text-ink-soft mb-10">
+              Honestly — they&apos;re not the same thing. Here&apos;s how they compare:
+            </p>
+            <div className="bg-white rounded-3xl border border-ink/5 overflow-hidden">
+              <div className="grid grid-cols-[1fr_1fr_1fr] bg-ink/[0.04] text-[0.75rem] font-semibold uppercase tracking-wider text-ink-soft">
+                <div className="px-4 py-3" />
+                <div className="px-4 py-3 text-center text-hot-pink">The eBook</div>
+                <div className="px-4 py-3 text-center">Studio session</div>
+              </div>
+              {COMPARE.map((row, i) => (
+                <div key={row.label} className={`grid grid-cols-[1fr_1fr_1fr] text-[0.85rem] ${i % 2 === 0 ? "bg-white" : "bg-ink/[0.02]"}`}>
+                  <div className="px-4 py-3 font-medium text-ink">{row.label}</div>
+                  <div className="px-4 py-3 text-center text-ink">{row.ebook}</div>
+                  <div className="px-4 py-3 text-center text-ink-soft">{row.session}</div>
+                </div>
+              ))}
+            </div>
+            <p className="text-center text-[0.85rem] text-ink-soft mt-6">
+              Best of both? Buy the eBook <em>and</em> book a session — £15pp + £19.99 gets you the guide
+              plus a guided studio experience.{" "}
+              <Link href="/booking" className="text-hot-pink font-medium hover:underline">Book a session →</Link>
+            </p>
           </div>
         </section>
 
