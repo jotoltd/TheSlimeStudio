@@ -1646,19 +1646,20 @@ function BookingPageInner() {
                 </button>
                 {showTerms && (
                   <div className="bg-white border border-ink/[0.08] rounded-xl p-4 mb-3 text-[0.8rem] text-ink-soft leading-relaxed max-h-64 overflow-y-auto">
-                    <p className="font-medium text-ink mb-2">Slime Making – Participation Terms & Consent</p>
-                    <p className="mb-2">By booking and/or participating in a slime-making session at The Slime Studio, I confirm that I have read and agree to the following:</p>
+                    <p className="font-medium text-ink mb-2">Participation Terms & Consent</p>
+                    <p className="mb-2">By booking and/or participating in a slime, squishy or combo session at The Slime Studio, I confirm that I have read and agree to the following:</p>
                     <ul className="list-disc pl-4 space-y-1.5 mb-3">
-                      <li>I understand that slime making is a hands-on activity involving craft materials and ingredients, including glue, activator, colours, scents, charms and decorative materials.</li>
-                      <li>The items and materials used during slime making are not suitable for children under 3 years of age. Some items, including charms and decorations, may present a choking hazard to young children.</li>
+                      <li><strong className="text-ink">Our sessions are not suitable for children under 3 years of age and children under 3 may not take part.</strong> Some items, including charms and decorations, are small parts and present a choking hazard to young children.</li>
+                      <li>I understand that our sessions are hands-on activities involving craft materials and ingredients, including glue, activator, colours, scents, charms and decorative materials.</li>
+                      <li><strong className="text-ink">All bookings and payments are non-refundable.</strong> If you need to change or cancel your booking, please contact us as soon as possible — we&apos;ll always try to help, but we are unable to offer refunds.</li>
                       <li>I agree that I, and any children in my care, will follow instructions given by The Slime Studio staff during the session.</li>
                       <li>Children remain the responsibility of their accompanying parent, guardian or responsible adult and must be appropriately supervised throughout their visit.</li>
                       <li>I am responsible for making The Slime Studio aware of any relevant allergies, sensitivities or reactions to ingredients, fragrances or craft materials before taking part.</li>
-                      <li>Slime, charms and all slime-making ingredients and materials are not edible and must not be eaten or placed in or near the mouth or eyes.</li>
-                      <li>I understand that slime making can be messy. The Slime Studio cannot accept responsibility for staining or damage to clothing or personal belongings, so suitable clothing should be worn.</li>
+                      <li>Slime, squishies, charms and all session ingredients and materials are not edible and must not be eaten or placed in or near the mouth or eyes.</li>
+                      <li>I understand that our sessions can be messy. The Slime Studio cannot accept responsibility for staining or damage to clothing or personal belongings, so suitable clothing should be worn.</li>
                     </ul>
-                    <p className="font-medium text-ink mb-1">Taking Your Slime Home</p>
-                    <p className="mb-2">Once slime, charms or other items made or supplied during a session have left The Slime Studio premises, their use, storage and supervision are the responsibility of the customer and/or the child&apos;s parent or guardian. The Slime Studio does not accept responsibility for how slime, charms or other items are played with or used once they have left the premises. Children should be appropriately supervised when playing with their slime and charms, particularly where small parts are present.</p>
+                    <p className="font-medium text-ink mb-1">Taking Your Creations Home</p>
+                    <p className="mb-2">Once slime, squishies, charms or other items made or supplied during a session have left The Slime Studio premises, their use, storage and supervision are the responsibility of the customer and/or the child&apos;s parent or guardian. The Slime Studio does not accept responsibility for how creations are played with or used once they have left the premises. Children should be appropriately supervised when playing with their slime and charms, particularly where small parts are present.</p>
                   </div>
                 )}
               </div>
