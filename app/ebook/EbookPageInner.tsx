@@ -91,7 +91,7 @@ function BookMockup() {
   );
 }
 
-function CheckoutCard({ step, children }: { step: string; children: React.ReactNode }) {
+function CheckoutCard({ children }: { children: React.ReactNode }) {
   return (
     <div className="bg-white rounded-3xl p-6 md:p-8 shadow-xl shadow-ink/10 ring-1 ring-ink/[0.06]">
       {children}
@@ -313,7 +313,7 @@ function EbookInner() {
                 </ul>
 
                 {step === "done" ? (
-                  <CheckoutCard step="done">
+                  <CheckoutCard>
                     <div className="text-center py-4">
                       <div className="w-16 h-16 rounded-full bg-aquamarine/30 flex items-center justify-center mx-auto mb-6">
                         <span className="text-3xl">✓</span>
@@ -334,7 +334,7 @@ function EbookInner() {
                     </div>
                   </CheckoutCard>
                 ) : step === "payment" ? (
-                  <CheckoutCard step="payment">
+                  <CheckoutCard>
                     <h3 className="font-display text-lg md:text-xl mb-1 text-center">Complete Your Payment</h3>
                     <p className="text-sm text-ink-soft text-center mb-1">
                       <strong className="text-ink">The Slime Studio at Home Guide</strong> (PDF eBook) · <strong className="text-ink">£{PRICE.toFixed(2)}</strong>
@@ -355,7 +355,7 @@ function EbookInner() {
                     />
                   </CheckoutCard>
                 ) : (
-                  <CheckoutCard step="form">
+                  <CheckoutCard>
                     <div className="flex items-baseline justify-between mb-5">
                       <div>
                         <div className="font-display text-2xl text-ink">£{PRICE.toFixed(2)}</div>
