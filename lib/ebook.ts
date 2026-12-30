@@ -48,15 +48,24 @@ export async function findEbookOrderByNumber(orderNumber: string): Promise<Ebook
 // claimShopOrder() returns true so webhook + success-page races send the
 // download email exactly once.
 export async function settleEbookOrder(order: EbookOrderRow, opts?: { gclid?: string }) {
+  // Attach the PDF directly — instant for the buyer, no link to lose. The
+  // signed link stays in the email as a backup (some mail filters strip
+  // attachments) and is also the recovery path if they delete the file.
   let downloadUrl = "";
+  let attachment: Buffer | null = null;
   try {
+    const { data: file, error: dlError } = await supabaseAdmin.storage
+      .from(EBOOK_BUCKET)
+      .download(EBOOK_PATH);
+    if (dlError) throw dlError;
+    attachment = Buffer.from(await file.arrayBuffer());
     const { data, error } = await supabaseAdmin.storage
       .from(EBOOK_BUCKET)
       .createSignedUrl(EBOOK_PATH, SIGNED_URL_TTL_SECONDS, { download: "Slime-Studio-at-Home-Guide.pdf" });
     if (error) throw error;
     downloadUrl = data.signedUrl;
   } catch (e) {
-    console.error("Ebook signed URL failed:", e);
+    console.error("Ebook file fetch failed:", e);
   }
 
   try {
@@ -65,6 +74,7 @@ export async function settleEbookOrder(order: EbookOrderRow, opts?: { gclid?: st
       email: order.customer_email,
       orderNumber: order.order_number,
       downloadUrl,
+      attachment,
     });
   } catch (e) {
     console.error("Ebook email failed:", e);

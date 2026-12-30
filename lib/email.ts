@@ -399,14 +399,15 @@ export function ebookConfirmationHtml(opts: {
       Hi ${escapeHtml(opts.name || "there")},
     </p>
     <p style="color: #333; font-size: 1rem; line-height: 1.6;">
-      ${ov.email_tpl_ebook_body || "Thank you for buying The Slime Studio at Home Guide — our step-by-step slime making eBook. Your download link is below:"}
+      ${ov.email_tpl_ebook_body || "Thank you for buying The Slime Studio at Home Guide — our step-by-step slime making eBook. Your PDF is attached to this email."}
     </p>
-    <div style="text-align: center; margin: 20px 0;">
-      <a href="${escapeHtml(opts.downloadUrl)}" style="display: inline-block; background: #ff2d78; color: #fff; text-decoration: none; padding: 14px 32px; border-radius: 999px; font-weight: 700; font-size: 1rem;">Download Your eBook (PDF)</a>
-    </div>
+    ${opts.downloadUrl ? `
+    <p style="color: #333; font-size: 0.95rem; line-height: 1.6;">
+      Can't see the attachment? <a href="${escapeHtml(opts.downloadUrl)}" style="color: #ff2d78;">Download it here instead</a>.
+    </p>` : ""}
     <div style="background: #fdeef7; border-radius: 12px; padding: 16px; margin: 16px 0;">
       <p style="margin: 4px 0; color: #333; font-size: 0.9rem;"><strong>Order:</strong> ${escapeHtml(opts.orderNumber)}</p>
-      <p style="margin: 4px 0; color: #333; font-size: 0.9rem;"><strong>Note:</strong> This link expires in 7 days. If it stops working, just reply to this email and we'll send a fresh one.</p>
+      ${opts.downloadUrl ? `<p style="margin: 4px 0; color: #333; font-size: 0.9rem;"><strong>Note:</strong> The backup download link expires in 7 days — just reply to this email if you need a fresh one.</p>` : ""}
     </div>
     <p style="color: #333; font-size: 1rem; line-height: 1.6;">
       Happy slime making!<br/>— The Slime Studio
@@ -422,6 +423,7 @@ export async function sendEbookEmail(opts: {
   email: string;
   orderNumber: string;
   downloadUrl: string;
+  attachment?: Buffer | null;
 }) {
   const resend = getResend();
   if (!resend) {
@@ -439,6 +441,9 @@ export async function sendEbookEmail(opts: {
       to: opts.email,
       subject,
       html: ebookConfirmationHtml(opts, ov),
+      attachments: opts.attachment
+        ? [{ filename: "Slime-Studio-at-Home-Guide.pdf", content: opts.attachment }]
+        : undefined,
     });
     await logEmail(opts.email, subject, "ebook", "sent");
   } catch (e) {
