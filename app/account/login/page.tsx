@@ -9,7 +9,7 @@ import PageSkeleton from "@/components/PageSkeleton";
 function AccountLoginInner() {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const [mode, setMode] = useState<"login" | "register">("login");
+  const [mode, setMode] = useState<"login" | "register" | "forgot">("login");
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [phone, setPhone] = useState("");
@@ -37,6 +37,26 @@ function AccountLoginInner() {
     e.preventDefault();
     setError("");
     setLoading(true);
+
+    if (mode === "forgot") {
+      try {
+        const res = await fetch("/api/account/forgot-password", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ email }),
+        });
+        const data = await res.json();
+        if (!res.ok) {
+          setError(data.error || "Something went wrong. Please try again.");
+        } else {
+          setNotice(data.message || "If an account exists for that email, we've sent a reset link.");
+        }
+      } catch {
+        setError("Network error. Please try again.");
+      }
+      setLoading(false);
+      return;
+    }
 
     try {
       const endpoint = mode === "login" ? "/api/account/login" : "/api/account/register";
@@ -105,12 +125,14 @@ function AccountLoginInner() {
       >
         <div className="container">
           <h1 className="font-display text-[1.5rem] md:text-[3.2rem] mt-3 mb-3 text-ink">
-            {mode === "login" ? "Welcome Back!" : "Create an Account"}
+            {mode === "login" ? "Welcome Back!" : mode === "register" ? "Create an Account" : "Reset Your Password"}
           </h1>
           <p className="text-[0.95rem] md:text-[1.1rem] text-ink/80 max-w-[560px] mx-auto">
             {mode === "login"
               ? "Sign in to manage your bookings and loyalty card."
-              : "Join The Slime Studio to earn loyalty stamps and manage your bookings."}
+              : mode === "register"
+                ? "Join The Slime Studio to earn loyalty stamps and manage your bookings."
+                : "Enter your email and we'll send you a link to choose a new password."}
           </p>
         </div>
       </section>
@@ -119,6 +141,7 @@ function AccountLoginInner() {
         <div className="container max-w-md">
           <div className="bg-white rounded-3xl p-6 md:p-8 shadow-sm">
             {/* Tab toggle */}
+            {mode !== "forgot" && (
             <div className="flex gap-2 mb-6 bg-ink/[0.04] rounded-xl p-1">
               <button
                 onClick={() => {
@@ -147,6 +170,7 @@ function AccountLoginInner() {
                 Register
               </button>
             </div>
+            )}
 
             <form onSubmit={handleSubmit} className="space-y-4">
               {mode === "register" && (
@@ -187,6 +211,7 @@ function AccountLoginInner() {
                 />
               </div>
 
+              {mode !== "forgot" && (
               <div>
                 <label className="block text-sm font-medium mb-1.5">
                   Password{mode === "register" ? " (min 8 characters)" : ""}
@@ -200,7 +225,17 @@ function AccountLoginInner() {
                   minLength={mode === "register" ? 8 : undefined}
                   className="w-full px-4 py-3 border-2 border-ink/15 rounded-xl text-sm focus:outline-none focus:border-sky-blue-light"
                 />
+                {mode === "login" && (
+                  <button
+                    type="button"
+                    onClick={() => { setMode("forgot"); setError(""); setNotice(""); }}
+                    className="mt-1.5 text-[0.8rem] text-bright-lavender font-medium hover:underline"
+                  >
+                    Forgot password?
+                  </button>
+                )}
               </div>
+              )}
 
               {notice && (
                 <div className="bg-green-50 border-2 border-green-200 rounded-xl p-3 text-center">
@@ -233,9 +268,25 @@ function AccountLoginInner() {
                   ? "Please wait..."
                   : mode === "login"
                     ? "Sign In"
-                    : "Create Account"}
+                    : mode === "register"
+                      ? "Create Account"
+                      : "Send reset link"}
               </button>
             </form>
+
+            {mode === "forgot" && (
+              <p className="text-center text-[0.8rem] text-ink-soft mt-4">
+                <button
+                  onClick={() => {
+                    setMode("login");
+                    setError("");
+                  }}
+                  className="text-bright-lavender font-medium hover:underline"
+                >
+                  ← Back to sign in
+                </button>
+              </p>
+            )}
 
             {mode === "login" && (
               <p className="text-center text-[0.8rem] text-ink-soft mt-4">
