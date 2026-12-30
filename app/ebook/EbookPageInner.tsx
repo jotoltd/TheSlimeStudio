@@ -25,13 +25,6 @@ const PERKS = [
   { icon: "📄", title: "Keep it forever", desc: "16-page PDF — download once, make slime for years to come." },
 ];
 
-const CHAPTERS = [
-  { n: "01", title: "Slime Basics", desc: "What slime actually is, the core ingredients, and how to set up your kitchen station." },
-  { n: "02", title: "The Recipes", desc: "Step-by-step builds for every classic texture — with exact measurements that work." },
-  { n: "03", title: "Make It Yours", desc: "Add-ins, colours, scents and texture hacks to customise every batch." },
-  { n: "04", title: "Fixes & Care", desc: "Troubleshooting sticky, runny or stiff slime — plus how to store it so it lasts." },
-];
-
 const STEPS = [
   { icon: "💳", title: "Buy the guide", desc: "One payment of £19.99 — no subscription, no catches." },
   { icon: "📩", title: "Check your email", desc: "The PDF lands in your inbox instantly — attached, plus a backup link." },
@@ -455,29 +448,6 @@ function EbookInner() {
                   <div className="text-3xl mb-3 mt-1">{s.icon}</div>
                   <h3 className="font-display text-[1rem] text-ink mb-1.5">{s.title}</h3>
                   <p className="text-[0.85rem] text-ink-soft leading-snug">{s.desc}</p>
-                </div>
-              ))}
-            </div>
-          </div>
-        </section>
-
-        {/* Chapters */}
-        <section className="bg-soft-pink py-14 md:py-16">
-          <div className="container max-w-5xl">
-            <div className="flex items-center justify-center gap-3 mb-3">
-              <span className="text-ink/40">↝</span>
-              <h2 className="font-display text-[1.4rem] md:text-[1.7rem] text-ink">Inside the Guide</h2>
-              <span className="text-ink/40">↜</span>
-            </div>
-            <p className="text-center text-[0.9rem] text-ink-soft mb-10">
-              16 pages of everything we teach at studio sessions.
-            </p>
-            <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-4">
-              {CHAPTERS.map((c) => (
-                <div key={c.n} className="bg-white rounded-2xl p-5 border border-ink/5 hover:-translate-y-1 hover:shadow-lg transition-all">
-                  <span className="font-display text-[0.8rem] text-hot-pink">{c.n}</span>
-                  <h3 className="font-display text-[1rem] text-ink mt-1 mb-1.5">{c.title}</h3>
-                  <p className="text-[0.82rem] text-ink-soft leading-snug">{c.desc}</p>
                 </div>
               ))}
             </div>
