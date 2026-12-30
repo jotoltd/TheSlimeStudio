@@ -13,14 +13,20 @@ function checkAdmin(req: NextRequest) {
 const PAY_STATUSES = ["pending", "paid", "unpaid", "refunded", "expired", "cancelled"];
 const FULFILMENT_STATUSES = ["new", "processing", "ready", "completed"];
 
-// GET — all shop orders for the admin dashboard
+// GET — shop orders for the admin dashboard. ?kind=ebook returns only
+// eBook orders (order_number EBOOK-*) so they can be managed separately
+// from physical shop orders; default excludes them.
 export async function GET(req: NextRequest) {
   if (!checkAdmin(req)) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
-  const { data, error } = await supabaseAdmin
-    .from("shop_orders")
-    .select("*")
-    .order("created_at", { ascending: false });
+  const kind = new URL(req.url).searchParams.get("kind");
+  let query = supabaseAdmin.from("shop_orders").select("*");
+  if (kind === "ebook") {
+    query = query.like("order_number", "EBOOK-%");
+  } else {
+    query = query.not("order_number", "like", "EBOOK-%");
+  }
+  const { data, error } = await query.order("created_at", { ascending: false });
 
   if (error) return NextResponse.json({ error: error.message }, { status: 500 });
   return NextResponse.json({ orders: data || [] });

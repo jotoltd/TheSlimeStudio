@@ -10,7 +10,7 @@ const DISMISSED_KEY = "admin_notif_dismissed";
 
 type Notification = {
   id: string;
-  type: "booking" | "cancellation" | "event_booking" | "shop_order" | "gift_card" | "enquiry";
+  type: "booking" | "cancellation" | "event_booking" | "shop_order" | "ebook_order" | "gift_card" | "enquiry";
   title: string;
   detail: string;
   href: string;
@@ -42,7 +42,7 @@ export async function GET(req: Request) {
         .limit(15),
       supabaseAdmin
         .from("shop_orders")
-        .select("id, customer_name, total, payment_status, created_at")
+        .select("id, order_number, customer_name, total, payment_status, created_at")
         .order("created_at", { ascending: false })
         .limit(15),
       supabaseAdmin
@@ -101,12 +101,13 @@ export async function GET(req: Request) {
 
     for (const o of ordersRes.data || []) {
       if (o.payment_status !== "paid") continue;
+      const isEbook = typeof o.order_number === "string" && o.order_number.startsWith("EBOOK-");
       items.push({
         id: `order-${o.id}`,
-        type: "shop_order",
-        title: `Shop order — ${o.customer_name || "Customer"}`,
+        type: isEbook ? "ebook_order" : "shop_order",
+        title: `${isEbook ? "eBook sale" : "Shop order"} — ${o.customer_name || "Customer"}`,
         detail: `£${Number(o.total || 0).toFixed(2)}`,
-        href: `/dashboard/orders?order=${o.id}`,
+        href: `/dashboard/orders?kind=${isEbook ? "ebook" : "shop"}&order=${o.id}`,
         at: o.created_at,
       });
     }

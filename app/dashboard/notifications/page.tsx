@@ -8,7 +8,7 @@ const PAGE_SIZE = 25;
 
 type Notification = {
   id: string;
-  type: "booking" | "cancellation" | "event_booking" | "shop_order" | "gift_card" | "enquiry";
+  type: "booking" | "cancellation" | "event_booking" | "shop_order" | "ebook_order" | "gift_card" | "enquiry";
   title: string;
   detail: string;
   href: string;
@@ -19,6 +19,7 @@ const TYPE_STYLE: Record<Notification["type"], { icon: string; bg: string; label
   booking: { icon: "📅", bg: "bg-sky-blue-light/25", label: "Booking" },
   event_booking: { icon: "🎉", bg: "bg-bright-lavender/30", label: "Event" },
   shop_order: { icon: "🛍️", bg: "bg-aquamarine/40", label: "Shop" },
+  ebook_order: { icon: "📖", bg: "bg-sky-blue-light/25", label: "eBook" },
   gift_card: { icon: "🎁", bg: "bg-[#ff2d78]/10", label: "Gift card" },
   enquiry: { icon: "✉️", bg: "bg-canary-yellow/15", label: "Enquiry" },
   cancellation: { icon: "❌", bg: "bg-red-100", label: "Cancelled" },

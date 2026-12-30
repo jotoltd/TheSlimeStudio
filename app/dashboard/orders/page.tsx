@@ -26,6 +26,7 @@ const fulfilmentLabels: Record<string, string> = {
 export default function OrdersPage() {
   const [orders, setOrders] = useState<ShopOrder[]>([]);
   const [loading, setLoading] = useState(true);
+  const [kind, setKind] = useState<"shop" | "ebook">("shop");
   const [filter, setFilter] = useState<string>("all");
   const [selectedOrder, setSelectedOrder] = useState<ShopOrder | null>(null);
   const [page, setPage] = useState(1);
@@ -34,14 +35,17 @@ export default function OrdersPage() {
   const { toast } = useToast();
 
   useEffect(() => {
-    const f = new URLSearchParams(window.location.search).get("filter");
+    const params = new URLSearchParams(window.location.search);
+    const f = params.get("filter");
     if (f === "to_fulfil") setFilter("to_fulfil");
-    loadOrders();
+    const k = params.get("kind");
+    if (k === "ebook" || k === "shop") setKind(k);
+    loadOrders(k === "ebook" || k === "shop" ? k : "shop");
   }, []);
 
-  async function loadOrders() {
+  async function loadOrders(k: "shop" | "ebook" = kind) {
     setLoading(true);
-    const res = await fetch("/api/admin/orders");
+    const res = await fetch(`/api/admin/orders?kind=${k}`);
     const data = await res.json();
     const rows = (data.orders || []) as ShopOrder[];
     setOrders(rows);
@@ -109,8 +113,18 @@ export default function OrdersPage() {
     setRefunding(false);
   }
 
+  function switchKind(k: "shop" | "ebook") {
+    if (k === kind) return;
+    setKind(k);
+    setFilter("all");
+    setPage(1);
+    setSelectedOrder(null);
+    loadOrders(k);
+  }
+
+  const isEbookOrder = (o: ShopOrder) => o.order_number.startsWith("EBOOK-");
   const needsFulfil = (o: ShopOrder) =>
-    o.payment_status === "paid" && (o.fulfillment_status || "new") !== "completed";
+    !isEbookOrder(o) && o.payment_status === "paid" && (o.fulfillment_status || "new") !== "completed";
   const filtered = filter === "all"
     ? orders
     : filter === "to_fulfil"
@@ -131,7 +145,23 @@ export default function OrdersPage() {
 
   return (
     <div className="py-8 md:py-10 px-5 md:px-10">
-      <PageHeader title="Shop Orders" subtitle="View and manage customer orders from the shop." />
+      <PageHeader
+        title={kind === "ebook" ? "eBook Orders" : "Shop Orders"}
+        subtitle={kind === "ebook" ? "Sales of the Slime Studio at Home Guide PDF — delivered by email." : "View and manage customer orders from the shop."}
+      />
+
+      {/* Order type tabs */}
+      <div className="flex gap-2 mb-6">
+        {([["shop", "Shop Orders"], ["ebook", "eBook Orders"]] as const).map(([k, label]) => (
+          <button
+            key={k}
+            onClick={() => switchKind(k)}
+            className={`px-5 py-2.5 rounded-full text-[0.85rem] font-semibold transition-all ${kind === k ? "bg-sky-blue-light text-ink shadow-sm" : "bg-white text-ink-soft hover:bg-sky-blue-light/20"}`}
+          >
+            {label}
+          </button>
+        ))}
+      </div>
 
       {/* Stats */}
       <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">
@@ -155,7 +185,7 @@ export default function OrdersPage() {
 
       {/* Filter */}
       <div className="flex gap-2 flex-wrap mb-6">
-        {["all", "to_fulfil", "paid", "pending", "expired", "refund_pending", "refunded"].map((f) => (
+        {(kind === "shop" ? ["all", "to_fulfil", "paid", "pending", "expired", "refund_pending", "refunded"] : ["all", "paid", "pending", "expired", "refund_pending", "refunded"]).map((f) => (
           <button
             key={f}
             onClick={() => setFilter(f)}
@@ -181,9 +211,9 @@ export default function OrdersPage() {
                   <th className="pb-3 pr-4">Customer</th>
                   <th className="pb-3 pr-4">Items</th>
                   <th className="pb-3 pr-4">Total</th>
-                  <th className="pb-3 pr-4">Delivery</th>
+                  {kind === "shop" && <th className="pb-3 pr-4">Delivery</th>}
                   <th className="pb-3 pr-4">Status</th>
-                  <th className="pb-3 pr-4">Fulfilment</th>
+                  {kind === "shop" && <th className="pb-3 pr-4">Fulfilment</th>}
                   <th className="pb-3 pr-4">Method</th>
                   <th className="pb-3 pr-4">Date</th>
                   <th className="pb-3">Actions</th>
@@ -199,21 +229,25 @@ export default function OrdersPage() {
                     </td>
                     <td className="py-3 pr-4 text-[0.85rem]">{o.items.length} item{o.items.length === 1 ? "" : "s"}</td>
                     <td className="py-3 pr-4 text-[0.85rem] font-medium">£{Number(o.total).toFixed(2)}</td>
-                    <td className="py-3 pr-4 text-[0.85rem] capitalize">{o.shipping_method === "delivery" ? "Royal Mail" : o.shipping_method}</td>
+                    {kind === "shop" && (
+                      <td className="py-3 pr-4 text-[0.85rem] capitalize">{o.shipping_method === "delivery" ? "Royal Mail" : o.shipping_method}</td>
+                    )}
                     <td className="py-3 pr-4">
                       <span className={`px-3 py-1 rounded-full text-[0.75rem] font-medium capitalize ${statusColors[o.payment_status] || "bg-gray-100 text-gray-500"}`}>
                         {o.payment_status === "refund_pending" ? "refund pending" : o.payment_status}
                       </span>
                     </td>
-                    <td className="py-3 pr-4">
-                      {o.payment_status === "paid" ? (
-                        <span className={`px-3 py-1 rounded-full text-[0.75rem] font-medium ${fulfilmentColors[o.fulfillment_status || "new"] || "bg-gray-100 text-gray-500"}`}>
-                          {fulfilmentLabels[o.fulfillment_status || "new"] || o.fulfillment_status}
-                        </span>
-                      ) : (
-                        <span className="text-ink/30 text-[0.75rem]">—</span>
-                      )}
-                    </td>
+                    {kind === "shop" && (
+                      <td className="py-3 pr-4">
+                        {o.payment_status === "paid" ? (
+                          <span className={`px-3 py-1 rounded-full text-[0.75rem] font-medium ${fulfilmentColors[o.fulfillment_status || "new"] || "bg-gray-100 text-gray-500"}`}>
+                            {fulfilmentLabels[o.fulfillment_status || "new"] || o.fulfillment_status}
+                          </span>
+                        ) : (
+                          <span className="text-ink/30 text-[0.75rem]">—</span>
+                        )}
+                      </td>
+                    )}
                     <td className="py-3 pr-4">
                       <PaymentMethodBadge reference={o.stripe_session_id} />
                     </td>
@@ -264,6 +298,9 @@ export default function OrdersPage() {
                 {selectedOrder.shipping_method === "delivery" && selectedOrder.shipping_address && (
                   <div><strong>Address:</strong> {selectedOrder.shipping_address}{selectedOrder.shipping_city ? `, ${selectedOrder.shipping_city}` : ""}{selectedOrder.shipping_postcode ? `, ${selectedOrder.shipping_postcode}` : ""}</div>
                 )}
+                {isEbookOrder(selectedOrder) && selectedOrder.payment_status === "paid" && (
+                  <p className="text-[0.8rem] text-green-700 mt-2">✓ Download email sent automatically — the buyer has the PDF attached plus a 7-day backup link.</p>
+                )}
                 {selectedOrder.notes && <div><strong>Notes:</strong> {selectedOrder.notes}</div>}
                 {selectedOrder.rm_shipment?.orderIdentifier != null && (
                   <div>
@@ -304,8 +341,8 @@ export default function OrdersPage() {
               <div className="flex justify-between font-display text-[1.1rem] pt-1"><span>Total</span><span>£{Number(selectedOrder.total).toFixed(2)}</span></div>
             </div>
 
-            {/* Fulfilment workflow */}
-            {selectedOrder.payment_status === "paid" && (
+            {/* Fulfilment workflow — physical orders only; eBooks deliver by email */}
+            {selectedOrder.payment_status === "paid" && !isEbookOrder(selectedOrder) && (
               <div className="mt-6">
                 <label className="block text-sm font-medium mb-2">Fulfilment</label>
                 <div className="flex gap-2 flex-wrap">
