@@ -281,7 +281,7 @@ function EbookInner() {
                     disabled={loading}
                     className="w-full rounded-full bg-gradient-to-r from-amber-400 via-hot-pink to-fuchsia-500 text-white font-bold py-4 text-lg shadow-lg shadow-hot-pink/30 hover:shadow-xl hover:-translate-y-0.5 transition-all disabled:opacity-60 disabled:hover:translate-y-0"
                   >
-                    {loading ? "Loading payment form…" : `Buy Now — £${PRICE.toFixed(2)}`}
+                    {loading ? "One moment…" : `Buy Now — £${PRICE.toFixed(2)}`}
                   </button>
                   <p className="text-center text-xs text-ink-soft">
                     Secure payment · Card, Apple Pay & Google Pay accepted

@@ -146,7 +146,7 @@ export default function InlinePayment({
 
   if (!stripe || !clientSecret) {
     return (
-      <div className="py-8 text-center text-ink-soft text-sm">Loading payment form...</div>
+      <div className="py-8 text-center text-ink-soft text-sm">Loading secure payment…</div>
     );
   }
 
