@@ -2,11 +2,13 @@
 
 import { useEffect, useRef, useState, Suspense } from "react";
 import Link from "next/link";
+import Image from "next/image";
 import { useSearchParams } from "next/navigation";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
 import PageSkeleton from "@/components/PageSkeleton";
 import InlinePayment from "@/components/InlinePayment";
+import Testimonials from "@/components/Testimonials";
 import { supabase } from "@/lib/supabase";
 import { getAdSource, getGclid, getMetaCookies, trackPurchase, trackInitiateCheckout } from "@/lib/ad-tracking";
 
@@ -14,11 +16,88 @@ const PRICE = 19.99;
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 const PERKS = [
-  "Step-by-step slime recipes you can make in your own kitchen",
-  "Full ingredients list with where to buy everything",
-  "Pro tips and troubleshooting from studio sessions",
-  "16-page PDF — yours forever, download instantly",
+  { icon: "🧪", title: "Recipes that actually work", desc: "Tested slime recipes from the studio — fluffy, clear, butter, cloud and more." },
+  { icon: "🛒", title: "Full ingredients list", desc: "Every ingredient listed with where to buy it — no guessing, no failed shops." },
+  { icon: "📖", title: "Step-by-step photos", desc: "Follow along page by page, exactly like we do it at the studio." },
+  { icon: "🔧", title: "Troubleshooting guide", desc: "Too sticky? Too runny? Fixes for every common slime problem." },
+  { icon: "✨", title: "Pro studio tips", desc: "The little tricks that make slime look (and feel) professional." },
+  { icon: "📄", title: "Keep it forever", desc: "16-page PDF — download once, make slime for years to come." },
 ];
+
+const CHAPTERS = [
+  { n: "01", title: "Slime Basics", desc: "What slime actually is, the core ingredients, and how to set up your kitchen station." },
+  { n: "02", title: "The Recipes", desc: "Step-by-step builds for every classic texture — with exact measurements that work." },
+  { n: "03", title: "Make It Yours", desc: "Add-ins, colours, scents and texture hacks to customise every batch." },
+  { n: "04", title: "Fixes & Care", desc: "Troubleshooting sticky, runny or stiff slime — plus how to store it so it lasts." },
+];
+
+const FAQS = [
+  { q: "How do I get the eBook after paying?", a: "Instantly. The PDF is attached to your confirmation email — plus a backup download link valid for 7 days. Check spam if it doesn't arrive within a few minutes." },
+  { q: "What format is it?", a: "A 16-page PDF you can read on any phone, tablet or computer — and print out for the kitchen wall if you like." },
+  { q: "Is it suitable for kids?", a: "The recipes are designed to be made together with adult supervision. Slime contains small-part ingredients, so under-3s shouldn't handle it — same rule as our studio sessions." },
+  { q: "Can I get a refund?", a: "Because it's an instant digital download, purchases are non-refundable — but if anything goes wrong with your download, email us and we'll sort it out straight away." },
+  { q: "Can I buy it as a gift?", a: "Yes! Just buy it with your own email and forward the confirmation email — or pair it with a Slime Studio gift card for the full experience." },
+];
+
+function BookMockup() {
+  return (
+    <div className="relative mx-auto w-60 sm:w-72">
+      {/* Back cover / shadow stack */}
+      <div className="absolute inset-0 translate-x-3 translate-y-3 rounded-2xl bg-gradient-to-br from-bright-lavender/60 to-hot-pink/40 rotate-2" />
+      <div className="absolute inset-0 translate-x-1.5 translate-y-1.5 rounded-2xl bg-white/70 -rotate-1" />
+      {/* Front cover */}
+      <div className="relative aspect-[3/4] rounded-2xl overflow-hidden shadow-2xl shadow-ink/25 bg-gradient-to-br from-bright-lavender via-sky-blue-light to-bright-lavender ring-1 ring-ink/10">
+        <Image
+          src="/images/slime_mixing.jpg.jpeg"
+          alt="Slime being mixed at The Slime Studio"
+          fill
+          sizes="(max-width: 640px) 240px, 288px"
+          className="object-cover opacity-85"
+          priority
+        />
+        <div className="absolute inset-0 bg-gradient-to-t from-[#2b2350]/95 via-[#2b2350]/45 to-[#2b2350]/10" />
+        <div className="absolute top-5 inset-x-0 text-center">
+          <p className="text-white/85 text-[0.65rem] uppercase tracking-[0.25em]">The Slime Studio</p>
+        </div>
+        <div className="absolute inset-x-0 bottom-0 p-6 text-center">
+          <div className="w-10 h-10 mx-auto mb-3 rounded-full bg-white/15 backdrop-blur flex items-center justify-center text-xl">🫧</div>
+          <h1 className="font-display text-white text-2xl sm:text-[1.7rem] leading-tight">
+            The Slime Studio<br />at Home Guide
+          </h1>
+          <p className="text-white/80 text-[0.8rem] mt-2">Make amazing slime in your own kitchen</p>
+          <div className="mt-4 inline-flex items-center gap-1 rounded-full bg-white/15 backdrop-blur px-3 py-1 text-[0.7rem] text-white font-medium">
+            16-page PDF · Instant download
+          </div>
+        </div>
+      </div>
+      {/* Floating recipe card */}
+      <div className="absolute -right-6 sm:-right-10 top-8 bg-white rounded-2xl shadow-xl shadow-ink/15 px-4 py-3 -rotate-6 w-36 sm:w-40">
+        <p className="text-[0.6rem] uppercase tracking-wider text-ink-soft mb-1">Today&apos;s recipe</p>
+        <p className="font-display text-[0.85rem] text-ink leading-tight">Cloud Slime</p>
+        <div className="mt-2 space-y-1">
+          {["Glue", "Foam beads", "Activator"].map((i) => (
+            <div key={i} className="flex items-center gap-1.5 text-[0.65rem] text-ink-soft">
+              <span className="w-2.5 h-2.5 rounded-sm bg-sky-blue-light/50" /> {i}
+            </div>
+          ))}
+        </div>
+      </div>
+      {/* Floating rating card */}
+      <div className="absolute -left-4 sm:-left-8 bottom-16 bg-white rounded-2xl shadow-xl shadow-ink/15 px-4 py-3 rotate-3">
+        <div className="flex gap-0.5 text-amber-400 text-sm">★★★★★</div>
+        <p className="text-[0.7rem] text-ink-soft mt-1">Loved by studio slime makers</p>
+      </div>
+    </div>
+  );
+}
+
+function CheckoutCard({ step, children }: { step: string; children: React.ReactNode }) {
+  return (
+    <div className="bg-white rounded-3xl p-6 md:p-8 shadow-xl shadow-ink/10 ring-1 ring-ink/[0.06]">
+      {children}
+    </div>
+  );
+}
 
 function EbookInner() {
   const searchParams = useSearchParams();
@@ -37,6 +116,7 @@ function EbookInner() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const handledReturn = useRef(false);
+  const buyRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
     supabase.from("site_settings").select("payment_provider").eq("id", 1).single().then(({ data }) => {
@@ -70,12 +150,9 @@ function EbookInner() {
     const data = await res.json();
     if (res.ok && data.ok) {
       setOrderNumber(data.orderNumber || "");
-      setStep("done");
-    } else {
-      // Payment succeeded but confirm raced the webhook — still show success,
-      // the email is on its way either way.
-      setStep("done");
     }
+    // Payment succeeded — show success either way; the email is on its way.
+    setStep("done");
   }
 
   async function handleSubmit(e: React.FormEvent) {
@@ -143,6 +220,7 @@ function EbookInner() {
       setPublishableKey(modeData.publishableKey || "");
       setStep("payment");
       setLoading(false);
+      buyRef.current?.scrollIntoView({ behavior: "smooth", block: "center" });
     } catch {
       setError("Something went wrong — please try again");
       setLoading(false);
@@ -150,155 +228,291 @@ function EbookInner() {
   }
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-sky-blue-light/20 via-card to-bright-lavender/20">
+    <div className="min-h-screen bg-pagebg">
       <Navbar />
 
-      <main className="max-w-5xl mx-auto px-4 py-12 sm:py-16">
-        {cancelled && step === "form" && (
-          <div className="mb-8 rounded-xl bg-amber-50 border border-amber-200 text-amber-800 px-4 py-3 text-sm text-center">
-            Checkout was cancelled — no payment was taken. Your eBook is still here whenever you're ready.
+      {/* Hero */}
+      <div className="relative w-full aspect-[16/8] md:aspect-[16/6] overflow-hidden bg-ink">
+        <Image
+          src="/images/slime_mixing.jpg.jpeg"
+          alt="Hands mixing colourful slime at The Slime Studio"
+          fill
+          priority
+          sizes="100vw"
+          className="object-cover"
+        />
+        <div className="absolute inset-0 bg-gradient-to-t from-[#2b2350]/85 via-[#2b2350]/40 to-[#2b2350]/20" />
+        <div className="absolute inset-x-0 bottom-0 pb-10 md:pb-14 px-4 text-center">
+          <p className="text-white/80 text-[0.75rem] uppercase tracking-[0.25em] mb-2">Digital eBook · Instant download</p>
+          <h1 className="font-display text-[2rem] md:text-[3.2rem] text-white leading-tight mb-3">
+            Make Amazing Slime<br className="hidden sm:block" /> at Home
+          </h1>
+          <p className="text-white/85 text-[0.95rem] md:text-[1.1rem] max-w-xl mx-auto mb-5">
+            The Slime Studio at Home Guide — every recipe, ingredient and pro tip from the studio, in your kitchen.
+          </p>
+          <div className="flex flex-wrap items-center justify-center gap-3">
+            <span className="inline-flex items-center gap-2 rounded-full bg-white/15 backdrop-blur px-5 py-2.5 text-white text-[0.9rem] font-semibold">
+              <span className="text-amber-300">★★★★★</span> £{PRICE.toFixed(2)}
+            </span>
+            <a href="#buy" className="btn-primary btn-book-now">
+              Get the eBook
+            </a>
           </div>
-        )}
+        </div>
+      </div>
 
-        <div className="grid md:grid-cols-2 gap-10 items-start">
-          {/* Book mockup */}
-          <div className="flex flex-col items-center">
-            <div className="relative w-64 sm:w-72 aspect-[3/4] rounded-2xl shadow-2xl overflow-hidden bg-gradient-to-br from-bright-lavender via-sky-blue-light to-bright-lavender">
-              <img
-                src="/images/slime_mixing.jpg.jpeg"
-                alt="Slime being mixed at The Slime Studio"
-                className="absolute inset-0 w-full h-full object-cover opacity-80"
-              />
-              <div className="absolute inset-0 bg-gradient-to-t from-[#2b2350]/90 via-[#2b2350]/40 to-transparent" />
-              <div className="absolute inset-x-0 bottom-0 p-6 text-center">
-                <p className="text-white/80 text-[0.7rem] uppercase tracking-[0.2em] mb-2">The Slime Studio</p>
-                <h1 className="font-display text-white text-2xl sm:text-3xl leading-tight">
-                  The Slime Studio<br />at Home Guide
-                </h1>
-                <p className="text-white/80 text-sm mt-2">Make amazing slime in your own kitchen</p>
+      <main>
+        {/* Product + buy box */}
+        <section id="buy" className="section px-4 scroll-mt-20">
+          <div className="container max-w-6xl">
+            {cancelled && step === "form" && (
+              <div className="mb-8 rounded-xl bg-amber-50 border border-amber-200 text-amber-800 px-4 py-3 text-sm text-center max-w-2xl mx-auto">
+                Checkout was cancelled — no payment was taken. Your eBook is still here whenever you're ready.
               </div>
-            </div>
-            <p className="mt-4 text-ink-soft text-sm">16-page PDF · Instant email delivery</p>
-          </div>
+            )}
 
-          {/* Sales + checkout */}
-          <div>
-            {step === "done" ? (
-              <div className="bg-white rounded-3xl p-8 shadow-xl shadow-ink/10 ring-1 ring-ink/[0.06] text-center">
-                <div className="w-16 h-16 rounded-full bg-aquamarine/30 flex items-center justify-center mx-auto mb-6">
-                  <span className="text-3xl">✓</span>
+            <div className="grid lg:grid-cols-[1fr_1.1fr] gap-10 lg:gap-14 items-start">
+              {/* Left — visual */}
+              <div className="pt-6 lg:pt-10">
+                <BookMockup />
+                <div className="mt-16 lg:mt-24 grid grid-cols-3 gap-3 text-center max-w-sm mx-auto">
+                  {[
+                    ["16", "pages of slime gold"],
+                    ["£19.99", "one-time price"],
+                    ["∞", "slime for life"],
+                  ].map(([big, small]) => (
+                    <div key={small}>
+                      <div className="font-display text-2xl text-ink">{big}</div>
+                      <div className="text-[0.7rem] text-ink-soft mt-0.5">{small}</div>
+                    </div>
+                  ))}
                 </div>
-                <h2 className="font-display text-2xl text-ink mb-3">You're all set!</h2>
-                <p className="text-ink-soft mb-2">
-                  Thanks for buying The Slime Studio at Home Guide{orderNumber ? ` (${orderNumber})` : ""}.
-                </p>
-                <p className="text-ink-soft mb-6">
-                  Your download link is on its way to <strong className="text-ink">{email}</strong> — it should arrive within a minute.
-                </p>
-                <Link
-                  href="/"
-                  className="inline-block rounded-full bg-sky-blue-light text-ink font-semibold px-8 py-3 hover:opacity-90 transition-opacity"
-                >
-                  Back to the studio
-                </Link>
               </div>
-            ) : step === "payment" ? (
-              <div className="bg-white rounded-3xl p-5 md:p-8 shadow-xl shadow-ink/10 ring-1 ring-ink/[0.06]">
-                <h2 className="font-display text-lg md:text-xl mb-2 text-center">Complete Your Payment</h2>
-                <p className="text-sm text-ink-soft text-center mb-1">
-                  <strong className="text-ink">The Slime Studio at Home Guide</strong> (PDF eBook) · <strong className="text-ink">£{PRICE.toFixed(2)}</strong>
-                </p>
-                <p className="text-[0.8rem] text-ink-soft text-center mb-5">
-                  Download link will be emailed to <strong className="text-ink">{email}</strong>
-                </p>
-                <InlinePayment
-                  clientSecret={clientSecret}
-                  publishableKey={publishableKey}
-                  amount={PRICE}
-                  email={email}
-                  onSuccess={() => {
-                    trackPurchase(PRICE, "GBP", paymentIntentId, email);
-                    confirmIntent(paymentIntentId);
-                  }}
-                  onCancel={() => setStep("form")}
-                />
-              </div>
-            ) : (
-              <>
-                <p className="text-[0.8rem] uppercase tracking-[0.15em] text-ink-soft mb-2">Digital eBook</p>
-                <h2 className="font-display text-3xl sm:text-4xl text-ink mb-3">Make Slime at Home</h2>
-                <p className="text-ink-soft leading-relaxed mb-6">
-                  Take the magic of the studio home with you. Our step-by-step guide walks you through
-                  everything you need to create amazing slime in your own kitchen — no studio visit required.
+
+              {/* Right — pitch + checkout */}
+              <div ref={buyRef}>
+                <p className="text-[0.8rem] uppercase tracking-[0.15em] text-ink-soft mb-2">What's inside</p>
+                <h2 className="font-display text-[1.6rem] md:text-[2rem] text-ink mb-4 leading-tight">
+                  Everything you need to make studio-quality slime at home
+                </h2>
+                <p className="text-ink-soft leading-relaxed mb-7">
+                  We've packed everything we teach at studio sessions into one easy guide — so you can
+                  skip the guesswork and get squishy on your first try.
                 </p>
 
-                <ul className="space-y-3 mb-8">
+                <ul className="grid sm:grid-cols-2 gap-3 mb-8">
                   {PERKS.map((perk) => (
-                    <li key={perk} className="flex items-start gap-3 text-ink">
-                      <span className="mt-0.5 flex-shrink-0 w-5 h-5 rounded-full bg-bright-lavender/40 flex items-center justify-center text-[0.7rem]">✓</span>
-                      <span className="text-[0.95rem]">{perk}</span>
+                    <li key={perk.title} className="flex items-start gap-3 bg-white/70 rounded-2xl p-4 border border-ink/5">
+                      <span className="text-xl leading-none mt-0.5">{perk.icon}</span>
+                      <span>
+                        <span className="block font-display text-[0.9rem] text-ink">{perk.title}</span>
+                        <span className="block text-[0.8rem] text-ink-soft mt-0.5 leading-snug">{perk.desc}</span>
+                      </span>
                     </li>
                   ))}
                 </ul>
 
-                <div className="flex items-baseline gap-3 mb-6">
-                  <span className="font-display text-4xl text-ink">£{PRICE.toFixed(2)}</span>
-                  <span className="text-ink-soft text-sm">one-time payment · instant download</span>
-                </div>
-
-                <form onSubmit={handleSubmit} className="space-y-4">
-                  <div>
-                    <label htmlFor="ebook-name" className="block text-sm font-medium text-ink mb-1">Your name</label>
-                    <input
-                      id="ebook-name"
-                      type="text"
-                      value={name}
-                      onChange={(e) => setName(e.target.value)}
-                      placeholder="e.g. Jane Smith"
-                      className="w-full rounded-xl border border-ink/15 bg-white px-4 py-3 text-ink focus:outline-none focus:ring-2 focus:ring-bright-lavender"
-                      autoComplete="name"
+                {step === "done" ? (
+                  <CheckoutCard step="done">
+                    <div className="text-center py-4">
+                      <div className="w-16 h-16 rounded-full bg-aquamarine/30 flex items-center justify-center mx-auto mb-6">
+                        <span className="text-3xl">✓</span>
+                      </div>
+                      <h3 className="font-display text-2xl text-ink mb-3">You're all set!</h3>
+                      <p className="text-ink-soft mb-2">
+                        Thanks for buying The Slime Studio at Home Guide{orderNumber ? ` (${orderNumber})` : ""}.
+                      </p>
+                      <p className="text-ink-soft mb-6">
+                        Your PDF is attached to the confirmation email going to <strong className="text-ink">{email}</strong> — plus a backup download link valid for 7 days.
+                      </p>
+                      <Link
+                        href="/"
+                        className="inline-block rounded-full bg-sky-blue-light text-ink font-semibold px-8 py-3 hover:opacity-90 transition-opacity"
+                      >
+                        Back to the studio
+                      </Link>
+                    </div>
+                  </CheckoutCard>
+                ) : step === "payment" ? (
+                  <CheckoutCard step="payment">
+                    <h3 className="font-display text-lg md:text-xl mb-1 text-center">Complete Your Payment</h3>
+                    <p className="text-sm text-ink-soft text-center mb-1">
+                      <strong className="text-ink">The Slime Studio at Home Guide</strong> (PDF eBook) · <strong className="text-ink">£{PRICE.toFixed(2)}</strong>
+                    </p>
+                    <p className="text-[0.8rem] text-ink-soft text-center mb-5">
+                      Your PDF will be emailed to <strong className="text-ink">{email}</strong> instantly
+                    </p>
+                    <InlinePayment
+                      clientSecret={clientSecret}
+                      publishableKey={publishableKey}
+                      amount={PRICE}
+                      email={email}
+                      onSuccess={() => {
+                        trackPurchase(PRICE, "GBP", paymentIntentId, email);
+                        confirmIntent(paymentIntentId);
+                      }}
+                      onCancel={() => setStep("form")}
                     />
-                  </div>
-                  <div>
-                    <label htmlFor="ebook-email" className="block text-sm font-medium text-ink mb-1">Email address</label>
-                    <input
-                      id="ebook-email"
-                      type="email"
-                      value={email}
-                      onChange={(e) => setEmail(e.target.value)}
-                      placeholder="you@example.com"
-                      className="w-full rounded-xl border border-ink/15 bg-white px-4 py-3 text-ink focus:outline-none focus:ring-2 focus:ring-bright-lavender"
-                      autoComplete="email"
-                      required
-                    />
-                    <p className="mt-1 text-xs text-ink-soft">Your download link is sent here instantly after payment.</p>
-                  </div>
+                  </CheckoutCard>
+                ) : (
+                  <CheckoutCard step="form">
+                    <div className="flex items-baseline justify-between mb-5">
+                      <div>
+                        <div className="font-display text-2xl text-ink">£{PRICE.toFixed(2)}</div>
+                        <div className="text-[0.8rem] text-ink-soft">one-time · instant PDF download</div>
+                      </div>
+                      <div className="text-right text-[0.75rem] text-ink-soft leading-tight">
+                        <div className="flex gap-0.5 text-amber-400 justify-end">★★★★★</div>
+                        <div className="mt-1">Secure checkout</div>
+                      </div>
+                    </div>
 
-                  {error && <p className="text-sm text-red-600">{error}</p>}
+                    <form onSubmit={handleSubmit} className="space-y-3.5">
+                      <input
+                        type="text"
+                        value={name}
+                        onChange={(e) => setName(e.target.value)}
+                        placeholder="Your name"
+                        autoComplete="name"
+                        className="w-full rounded-xl border border-ink/15 bg-pagebg px-4 py-3 text-ink focus:outline-none focus:ring-2 focus:ring-sky-blue-light"
+                      />
+                      <input
+                        type="email"
+                        value={email}
+                        onChange={(e) => setEmail(e.target.value)}
+                        placeholder="Email address — your download goes here"
+                        autoComplete="email"
+                        required
+                        className="w-full rounded-xl border border-ink/15 bg-pagebg px-4 py-3 text-ink focus:outline-none focus:ring-2 focus:ring-sky-blue-light"
+                      />
 
-                  <button
-                    type="submit"
-                    disabled={loading}
-                    className="w-full rounded-full bg-gradient-to-r from-amber-400 via-hot-pink to-fuchsia-500 text-white font-bold py-4 text-lg shadow-lg shadow-hot-pink/30 hover:shadow-xl hover:-translate-y-0.5 transition-all disabled:opacity-60 disabled:hover:translate-y-0"
-                  >
-                    {loading ? "One moment…" : `Buy Now — £${PRICE.toFixed(2)}`}
-                  </button>
-                  <p className="text-center text-xs text-ink-soft">
-                    Secure payment · Card, Apple Pay & Google Pay accepted
-                  </p>
-                </form>
+                      {error && <p className="text-sm text-red-600">{error}</p>}
 
-                <p className="mt-6 text-sm text-ink-soft">
+                      <button
+                        type="submit"
+                        disabled={loading}
+                        className="w-full rounded-full bg-gradient-to-r from-amber-400 via-hot-pink to-fuchsia-500 text-white font-bold py-4 text-lg shadow-lg shadow-hot-pink/30 hover:shadow-xl hover:-translate-y-0.5 transition-all disabled:opacity-60 disabled:hover:translate-y-0"
+                      >
+                        {loading ? "One moment…" : `Get the eBook — £${PRICE.toFixed(2)}`}
+                      </button>
+                      <p className="text-center text-[0.75rem] text-ink-soft">
+                        Card, Apple Pay & Google Pay · PDF attached to your email instantly
+                      </p>
+                    </form>
+                  </CheckoutCard>
+                )}
+
+                <p className="mt-5 text-center text-sm text-ink-soft">
                   Rather make it in person?{" "}
                   <Link href="/booking" className="text-hot-pink font-medium hover:underline">
                     Book a slime making session →
                   </Link>
                 </p>
-              </>
-            )}
+              </div>
+            </div>
           </div>
-        </div>
+        </section>
+
+        {/* Chapters */}
+        <section className="bg-soft-pink py-14 md:py-16">
+          <div className="container max-w-5xl">
+            <div className="flex items-center justify-center gap-3 mb-3">
+              <span className="text-ink/40">↝</span>
+              <h2 className="font-display text-[1.4rem] md:text-[1.7rem] text-ink">Inside the Guide</h2>
+              <span className="text-ink/40">↜</span>
+            </div>
+            <p className="text-center text-[0.9rem] text-ink-soft mb-10">
+              16 pages of everything we teach at studio sessions.
+            </p>
+            <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-4">
+              {CHAPTERS.map((c) => (
+                <div key={c.n} className="bg-white rounded-2xl p-5 border border-ink/5 hover:-translate-y-1 hover:shadow-lg transition-all">
+                  <span className="font-display text-[0.8rem] text-hot-pink">{c.n}</span>
+                  <h3 className="font-display text-[1rem] text-ink mt-1 mb-1.5">{c.title}</h3>
+                  <p className="text-[0.82rem] text-ink-soft leading-snug">{c.desc}</p>
+                </div>
+              ))}
+            </div>
+          </div>
+        </section>
+
+        {/* Reviews */}
+        <Testimonials showCta={false} />
+
+        {/* FAQ */}
+        <section className="section px-4">
+          <div className="container max-w-2xl">
+            <div className="flex items-center justify-center gap-3 mb-8">
+              <span className="text-ink/40">↝</span>
+              <h2 className="font-display text-[1.4rem] md:text-[1.7rem] text-ink">Before You Buy</h2>
+              <span className="text-ink/40">↜</span>
+            </div>
+            <div className="space-y-3">
+              {FAQS.map((f) => (
+                <details key={f.q} className="bg-white rounded-2xl border border-ink/5 px-5 py-4 group">
+                  <summary className="font-display text-[0.95rem] text-ink cursor-pointer list-none flex items-center justify-between gap-3">
+                    {f.q}
+                    <span className="text-ink-soft group-open:rotate-45 transition-transform text-lg leading-none">+</span>
+                  </summary>
+                  <p className="text-[0.9rem] text-ink-soft leading-relaxed mt-3">{f.a}</p>
+                </details>
+              ))}
+            </div>
+          </div>
+        </section>
+
+        {/* Cross-sell */}
+        <section className="section px-4">
+          <div className="container max-w-4xl">
+            <div className="grid sm:grid-cols-2 gap-4">
+              <Link href="/booking" className="group bg-white rounded-3xl p-6 border border-ink/5 hover:shadow-xl hover:-translate-y-1 transition-all">
+                <div className="text-3xl mb-3">🫧</div>
+                <h3 className="font-display text-[1.1rem] text-ink mb-1.5">Prefer to make it in person?</h3>
+                <p className="text-[0.88rem] text-ink-soft leading-snug mb-3">
+                  Book a studio session — all the mess, none of the washing up. £15 per person.
+                </p>
+                <span className="text-[0.85rem] font-semibold text-hot-pink group-hover:underline">Book a session →</span>
+              </Link>
+              <Link href="/gift-card" className="group bg-white rounded-3xl p-6 border border-ink/5 hover:shadow-xl hover:-translate-y-1 transition-all">
+                <div className="text-3xl mb-3">🎁</div>
+                <h3 className="font-display text-[1.1rem] text-ink mb-1.5">Buying it as a gift?</h3>
+                <p className="text-[0.88rem] text-ink-soft leading-snug mb-3">
+                  Pair the eBook with a Slime Studio gift card — the perfect pressie, delivered by email.
+                </p>
+                <span className="text-[0.85rem] font-semibold text-hot-pink group-hover:underline">Get a gift card →</span>
+              </Link>
+            </div>
+          </div>
+        </section>
+
+        {/* Final CTA */}
+        <section className="container my-6 md:my-14 px-4">
+          <div className="bg-gradient-to-r from-hot-pink to-fuchsia-500 rounded-3xl p-8 md:p-12 text-center">
+            <h2 className="font-display text-[1.5rem] md:text-[2.2rem] mb-3 text-on-accent">
+              Ready to get squishy at home?
+            </h2>
+            <p className="text-white/90 text-[0.95rem] md:text-[1.05rem] mb-6">
+              £{PRICE.toFixed(2)} · 16-page PDF · instant email delivery · yours forever
+            </p>
+            <a href="#buy" className="inline-block rounded-full bg-white text-hot-pink font-bold px-10 py-4 text-lg hover:bg-white/90 transition-colors">
+              Get the eBook — £{PRICE.toFixed(2)}
+            </a>
+          </div>
+        </section>
       </main>
+
+      {/* Sticky mobile buy bar */}
+      {step === "form" && (
+        <div className="fixed bottom-0 inset-x-0 z-40 md:hidden bg-white/95 backdrop-blur border-t border-ink/10 px-4 py-3 flex items-center justify-between gap-3">
+          <div>
+            <div className="font-display text-lg text-ink leading-none">£{PRICE.toFixed(2)}</div>
+            <div className="text-[0.7rem] text-ink-soft">Slime at Home Guide · PDF</div>
+          </div>
+          <a href="#buy" className="rounded-full bg-gradient-to-r from-amber-400 via-hot-pink to-fuchsia-500 text-white font-bold px-6 py-3 text-sm shadow-lg shadow-hot-pink/30">
+            Buy Now
+          </a>
+        </div>
+      )}
 
       <Footer />
     </div>
