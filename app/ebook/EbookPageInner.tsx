@@ -132,15 +132,8 @@ function EbookInner() {
   const [orderNumber, setOrderNumber] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
-  const [giftCardOpen, setGiftCardOpen] = useState(false);
-  const [giftCardInput, setGiftCardInput] = useState("");
-  const [giftCard, setGiftCard] = useState<{ code: string; balance: number; cover: number } | null>(null);
-  const [giftCardError, setGiftCardError] = useState("");
-  const [giftCardChecking, setGiftCardChecking] = useState(false);
   const handledReturn = useRef(false);
   const buyRef = useRef<HTMLDivElement | null>(null);
-
-  const payable = Math.max(0, PRICE - (giftCard?.cover || 0));
 
   useEffect(() => {
     supabase.from("site_settings").select("payment_provider").eq("id", 1).single().then(({ data }) => {
@@ -179,31 +172,6 @@ function EbookInner() {
     setStep("done");
   }
 
-  async function applyGiftCard() {
-    const code = giftCardInput.trim().toUpperCase();
-    if (!code) return;
-    setGiftCardError("");
-    setGiftCardChecking(true);
-    try {
-      const res = await fetch(`/api/gift-card-redeem?code=${encodeURIComponent(code)}`);
-      const data = await res.json();
-      if (!res.ok || !data.valid) {
-        setGiftCardError(data.error || "Gift card not found");
-      } else {
-        const balance = Number(data.balance) || 0;
-        const cover = Math.min(balance, PRICE);
-        if (cover <= 0) {
-          setGiftCardError("That gift card has no balance left");
-        } else {
-          setGiftCard({ code, balance, cover });
-        }
-      }
-    } catch {
-      setGiftCardError("Could not check that code — please try again");
-    }
-    setGiftCardChecking(false);
-  }
-
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     setError("");
@@ -229,19 +197,11 @@ function EbookInner() {
             name: name.trim(),
             email: email.trim(),
             paymentMethod: "sumup",
-            giftCardCode: giftCard?.code || null,
             adSource: getAdSource(),
             gclid: getGclid(),
           }),
         });
         const data = await res.json();
-        if (data.free) {
-          setOrderNumber(data.orderNumber || "");
-          trackPurchase(0, "GBP", data.orderNumber, email.trim());
-          setStep("done");
-          setLoading(false);
-          return;
-        }
         if (!res.ok || !data.url) {
           setError(data.error || "Something went wrong — please try again");
           setLoading(false);
@@ -258,20 +218,12 @@ function EbookInner() {
         body: JSON.stringify({
           name: name.trim(),
           email: email.trim(),
-          giftCardCode: giftCard?.code || null,
           adSource: getAdSource(),
           gclid: getGclid(),
           ...getMetaCookies(),
         }),
       });
       const data = await res.json();
-      if (data.free) {
-        setOrderNumber(data.orderNumber || "");
-        trackPurchase(0, "GBP", data.orderNumber, email.trim());
-        setStep("done");
-        setLoading(false);
-        return;
-      }
       if (!res.ok || !data.clientSecret) {
         setError(data.error || "Something went wrong — please try again");
         setLoading(false);
@@ -402,7 +354,7 @@ function EbookInner() {
                   <CheckoutCard>
                     <h3 className="font-display text-lg md:text-xl mb-1 text-center">Complete Your Payment</h3>
                     <p className="text-sm text-ink-soft text-center mb-1">
-                      <strong className="text-ink">The Slime Studio at Home Guide</strong> (PDF eBook) · <strong className="text-ink">£{payable.toFixed(2)}</strong>
+                      <strong className="text-ink">The Slime Studio at Home Guide</strong> (PDF eBook) · <strong className="text-ink">£{PRICE.toFixed(2)}</strong>
                     </p>
                     <p className="text-[0.8rem] text-ink-soft text-center mb-5">
                       Your PDF will be emailed to <strong className="text-ink">{email}</strong> instantly
@@ -410,10 +362,10 @@ function EbookInner() {
                     <InlinePayment
                       clientSecret={clientSecret}
                       publishableKey={publishableKey}
-                      amount={payable}
+                      amount={PRICE}
                       email={email}
                       onSuccess={() => {
-                        trackPurchase(payable, "GBP", paymentIntentId, email);
+                        trackPurchase(PRICE, "GBP", paymentIntentId, email);
                         confirmIntent(paymentIntentId);
                       }}
                       onCancel={() => setStep("form")}
@@ -425,13 +377,6 @@ function EbookInner() {
                       <div>
                         <div className="font-display text-2xl text-ink">£{PRICE.toFixed(2)}</div>
                         <div className="text-[0.8rem] text-ink-soft">one-time · instant PDF download</div>
-                        {giftCard && (
-                          <div className="text-[0.8rem] text-green-700 mt-1">
-                            Gift card −£{giftCard.cover.toFixed(2)}
-                            {payable > 0 && <span className="text-ink-soft"> · you pay £{payable.toFixed(2)}</span>}
-                            {payable === 0 && <span> · free!</span>}
-                          </div>
-                        )}
                       </div>
                       <div className="text-right text-[0.75rem] text-ink-soft leading-tight">
                         <div className="flex gap-0.5 text-amber-400 justify-end">★★★★★</div>
@@ -458,52 +403,6 @@ function EbookInner() {
                         className="w-full rounded-xl border border-ink/15 bg-pagebg px-4 py-3 text-ink focus:outline-none focus:ring-2 focus:ring-sky-blue-light"
                       />
 
-                      {/* Gift card */}
-                      {giftCard ? (
-                        <div className="flex items-center justify-between gap-3 rounded-xl bg-green-50 border border-green-200 px-4 py-3">
-                          <div className="text-[0.85rem]">
-                            <span className="font-semibold text-green-800">Gift card applied</span>
-                            <span className="text-green-700"> · {giftCard.code} (−£{giftCard.cover.toFixed(2)})</span>
-                          </div>
-                          <button
-                            type="button"
-                            onClick={() => { setGiftCard(null); setGiftCardInput(""); setGiftCardError(""); }}
-                            className="text-[0.8rem] font-medium text-green-800 hover:underline"
-                          >
-                            Remove
-                          </button>
-                        </div>
-                      ) : giftCardOpen ? (
-                        <div className="rounded-xl border border-dashed border-ink/20 p-3 space-y-2">
-                          <div className="flex gap-2">
-                            <input
-                              type="text"
-                              value={giftCardInput}
-                              onChange={(e) => setGiftCardInput(e.target.value.toUpperCase())}
-                              placeholder="Gift card code"
-                              className="flex-1 rounded-xl border border-ink/15 bg-pagebg px-4 py-2.5 text-sm uppercase tracking-wider text-ink focus:outline-none focus:ring-2 focus:ring-sky-blue-light"
-                            />
-                            <button
-                              type="button"
-                              onClick={applyGiftCard}
-                              disabled={giftCardChecking || !giftCardInput.trim()}
-                              className="rounded-xl bg-ink/[0.06] px-4 py-2.5 text-sm font-semibold text-ink hover:bg-ink/10 disabled:opacity-50"
-                            >
-                              {giftCardChecking ? "…" : "Apply"}
-                            </button>
-                          </div>
-                          {giftCardError && <p className="text-[0.8rem] text-red-600">{giftCardError}</p>}
-                        </div>
-                      ) : (
-                        <button
-                          type="button"
-                          onClick={() => setGiftCardOpen(true)}
-                          className="text-[0.85rem] font-medium text-hot-pink hover:underline"
-                        >
-                          🎁 Have a gift card? Apply it here
-                        </button>
-                      )}
-
                       {error && <p className="text-sm text-red-600">{error}</p>}
 
                       <button
@@ -511,7 +410,7 @@ function EbookInner() {
                         disabled={loading}
                         className="w-full rounded-full bg-gradient-to-r from-amber-400 via-hot-pink to-fuchsia-500 text-white font-bold py-4 text-lg shadow-lg shadow-hot-pink/30 hover:shadow-xl hover:-translate-y-0.5 transition-all disabled:opacity-60 disabled:hover:translate-y-0"
                       >
-                        {loading ? "One moment…" : payable === 0 ? "Get the eBook — Free with gift card" : `Get the eBook — £${payable.toFixed(2)}`}
+                        {loading ? "One moment…" : `Get the eBook — £${PRICE.toFixed(2)}`}
                       </button>
                       <p className="text-center text-[0.75rem] text-ink-soft">
                         PDF attached to your email instantly
@@ -678,7 +577,7 @@ function EbookInner() {
       {step === "form" && (
         <div className="fixed bottom-0 inset-x-0 z-40 md:hidden bg-white/95 backdrop-blur border-t border-ink/10 px-4 py-3 flex items-center justify-between gap-3">
           <div>
-            <div className="font-display text-lg text-ink leading-none">£{payable.toFixed(2)}</div>
+            <div className="font-display text-lg text-ink leading-none">£{PRICE.toFixed(2)}</div>
             <div className="text-[0.7rem] text-ink-soft">Slime at Home Guide · PDF</div>
           </div>
           <a href="#buy" className="rounded-full bg-gradient-to-r from-amber-400 via-hot-pink to-fuchsia-500 text-white font-bold px-6 py-3 text-sm shadow-lg shadow-hot-pink/30">
