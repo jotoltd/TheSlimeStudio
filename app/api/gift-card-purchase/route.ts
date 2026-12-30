@@ -4,6 +4,7 @@ import { supabaseAdmin } from "@/lib/supabase";
 import { withGclidTag, sanitizeAdSource } from "@/lib/google-ads";
 import { metaContextFromRequest } from "@/lib/capi";
 import { sanitizePushToken } from "@/lib/apns";
+import { rateLimited, clientIp } from "@/lib/rate-limit";
 import { resolveGiftCardExpiry, generateGiftCardCode } from "@/lib/gift-cards";
 
 export const runtime = "nodejs";
@@ -23,6 +24,9 @@ type CartItem = {
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 export async function POST(req: NextRequest) {
+  if (rateLimited(`giftcard-purchase:${clientIp(req)}`, 20, 15 * 60 * 1000)) {
+    return NextResponse.json({ error: "Too many attempts. Please try again later." }, { status: 429 });
+  }
   const body = await req.json();
   const {
     purchaserName,

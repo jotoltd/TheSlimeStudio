@@ -4,6 +4,7 @@ import { supabaseAdmin } from "@/lib/supabase";
 import { withGclidTag, sanitizeAdSource } from "@/lib/google-ads";
 import { metaContextFromRequest } from "@/lib/capi";
 import { EBOOK_PRICE, EBOOK_TITLE } from "@/lib/ebook";
+import { rateLimited, clientIp } from "@/lib/rate-limit";
 
 export const runtime = "nodejs";
 
@@ -11,6 +12,9 @@ const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const PRICE = EBOOK_PRICE;
 
 export async function POST(req: NextRequest) {
+  if (rateLimited(`ebook-checkout:${clientIp(req)}`, 20, 15 * 60 * 1000)) {
+    return NextResponse.json({ error: "Too many attempts. Please try again later." }, { status: 429 });
+  }
   const body = await req.json();
   const { name, email: rawEmail, paymentMethod, adSource } = body as {
     name?: string;

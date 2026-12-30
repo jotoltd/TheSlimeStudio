@@ -3,6 +3,7 @@ import { supabaseAdmin } from "@/lib/supabase";
 import { getStripeModeAsync, getStripeKeysForMode } from "@/lib/stripe";
 import { sendCapiEvent, metaContextFromRequest } from "@/lib/capi";
 import { withGclidTag, notesForStripeMetadata, sanitizeAdSource } from "@/lib/google-ads";
+import { rateLimited, clientIp } from "@/lib/rate-limit";
 
 export const runtime = "nodejs";
 
@@ -19,6 +20,9 @@ type InstanceRow = { id: string; date: string; start_time: string };
 
 // POST — create a booking for an event instance
 export async function POST(req: NextRequest) {
+  if (rateLimited(`event-booking:${clientIp(req)}`, 20, 15 * 60 * 1000)) {
+    return NextResponse.json({ error: "Too many attempts. Please try again later." }, { status: 429 });
+  }
   const body = await req.json();
   const { instance_id, event_id, name, email: rawEmail, phone, quantity } = body;
   const email = String(rawEmail || "").trim().toLowerCase();

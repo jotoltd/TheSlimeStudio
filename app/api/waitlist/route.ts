@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { supabaseAdmin } from "@/lib/supabase";
 import { verifyToken } from "@/lib/auth";
+import { rateLimited, clientIp } from "@/lib/rate-limit";
 import { londonISODate } from "@/lib/time-slots";
 
 export const runtime = "nodejs";
@@ -14,6 +15,9 @@ function isAdmin(req: NextRequest) {
 
 // POST /api/waitlist — public: join the waitlist for a sold-out slot
 export async function POST(req: NextRequest) {
+  if (rateLimited(`waitlist:${clientIp(req)}`, 10, 60 * 60 * 1000)) {
+    return NextResponse.json({ error: "Too many attempts. Please try again later." }, { status: 429 });
+  }
   const { name, email, date, time_slot, people } = await req.json();
   const cleanEmail = String(email || "").trim().toLowerCase();
   const cleanName = String(name || "").trim() || null;

@@ -3,6 +3,7 @@ import { getStripeAsync } from "@/lib/stripe";
 import { activateGiftCardsForPayment } from "@/lib/gift-cards";
 import { sendPushToCustomerOrDevice } from "@/lib/apns";
 import { supabaseAdmin } from "@/lib/supabase";
+import { rateLimited, clientIp } from "@/lib/rate-limit";
 
 export const runtime = "nodejs";
 
@@ -11,6 +12,9 @@ export const runtime = "nodejs";
 // Activation is keyed on the pending → active transition, so racing the
 // webhook sends the gift-card email exactly once.
 export async function POST(req: NextRequest) {
+  if (rateLimited(`confirm-giftcard:${clientIp(req)}`, 60, 60 * 60 * 1000)) {
+    return NextResponse.json({ error: "Too many attempts" }, { status: 429 });
+  }
   const { paymentIntentId } = await req.json();
   if (!paymentIntentId) {
     return NextResponse.json({ error: "Missing payment intent ID" }, { status: 400 });

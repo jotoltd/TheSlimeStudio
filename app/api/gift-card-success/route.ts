@@ -3,6 +3,7 @@ import { getStripeAsync } from "@/lib/stripe";
 import { supabaseAdmin } from "@/lib/supabase";
 import { verifySumUpPayment } from "@/lib/payment";
 import { activateGiftCardsForPayment } from "@/lib/gift-cards";
+import { rateLimited, clientIp } from "@/lib/rate-limit";
 
 export const runtime = "nodejs";
 
@@ -52,6 +53,9 @@ function toResponse(cards: GiftCardRow[]) {
 }
 
 export async function GET(req: NextRequest) {
+  if (rateLimited(`giftcard-success:${clientIp(req)}`, 60, 60 * 60 * 1000)) {
+    return NextResponse.json({ error: "Too many attempts" }, { status: 429 });
+  }
   const { searchParams } = new URL(req.url);
   const sessionId = searchParams.get("session_id");
   const sumupRef = searchParams.get("ref");

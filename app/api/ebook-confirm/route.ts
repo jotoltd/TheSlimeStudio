@@ -9,6 +9,7 @@ import {
   isEbookOrderNumber,
   type EbookOrderRow,
 } from "@/lib/ebook";
+import { rateLimited, clientIp } from "@/lib/rate-limit";
 
 export const runtime = "nodejs";
 
@@ -30,6 +31,9 @@ async function settleIfPending(order: EbookOrderRow) {
 // GET  ?payment_intent=pi_…  Stripe return from a 3DS redirect
 // POST { paymentIntentId }   Stripe embedded PaymentElement success
 export async function GET(req: NextRequest) {
+  if (rateLimited(`ebook-confirm:${clientIp(req)}`, 60, 60 * 60 * 1000)) {
+    return NextResponse.json({ error: "Too many attempts" }, { status: 429 });
+  }
   const { searchParams } = new URL(req.url);
   const sessionId = searchParams.get("session_id");
   const sumupRef = searchParams.get("ref");
@@ -81,6 +85,9 @@ export async function GET(req: NextRequest) {
 }
 
 export async function POST(req: NextRequest) {
+  if (rateLimited(`ebook-confirm:${clientIp(req)}`, 60, 60 * 60 * 1000)) {
+    return NextResponse.json({ error: "Too many attempts" }, { status: 429 });
+  }
   const { paymentIntentId } = await req.json();
   if (!paymentIntentId || typeof paymentIntentId !== "string") {
     return NextResponse.json({ error: "Missing payment intent ID" }, { status: 400 });

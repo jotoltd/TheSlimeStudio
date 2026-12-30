@@ -3,10 +3,14 @@ import { getSumUpKey } from "@/lib/payment";
 import { supabaseAdmin } from "@/lib/supabase";
 import { claimShopOrder, settleShopOrder, type ShopOrderRow } from "@/lib/order-settlement";
 import { sanitizeGclid } from "@/lib/google-ads";
+import { rateLimited, clientIp } from "@/lib/rate-limit";
 
 export const runtime = "nodejs";
 
 export async function POST(req: NextRequest) {
+  if (rateLimited(`sumup-confirm-order:${clientIp(req)}`, 60, 60 * 60 * 1000)) {
+    return NextResponse.json({ error: "Too many attempts" }, { status: 429 });
+  }
   const { checkoutRef, gclid } = await req.json() as { checkoutRef: string; gclid?: string };
 
   if (!checkoutRef) {

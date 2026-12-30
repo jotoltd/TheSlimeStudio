@@ -5,10 +5,14 @@ import { supabaseAdmin } from "@/lib/supabase";
 import { sendCapiEvent, metaContextFromRequest } from "@/lib/capi";
 import { sendPushToCustomerOrDevice } from "@/lib/apns";
 import { normalizeSessionType, sessionParticipantLabel } from "@/lib/session-types";
+import { rateLimited, clientIp } from "@/lib/rate-limit";
 
 export const runtime = "nodejs";
 
 export async function POST(req: NextRequest) {
+  if (rateLimited(`confirm-booking:${clientIp(req)}`, 60, 60 * 60 * 1000)) {
+    return NextResponse.json({ error: "Too many attempts" }, { status: 429 });
+  }
   const body = await req.json();
   const { paymentIntentId, fromRedirect } = body;
   // Gift card details are only trusted from PaymentIntent metadata (stamped

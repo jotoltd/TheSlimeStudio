@@ -12,10 +12,14 @@ import { computeBookingPrice } from "@/lib/booking-price";
 import { gclidFromNotes, uploadClickConversion } from "@/lib/google-ads";
 import { isValidDateString, isValidTimeSlot } from "@/lib/time-slots";
 import { normalizeSessionType } from "@/lib/session-types";
+import { rateLimited, clientIp } from "@/lib/rate-limit";
 
 export const runtime = "nodejs";
 
 export async function POST(req: NextRequest) {
+  if (rateLimited(`sumup-confirm-booking:${clientIp(req)}`, 60, 60 * 60 * 1000)) {
+    return NextResponse.json({ error: "Too many attempts" }, { status: 429 });
+  }
   const body = await req.json() as {
     checkoutRef: string;
     name?: string;
