@@ -43,7 +43,7 @@ export async function POST(req: NextRequest) {
       case "checkout.session.completed": {
         const session = event.data.object as {
           id: string;
-          metadata?: { bookingId?: string; subscriberId?: string; type?: string; order_number?: string; gift_card_code?: string; gift_card_codes?: string; gift_card_count?: string; amount?: string; purchaser_name?: string; purchaser_email?: string; gift_card_cover?: string; booking_type?: string; event_booking_id?: string; adSource?: string; gclid?: string; price?: string; fbp?: string; fbc?: string; cip?: string; cua?: string };
+          metadata?: { bookingId?: string; subscriberId?: string; type?: string; order_number?: string; gift_card_code?: string; gift_card_codes?: string; gift_card_count?: string; amount?: string; purchaser_name?: string; purchaser_email?: string; gift_card_cover?: string; booking_type?: string; event_booking_id?: string; ebook_order_number?: string; adSource?: string; gclid?: string; price?: string; fbp?: string; fbc?: string; cip?: string; cua?: string };
           payment_status: string;
           amount_total?: number | null;
         };
@@ -147,6 +147,20 @@ export async function POST(req: NextRequest) {
           });
         }
 
+        // eBook purchase — claim + settle sends the download email exactly
+        // once across webhook / success-page races (pending → paid guard).
+        if (session.metadata?.type === "ebook") {
+          const { findEbookOrderByNumber, findEbookOrderByPaymentRef, settleEbookOrder, isEbookOrderNumber } = await import("@/lib/ebook");
+          const ebookOrderNumber = session.metadata.ebook_order_number || "";
+          const order = isEbookOrderNumber(ebookOrderNumber)
+            ? await findEbookOrderByNumber(ebookOrderNumber)
+            : await findEbookOrderByPaymentRef(session.id);
+          if (order && order.payment_status !== "paid") {
+            const won = await claimShopOrder(order.id);
+            if (won) await settleEbookOrder(order);
+          }
+        }
+
         if (session.metadata?.bookingId && session.metadata?.type !== "subscription") {
           await supabaseAdmin
             .from("bookings")
@@ -211,7 +225,7 @@ export async function POST(req: NextRequest) {
       case "checkout.session.expired": {
         const session = event.data.object as {
           id: string;
-          metadata?: { bookingId?: string; subscriberId?: string; type?: string; order_number?: string; booking_type?: string; event_booking_id?: string };
+          metadata?: { bookingId?: string; subscriberId?: string; type?: string; order_number?: string; ebook_order_number?: string; booking_type?: string; event_booking_id?: string };
         };
 
         // Special event booking expired
@@ -241,6 +255,15 @@ export async function POST(req: NextRequest) {
         // than waiting for the 24h sweeper.
         if (session.metadata?.type === "gift_card") {
           await cancelPendingGiftCards(session.id);
+        }
+
+        // Abandoned ebook checkout — mark the pending order expired.
+        if (session.metadata?.type === "ebook" && session.metadata?.ebook_order_number) {
+          await supabaseAdmin
+            .from("shop_orders")
+            .update({ payment_status: "expired" })
+            .eq("order_number", session.metadata.ebook_order_number)
+            .eq("payment_status", "pending");
         }
         break;
       }

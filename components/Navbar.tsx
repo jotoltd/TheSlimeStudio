@@ -25,6 +25,7 @@ const secondaryLinks = [
   { href: "/about", label: "About" },
   { href: "/blog", label: "Blog" },
   { href: "/shop", label: "Shop" },
+  { href: "/ebook", label: "eBook" },
   { href: "/gallery", label: "Gallery" },
   { href: "/loyalty", label: "Loyalty" },
   { href: "/subscribe", label: "Subscribe" },

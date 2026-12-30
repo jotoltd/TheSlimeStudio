@@ -224,6 +224,28 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ received: true, recovered: true, giftCardId: giftCard.id });
     }
 
+    // eBook order recovery — must run before the generic shop-order lookup
+    // below, which would otherwise claim the order and send a shipping
+    // confirmation for a digital product.
+    const { data: ebookOrder } = await supabaseAdmin
+      .from("shop_orders")
+      .select("id, order_number, customer_name, customer_email, total, payment_status, notes")
+      .eq("stripe_session_id", checkoutRef)
+      .like("order_number", "EBOOK-%")
+      .maybeSingle();
+
+    if (ebookOrder) {
+      if (ebookOrder.payment_status !== "paid") {
+        const won = await claimShopOrder(ebookOrder.id);
+        if (won) {
+          const { settleEbookOrder } = await import("@/lib/ebook");
+          await settleEbookOrder(ebookOrder);
+          console.warn(`[sumup-webhook] Recovered ebook order ${ebookOrder.order_number} for ${checkoutRef}.`);
+        }
+      }
+      return NextResponse.json({ received: true, recovered: true, orderNumber: ebookOrder.order_number });
+    }
+
     // Shop order recovery — the success-page redirect calls
     // /api/sumup-confirm-shop-order, but if the customer closes the tab the
     // order would stay pending forever despite being paid.

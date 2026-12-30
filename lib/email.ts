@@ -24,6 +24,7 @@ const EMAIL_SETTING_KEYS: Record<string, string> = {
   event_booking_confirmation: "email_booking_confirmation",
   order_confirmation: "email_order_confirmation",
   gift_card: "email_order_confirmation",
+  ebook: "email_order_confirmation",
   admin_notification: "email_admin_alerts",
   event_booking_admin: "email_admin_alerts",
   reward_code: "email_reward_codes",
@@ -385,6 +386,65 @@ export function giftCardHtml(opts: {
       Questions? Contact us at <a href="mailto:${CONTACT_EMAIL}" style="color: #ff2d78;">${CONTACT_EMAIL}</a>.
     </p>
   `);
+}
+
+export function ebookConfirmationHtml(opts: {
+  name: string;
+  orderNumber: string;
+  downloadUrl: string;
+}, ov: Record<string, string> = {}): string {
+  return emailWrapper(`
+    <h1 style="color: #ff2d78; font-size: 1.5rem; margin-bottom: 16px;">${ov.email_tpl_ebook_heading || "Your eBook is Ready!"}</h1>
+    <p style="color: #333; font-size: 1rem; line-height: 1.6;">
+      Hi ${escapeHtml(opts.name || "there")},
+    </p>
+    <p style="color: #333; font-size: 1rem; line-height: 1.6;">
+      ${ov.email_tpl_ebook_body || "Thank you for buying The Slime Studio at Home Guide — our step-by-step slime making eBook. Your download link is below:"}
+    </p>
+    <div style="text-align: center; margin: 20px 0;">
+      <a href="${escapeHtml(opts.downloadUrl)}" style="display: inline-block; background: #ff2d78; color: #fff; text-decoration: none; padding: 14px 32px; border-radius: 999px; font-weight: 700; font-size: 1rem;">Download Your eBook (PDF)</a>
+    </div>
+    <div style="background: #fdeef7; border-radius: 12px; padding: 16px; margin: 16px 0;">
+      <p style="margin: 4px 0; color: #333; font-size: 0.9rem;"><strong>Order:</strong> ${escapeHtml(opts.orderNumber)}</p>
+      <p style="margin: 4px 0; color: #333; font-size: 0.9rem;"><strong>Note:</strong> This link expires in 7 days. If it stops working, just reply to this email and we'll send a fresh one.</p>
+    </div>
+    <p style="color: #333; font-size: 1rem; line-height: 1.6;">
+      Happy slime making!<br/>— The Slime Studio
+    </p>
+    <p style="color: #333; font-size: 0.9rem; line-height: 1.6;">
+      Questions? Contact us at <a href="mailto:${CONTACT_EMAIL}" style="color: #ff2d78;">${CONTACT_EMAIL}</a>.
+    </p>
+  `);
+}
+
+export async function sendEbookEmail(opts: {
+  name: string;
+  email: string;
+  orderNumber: string;
+  downloadUrl: string;
+}) {
+  const resend = getResend();
+  if (!resend) {
+    console.log("Resend not configured, skipping ebook email");
+    return;
+  }
+  if (!(await emailEnabled("ebook"))) return;
+
+  const ov = await emailTemplates();
+  const subject = ov.email_tpl_ebook_subject || `Your Slime Studio at Home Guide — ${opts.orderNumber}`;
+
+  try {
+    await resend.emails.send({
+      from: EMAIL_FROM,
+      to: opts.email,
+      subject,
+      html: ebookConfirmationHtml(opts, ov),
+    });
+    await logEmail(opts.email, subject, "ebook", "sent");
+  } catch (e) {
+    console.error("Failed to send ebook email:", e);
+    await logEmail(opts.email, subject, "ebook", "failed");
+  }
 }
 
 export async function sendGiftCardEmail(opts: {

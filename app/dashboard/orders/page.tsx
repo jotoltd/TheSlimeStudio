@@ -260,7 +260,7 @@ export default function OrdersPage() {
                 <div><strong>Name:</strong> {selectedOrder.customer_name}</div>
                 <div><strong>Email:</strong> {selectedOrder.customer_email}</div>
                 {selectedOrder.customer_phone && <div><strong>Phone:</strong> {selectedOrder.customer_phone}</div>}
-                <div><strong>Delivery:</strong> {selectedOrder.shipping_method === "collection" ? "Collection from studio" : "Royal Mail delivery"}</div>
+                <div><strong>Delivery:</strong> {selectedOrder.shipping_method === "collection" ? "Collection from studio" : selectedOrder.shipping_method === "digital" ? "Digital download (eBook)" : "Royal Mail delivery"}</div>
                 {selectedOrder.shipping_method === "delivery" && selectedOrder.shipping_address && (
                   <div><strong>Address:</strong> {selectedOrder.shipping_address}{selectedOrder.shipping_city ? `, ${selectedOrder.shipping_city}` : ""}{selectedOrder.shipping_postcode ? `, ${selectedOrder.shipping_postcode}` : ""}</div>
                 )}

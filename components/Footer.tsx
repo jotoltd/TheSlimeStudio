@@ -82,6 +82,7 @@ export default function Footer() {
               <li><Link href="/blog" className="text-[0.9rem] hover:text-ink transition-colors">Blog</Link></li>
               <li><Link href="/gallery" className="text-[0.9rem] hover:text-ink transition-colors">Gallery</Link></li>
               {shopLive && <li><Link href="/shop" className="text-[0.9rem] hover:text-ink transition-colors">Shop</Link></li>}
+              <li><Link href="/ebook" className="text-[0.9rem] hover:text-ink transition-colors">Slime eBook</Link></li>
               {loyaltyEnabled && <li><Link href="/loyalty" className="text-[0.9rem] hover:text-ink transition-colors">Loyalty</Link></li>}
               {subscribeOn && <li><Link href="/subscribe" className="text-[0.9rem] hover:text-ink transition-colors">Subscribe</Link></li>}
             </ul>

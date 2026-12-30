@@ -15,6 +15,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { url: `${base}/squishy-making`, lastModified, changeFrequency: "monthly", priority: 0.8 },
     { url: `${base}/events`, lastModified, changeFrequency: "weekly", priority: 0.8 },
     { url: `${base}/shop`, lastModified, changeFrequency: "weekly", priority: 0.8 },
+    { url: `${base}/ebook`, lastModified, changeFrequency: "monthly", priority: 0.7 },
     { url: `${base}/gift-card`, lastModified, changeFrequency: "monthly", priority: 0.7 },
     { url: `${base}/gallery`, lastModified, changeFrequency: "monthly", priority: 0.6 },
     { url: `${base}/faqs`, lastModified, changeFrequency: "monthly", priority: 0.6 },
