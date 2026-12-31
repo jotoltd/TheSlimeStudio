@@ -246,6 +246,35 @@ export default function DashboardPage() {
         );
       })()}
 
+      {/* Quick actions — slim pill row */}
+      <div className="flex flex-wrap items-center gap-2.5 mb-8">
+        {[
+          { href: "/dashboard/bookings", label: "📅 Bookings" },
+          { href: "/dashboard/orders?filter=to_fulfil", label: "📦 Fulfil Orders" },
+          { href: "/dashboard/shop", label: "➕ Add Product" },
+          { href: "/dashboard/emails", label: "✉️ Email Customers" },
+          { href: "/dashboard/gift-cards", label: "🎁 Gift Cards" },
+        ].map((a) => (
+          <Link
+            key={a.href}
+            href={a.href}
+            className="px-4 py-2 rounded-full bg-white shadow-sm ring-1 ring-ink/[0.06] text-[0.85rem] font-medium text-ink hover:-translate-y-0.5 hover:shadow transition-all"
+          >
+            {a.label}
+          </Link>
+        ))}
+        {!loadingData && latestEnquiry && (
+          <Link
+            href="/dashboard/enquiries"
+            className="ml-auto flex items-center gap-2 rounded-full bg-sky-blue-light/25 px-4 py-2 text-[0.82rem] text-ink hover:bg-sky-blue-light/40 transition-colors max-w-[300px]"
+          >
+            <span className="shrink-0">💬</span>
+            <span className="truncate">Latest: {latestEnquiry.name || "New enquiry"} — {latestEnquiry.enquiry_type || "General"}</span>
+          </Link>
+        )}
+      </div>
+
+      {/* Schedule */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 md:gap-6 mb-8">
         {/* Today's bookings */}
         <div className="bg-white rounded-2xl p-7 shadow-sm">
@@ -329,133 +358,74 @@ export default function DashboardPage() {
             </ul>
           )}
         </div>
-
-
-      {/* Quick actions + latest enquiry — navigation belongs up top */}
-      <div className="grid lg:grid-cols-2 gap-4 md:gap-6 mb-8">
-        <div className="bg-white rounded-2xl p-7 shadow-sm">
-          <h2 className="font-display text-[1.3rem] font-bold tracking-tight mb-5">Quick Actions</h2>
-          <div className="grid grid-cols-2 gap-3">
-            <Link href="/dashboard/bookings" className="bg-sky-blue-light/20 rounded-xl p-4 text-center hover:bg-sky-blue-light/30 transition-colors">
-              <div className="text-xl mb-1">📅</div>
-              <div className="text-[0.8rem] font-medium">View Bookings</div>
-            </Link>
-            <Link href="/dashboard/orders?filter=to_fulfil" className="bg-amber-50 rounded-xl p-4 text-center hover:bg-amber-100/70 transition-colors">
-              <div className="text-xl mb-1">📦</div>
-              <div className="text-[0.8rem] font-medium">Fulfil Orders</div>
-            </Link>
-            <Link href="/dashboard/shop" className="bg-canary-yellow/20 rounded-xl p-4 text-center hover:bg-canary-yellow/30 transition-colors">
-              <div className="text-xl mb-1">➕</div>
-              <div className="text-[0.8rem] font-medium">Add Product</div>
-            </Link>
-            <Link href="/dashboard/emails" className="bg-pink-100 rounded-xl p-4 text-center hover:bg-pink-200/60 transition-colors">
-              <div className="text-xl mb-1">✉️</div>
-              <div className="text-[0.8rem] font-medium">Email Customers</div>
-            </Link>
-          </div>
-        </div>
-
-        <div className="bg-white rounded-2xl p-7 shadow-sm">
-          <div className="flex justify-between items-center mb-4">
-            <h2 className="font-display text-[1.3rem] font-bold tracking-tight">Latest Enquiry</h2>
-            <Link href="/dashboard/enquiries" className="text-[0.8rem] text-bright-lavender hover:underline">
-              View all →
-            </Link>
-          </div>
-          {loadingData ? (
-            <div className="text-center py-6 text-ink-soft text-[0.9rem]">Loading...</div>
-          ) : !latestEnquiry ? (
-            <div className="text-center py-6 text-ink-soft text-[0.9rem]">No enquiries yet.</div>
-          ) : (
-            <div>
-              <div className="text-[0.9rem] font-medium mb-1">{latestEnquiry.name || "--"}</div>
-              <div className="text-[0.8rem] text-ink-soft mb-2">{latestEnquiry.enquiry_type || "General"}</div>
-              <p className="text-[0.85rem] text-ink-soft line-clamp-2">{latestEnquiry.message || "--"}</p>
-            </div>
-          )}
-        </div>
       </div>
 
-      {/* Revenue Stats — payments received, all sources */}
-      <p className="text-[0.8rem] text-ink-soft mb-3">Payments taken — bookings, events, shop, eBook &amp; gift cards.</p>
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 md:gap-5 mb-8">
-        <div className="bg-white rounded-2xl p-5 md:p-6 shadow-sm ring-1 ring-ink/[0.06] border-l-4 border-green-400">
-          <div className="text-[0.72rem] md:text-[0.8rem] text-ink-soft uppercase tracking-[0.12em] font-semibold mb-1 md:mb-2">Money In Today</div>
-          <div className="font-display text-[1.7rem] md:text-[2.3rem] font-bold tracking-tight">{loadingData ? "--" : `£${revenueToday.toFixed(2)}`}</div>
-        </div>
-        <div className="bg-white rounded-2xl p-5 md:p-6 shadow-sm ring-1 ring-ink/[0.06] border-l-4 border-sky-blue-light">
-          <div className="text-[0.72rem] md:text-[0.8rem] text-ink-soft uppercase tracking-[0.12em] font-semibold mb-1 md:mb-2">Last 7 Days</div>
-          <div className="font-display text-[1.7rem] md:text-[2.3rem] font-bold tracking-tight">{loadingData ? "--" : `£${revenueWeek.toFixed(2)}`}</div>
-        </div>
-        <div className="bg-white rounded-2xl p-5 md:p-6 shadow-sm ring-1 ring-ink/[0.06] border-l-4 border-bright-lavender">
-          <div className="text-[0.72rem] md:text-[0.8rem] text-ink-soft uppercase tracking-[0.12em] font-semibold mb-1 md:mb-2">Last 30 Days</div>
-          <div className="font-display text-[1.7rem] md:text-[2.3rem] font-bold tracking-tight">{loadingData ? "--" : `£${revenueMonth.toFixed(2)}`}</div>
-        </div>
-      </div>
-
-      {/* Money in — this month, by source */}
+      {/* Money — one card: headline numbers + source breakdown */}
       <div className="bg-white rounded-2xl p-6 md:p-7 shadow-sm mb-8">
-        <div className="flex justify-between items-center mb-4">
-          <h2 className="font-display text-[1.3rem] font-bold tracking-tight">Money In — Last 30 Days</h2>
-          <Link href="/dashboard/ads" className="text-[0.8rem] text-bright-lavender hover:underline">Ad stats →</Link>
-        </div>
-        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
+        <div className="grid grid-cols-3 gap-3 md:gap-6 mb-6">
           {[
-            { label: "Bookings", value: monthBreakdown.bookings },
-            { label: "Special events", value: monthBreakdown.events },
-            { label: "Shop orders", value: monthBreakdown.shop },
-            { label: "eBook sales", value: monthBreakdown.ebook },
-            { label: "Gift cards", value: monthBreakdown.cards },
-            { label: `From ads (${adMonth.count})`, value: adMonth.revenue, highlight: true },
+            { label: "Money In Today", value: revenueToday },
+            { label: "Last 7 Days", value: revenueWeek },
+            { label: "Last 30 Days", value: revenueMonth },
           ].map((s) => (
-            <div key={s.label} className={`rounded-xl px-4 py-3 ${s.highlight ? "bg-pink-50" : "bg-ink/[0.03]"}`}>
-              <div className="text-[0.65rem] text-ink-soft uppercase tracking-wider mb-1">{s.label}</div>
-              <div className={`font-display text-[1.1rem] ${s.highlight ? "text-pink-600" : ""}`}>
-                {loadingData ? "--" : `£${s.value.toFixed(2)}`}
-              </div>
+            <div key={s.label}>
+              <div className="text-[0.68rem] md:text-[0.75rem] text-ink-soft uppercase tracking-wider mb-1">{s.label}</div>
+              <div className="font-display text-[1.5rem] md:text-[1.9rem] font-bold tracking-tight">{loadingData ? "--" : `£${s.value.toFixed(2)}`}</div>
             </div>
           ))}
         </div>
+        <div className="border-t border-ink/[0.06] pt-5">
+          <div className="flex justify-between items-center mb-3">
+            <span className="text-[0.85rem] font-semibold">By source — last 30 days</span>
+            <Link href="/dashboard/revenue" className="text-[0.8rem] text-bright-lavender hover:underline">Full revenue →</Link>
+          </div>
+          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2">
+            {[
+              { label: "Bookings", value: monthBreakdown.bookings },
+              { label: "Events", value: monthBreakdown.events },
+              { label: "Shop", value: monthBreakdown.shop },
+              { label: "eBook", value: monthBreakdown.ebook },
+              { label: "Gift cards", value: monthBreakdown.cards },
+              { label: `From ads (${adMonth.count})`, value: adMonth.revenue, highlight: true },
+            ].map((s) => (
+              <div key={s.label} className={`rounded-xl px-3.5 py-2.5 ${s.highlight ? "bg-pink-50" : "bg-ink/[0.03]"}`}>
+                <div className="text-[0.62rem] text-ink-soft uppercase tracking-wider mb-0.5">{s.label}</div>
+                <div className={`font-display text-[1rem] ${s.highlight ? "text-pink-600" : ""}`}>
+                  {loadingData ? "--" : `£${s.value.toFixed(2)}`}
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
       </div>
 
-      {/* Stats */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 md:gap-5 mb-8">
-        <Link href="/dashboard/bookings" className="bg-white rounded-2xl p-5 md:p-6 shadow-sm ring-1 ring-ink/[0.06] hover:-translate-y-1 hover:shadow-lg transition-all group">
-          <div className="flex items-center justify-between mb-3">
-            <div className="w-11 h-11 rounded-xl bg-sky-blue-light/20 grid place-items-center text-lg">📅</div>
-            <span className="text-[0.7rem] text-ink-soft uppercase tracking-wider">Total</span>
-          </div>
-          <div className="font-display text-[1.9rem] md:text-[2.4rem] font-bold tracking-tight">{loadingData ? "--" : bookingCount}</div>
-          <div className="text-[0.8rem] text-ink-soft mt-0.5">Bookings</div>
-        </Link>
-        <Link href="/dashboard/customers" className="bg-white rounded-2xl p-5 md:p-6 shadow-sm ring-1 ring-ink/[0.06] hover:-translate-y-1 hover:shadow-lg transition-all group">
-          <div className="flex items-center justify-between mb-3">
-            <div className="w-11 h-11 rounded-xl bg-bright-lavender/15 grid place-items-center text-lg">👥</div>
-            <span className="text-[0.7rem] text-ink-soft uppercase tracking-wider">Total</span>
-          </div>
-          <div className="font-display text-[1.9rem] md:text-[2.4rem] font-bold tracking-tight">{loadingData ? "--" : customerCount}</div>
-          <div className="text-[0.8rem] text-ink-soft mt-0.5">Customers</div>
-        </Link>
-        <div className="bg-white rounded-2xl p-5 md:p-6 shadow-sm ring-1 ring-ink/[0.06]">
-          <div className="flex items-center justify-between mb-3">
-            <div className="w-11 h-11 rounded-xl bg-green-100 grid place-items-center text-lg">💰</div>
-            <span className="text-[0.7rem] text-ink-soft uppercase tracking-wider">All Time</span>
-          </div>
-          <div className="font-display text-[1.9rem] md:text-[2.4rem] font-bold tracking-tight">{loadingData ? "--" : `£${totalRevenue.toFixed(0)}`}</div>
-          <div className="text-[0.8rem] text-ink-soft mt-0.5">Total Revenue</div>
-        </div>
-        <Link href="/dashboard/shop" className="bg-white rounded-2xl p-5 md:p-6 shadow-sm ring-1 ring-ink/[0.06] hover:-translate-y-1 hover:shadow-lg transition-all group">
-          <div className="flex items-center justify-between mb-3">
-            <div className={`w-10 h-10 rounded-xl grid place-items-center text-lg ${lowStock.length > 0 ? "bg-red-100" : "bg-green-100"}`}>📦</div>
-            <span className="text-[0.7rem] text-ink-soft uppercase tracking-wider">Alert</span>
-          </div>
-          <div className="font-display text-[1.9rem] md:text-[2.4rem] font-bold tracking-tight">{loadingData ? "--" : lowStock.length}</div>
-          <div className="text-[0.8rem] text-ink-soft mt-0.5">Low Stock</div>
-        </Link>
+      {/* Headline stats — one strip */}
+      <div className="bg-white rounded-2xl px-5 md:px-7 py-4 shadow-sm mb-8 grid grid-cols-2 md:grid-cols-4 gap-4">
+        {[
+          { href: "/dashboard/bookings", icon: "📅", label: "Bookings", value: loadingData ? "--" : String(bookingCount) },
+          { href: "/dashboard/customers", icon: "👥", label: "Customers", value: loadingData ? "--" : String(customerCount) },
+          { href: null, icon: "💰", label: "All-Time Revenue", value: loadingData ? "--" : `£${totalRevenue.toFixed(0)}` },
+          { href: "/dashboard/shop", icon: lowStock.length > 0 ? "⚠️" : "📦", label: "Low Stock", value: loadingData ? "--" : String(lowStock.length), warn: lowStock.length > 0 },
+        ].map((s) => {
+          const inner = (
+            <div className="flex items-center gap-3">
+              <div className={`w-10 h-10 rounded-xl grid place-items-center text-lg shrink-0 ${s.warn ? "bg-red-100" : "bg-ink/[0.05]"}`}>{s.icon}</div>
+              <div className="min-w-0">
+                <div className="font-display text-[1.25rem] font-bold tracking-tight leading-none">{s.value}</div>
+                <div className="text-[0.72rem] text-ink-soft mt-1">{s.label}</div>
+              </div>
+            </div>
+          );
+          return s.href ? (
+            <Link key={s.label} href={s.href} className="hover:opacity-70 transition-opacity">{inner}</Link>
+          ) : (
+            <div key={s.label}>{inner}</div>
+          );
+        })}
       </div>
 
       {/* Charts */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 md:gap-6 mb-8">
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 md:gap-6">
         {/* Weekly bookings chart */}
         <div className="bg-white rounded-2xl p-7 shadow-sm">
           <h2 className="font-display text-[1.3rem] font-bold tracking-tight mb-5">Bookings — Last 8 Weeks</h2>
@@ -503,8 +473,6 @@ export default function DashboardPage() {
             </div>
           )}
         </div>
-      </div>
-
       </div>
     </div>
   );
