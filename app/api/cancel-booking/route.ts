@@ -167,10 +167,11 @@ export async function POST(req: NextRequest) {
       const r = getResend();
       if (r) {
         const ov = await emailTemplates();
+        const subject = ov.email_tpl_cancellation_subject || "Your Booking Has Been Cancelled — The Slime Studio";
         await r.emails.send({
           from: EMAIL_FROM,
           to: b.email,
-          subject: ov.email_tpl_cancellation_subject || "Your Booking Has Been Cancelled — The Slime Studio",
+          subject,
           html: cancellationHtml({
             name: b.name || "",
             date: b.date || "",
@@ -179,11 +180,11 @@ export async function POST(req: NextRequest) {
             isParty: b.is_party,
           }, ov),
         });
-        await logEmail(b.email, "Booking Cancelled — The Slime Studio", "cancellation", "sent");
+        await logEmail(b.email, subject, "cancellation", "sent");
       }
     } catch (e) {
       console.error("Failed to send cancellation email:", e);
-      if (b.email) await logEmail(b.email, "Booking Cancelled — The Slime Studio", "cancellation", "failed");
+      if (b.email) await logEmail(b.email, "Your Booking Has Been Cancelled — The Slime Studio", "cancellation", "failed");
     }
   }
 
@@ -228,7 +229,7 @@ export async function POST(req: NextRequest) {
                 <p style="color: #888; font-size: 0.85rem;">The Slime Studio · Unit 3, The Barn, Market Place, Holt, NR25 6BW</p>
               `),
             });
-            await logEmail(w.email, `Waitlist spot — ${dateStr} ${b.time_slot}`, "waitlist_spot", "sent");
+            await logEmail(w.email, `A space opened up — ${dateStr} at ${b.time_slot} — The Slime Studio`, "waitlist_spot", "sent");
             await supabaseAdmin
               .from("waitlist")
               .update({ notified_at: new Date().toISOString() })

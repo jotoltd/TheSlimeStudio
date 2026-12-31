@@ -228,13 +228,14 @@ export async function POST(req: NextRequest) {
       const r = getResend();
       if (r && (await emailEnabled("booking_confirmation"))) {
         const ov = await emailTemplates();
+        const subject = ov.email_tpl_booking_subject || "Booking Confirmed — The Slime Studio";
         await r.emails.send({
           from: EMAIL_FROM,
           to: email,
-          subject: ov.email_tpl_booking_subject || "Booking Confirmed — The Slime Studio",
+          subject,
           html: bookingConfirmationHtml({ name, date, timeSlot, people, totalPrice: 0, isParty: false, sessionType }, ov),
         });
-        await logEmail(email, "Booking Confirmed — The Slime Studio", "booking_confirmation", "sent");
+        await logEmail(email, subject, "booking_confirmation", "sent");
       }
     } catch (e) {
       console.error("Failed to send confirmation email:", e);

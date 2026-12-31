@@ -77,38 +77,79 @@ const isEngagementRow = (l: EmailLog) => ENGAGEMENT_RE.test(l.type || "");
 
 type Engagement = Partial<Record<"delivered" | "open" | "click" | "bounce" | "complaint", string>>;
 
-// Maps an engagement row back to the send row it belongs to:
-//   campaign_open:{id}  -> send type `campaign:{id}`
-//   auto_open:{type}    -> send type `{type}`
-//   open (bare)         -> matched by recipient + subject
+// Maps an engagement row back to the send row it belongs to. Returns a map
+// keyed by send-row id:
+//   campaign_open:{id}  -> send type `campaign:{id}` (exact key match)
+//   auto_open:{type}    -> send type `{type}`           (exact key match)
+//   open (bare)         -> most recent send to that recipient before the
+//                          event, since logged subjects aren't always the
+//                          real subject Resend reports.
 function buildEngagementMap(logs: EmailLog[]): Map<string, Engagement> {
-  const map = new Map<string, Engagement>();
-  const add = (key: string, kind: keyof Engagement, at: string) => {
-    const cur = map.get(key) || {};
-    if (!cur[kind]) cur[kind] = at; // keep the first occurrence
-    map.set(key, cur);
+  const keyed = new Map<string, Engagement>();
+  const bare: { recipient: string; kind: keyof Engagement; at: string }[] = [];
+  const addTo = (target: Map<string, Engagement>, key: string, kind: keyof Engagement, at: string) => {
+    const cur = target.get(key) || {};
+    if (!cur[kind]) { cur[kind] = at; target.set(key, cur); } // keep the first occurrence
   };
   for (const l of logs) {
     if (!isEngagementRow(l)) continue;
     const m = l.type.match(/^(campaign|auto)_(delivered|open|click|bounce|complaint):(.+)$/);
-    const bare = l.type.match(/^(delivered|open|click|bounce|complaint)$/);
+    const bareM = l.type.match(/^(delivered|open|click|bounce|complaint)$/);
     const recipient = l.recipient.toLowerCase();
     if (m) {
       const sendType = m[1] === "campaign" ? `campaign:${m[3]}` : m[3];
-      add(`${recipient}|${sendType}`, m[2] as keyof Engagement, l.created_at);
-    } else if (bare) {
-      add(`${recipient}|subj:${l.subject}`, bare[1] as keyof Engagement, l.created_at);
+      addTo(keyed, `${recipient}|${sendType}`, m[2] as keyof Engagement, l.created_at);
+    } else if (bareM) {
+      bare.push({ recipient, kind: bareM[1] as keyof Engagement, at: l.created_at });
     }
   }
-  return map;
+
+  // Attribute bare events to the latest send to the same recipient that
+  // happened before the event (and before that recipient's next send).
+  const timed = new Map<string, Engagement>();
+  const sendsByRecipient = new Map<string, EmailLog[]>();
+  for (const l of logs) {
+    if (isEngagementRow(l)) continue;
+    const r = l.recipient.toLowerCase();
+    const list = sendsByRecipient.get(r) || [];
+    list.push(l);
+    sendsByRecipient.set(r, list);
+  }
+  sendsByRecipient.forEach((sends, recipient) => {
+    const events = bare.filter((e) => e.recipient === recipient).sort((a, b) => a.at.localeCompare(b.at));
+    if (events.length) {
+    sends.sort((a, b) => a.created_at.localeCompare(b.created_at));
+    let ei = 0;
+    for (let i = 0; i < sends.length; i++) {
+      const send = sends[i];
+      while (ei < events.length && events[ei].at < send.created_at) ei++;
+      const nextAt = i + 1 < sends.length ? sends[i + 1].created_at : "￿";
+      const eng: Engagement = {};
+      let j = ei;
+      while (j < events.length && events[j].at < nextAt) {
+        if (!eng[events[j].kind]) eng[events[j].kind] = events[j].at;
+        j++;
+      }
+      if (Object.keys(eng).length) timed.set(send.id, eng);
+      ei = j;
+    }
+    }
+  });
+
+  const result = new Map<string, Engagement>();
+  for (const l of logs) {
+    if (isEngagementRow(l)) continue;
+    const eng = {
+      ...(keyed.get(`${l.recipient.toLowerCase()}|${l.type}`) || {}),
+      ...(timed.get(l.id) || {}),
+    };
+    if (Object.keys(eng).length) result.set(l.id, eng);
+  }
+  return result;
 }
 
 function engagementFor(log: EmailLog, map: Map<string, Engagement>): Engagement | undefined {
-  const recipient = log.recipient.toLowerCase();
-  return (
-    map.get(`${recipient}|${log.type}`) ||
-    map.get(`${recipient}|subj:${log.subject}`)
-  );
+  return map.get(log.id);
 }
 
 const TYPE_LABELS: Record<string, string> = {

@@ -353,10 +353,11 @@ export async function sendCustomerConfirmation(d: BookingDetails) {
   const r = getResend();
   if (!r || !(await emailEnabled("booking_confirmation"))) return;
   const ov = await emailTemplates();
+  const subject = ov.email_tpl_booking_subject || "Your Slime Studio booking is confirmed!";
   await r.emails.send({
     from: EMAIL_FROM,
     to: d.email,
-    subject: ov.email_tpl_booking_subject || "Your Slime Studio booking is confirmed!",
+    subject,
     html: bookingConfirmationHtml({
       name: d.name,
       date: d.date,
@@ -367,16 +368,17 @@ export async function sendCustomerConfirmation(d: BookingDetails) {
       sessionType: d.isParty ? undefined : normalizeSessionType(d.sessionType),
     }, ov),
   });
-  await logEmail(d.email, "Booking Confirmation", "booking_confirmation", "sent");
+  await logEmail(d.email, subject, "booking_confirmation", "sent");
 }
 
 export async function sendAdminNotification(d: BookingDetails, overCapacity: boolean) {
   const r = getResend();
   if (!r || !(await emailEnabled("admin_notification"))) return;
+  const subject = `${overCapacity ? "⚠️ OVER CAPACITY — " : ""}New Booking — ${d.name} on ${d.date} at ${d.timeSlot}`;
   await r.emails.send({
     from: EMAIL_FROM,
     to: CONTACT_EMAIL,
-    subject: `${overCapacity ? "⚠️ OVER CAPACITY — " : ""}New Booking — ${d.name} on ${d.date} at ${d.timeSlot}`,
+    subject,
     html: `
       <h2>New Booking Received</h2>
       ${overCapacity ? "<p style=\"color:#c00\"><strong>This booking exceeds the slot/daily capacity.</strong> Payment was taken, so the booking has been recorded — please review it.</p>" : ""}
@@ -393,7 +395,7 @@ export async function sendAdminNotification(d: BookingDetails, overCapacity: boo
       <p style="color:#888;font-size:0.85em"><strong>Received:</strong> ${new Date().toLocaleString("en-GB", { timeZone: "Europe/London", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}</p>
     `,
   });
-  await logEmail(CONTACT_EMAIL, `New Booking — ${d.name}`, "admin_notification", "sent");
+  await logEmail(CONTACT_EMAIL, subject, "admin_notification", "sent");
 }
 
 export async function awardLoyaltyStamp(name: string, email: string, count = 1) {
