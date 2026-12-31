@@ -423,27 +423,42 @@ export default function EmailsPage() {
                     <td className="py-3 pr-4 text-[0.9rem]">{log.subject}</td>
                     <td className="py-3 pr-4 text-[0.9rem]">{TYPE_LABELS[log.type] || log.type.replace(/_/g, " ")}</td>
                     <td className="py-3">
-                      <div className="flex flex-wrap gap-1">
-                        <span className={`px-2 py-0.5 rounded-full text-[0.75rem] font-medium ${log.status === "sent" ? "bg-green-100 text-green-700" : "bg-red-100 text-red-700"}`}>{log.status}</span>
-                        {(() => {
-                          const eng = engagementFor(log, engagement);
-                          if (!eng) return null;
-                          const badge = (kind: keyof Engagement, label: string, cls: string) =>
-                            eng[kind] ? (
-                              <span key={kind} title={`${label} ${new Date(eng[kind]!).toLocaleString("en-GB")}`}
-                                className={`px-2 py-0.5 rounded-full text-[0.75rem] font-medium ${cls}`}>
-                                {label}
-                              </span>
-                            ) : null;
-                          return (<>
-                            {badge("delivered", "delivered", "bg-sky-100 text-sky-700")}
-                            {badge("open", "opened", "bg-blue-100 text-blue-700")}
-                            {badge("click", "clicked", "bg-violet-100 text-violet-700")}
-                            {badge("bounce", "bounced", "bg-red-100 text-red-700")}
-                            {badge("complaint", "complained", "bg-red-100 text-red-700")}
-                          </>);
-                        })()}
-                      </div>
+                      {(() => {
+                        // One status per email — the furthest engagement stage
+                        // reached. Engagement timestamps live in the tooltip.
+                        const eng = engagementFor(log, engagement);
+                        const tips: string[] = [];
+                        if (eng?.delivered) tips.push(`Delivered ${new Date(eng.delivered).toLocaleString("en-GB")}`);
+                        if (eng?.open) tips.push(`Read ${new Date(eng.open).toLocaleString("en-GB")}`);
+                        if (eng?.click) tips.push(`Clicked ${new Date(eng.click).toLocaleString("en-GB")}`);
+                        if (eng?.bounce) tips.push(`Bounced ${new Date(eng.bounce).toLocaleString("en-GB")}`);
+                        if (eng?.complaint) tips.push(`Complained ${new Date(eng.complaint).toLocaleString("en-GB")}`);
+                        const status =
+                          log.status !== "sent" ? log.status
+                          : eng?.complaint ? "complained"
+                          : eng?.bounce ? "bounced"
+                          : eng?.click ? "clicked"
+                          : eng?.open ? "read"
+                          : eng?.delivered ? "delivered"
+                          : "sent";
+                        const styles: Record<string, string> = {
+                          sent: "bg-green-100 text-green-700",
+                          delivered: "bg-sky-100 text-sky-700",
+                          read: "bg-blue-100 text-blue-700",
+                          clicked: "bg-violet-100 text-violet-700",
+                          bounced: "bg-red-100 text-red-700",
+                          complained: "bg-red-100 text-red-700",
+                          failed: "bg-red-100 text-red-700",
+                        };
+                        return (
+                          <span
+                            className={`px-2 py-0.5 rounded-full text-[0.75rem] font-medium ${styles[status] || "bg-gray-100 text-gray-600"}`}
+                            title={tips.length ? tips.join("\n") : undefined}
+                          >
+                            {status}
+                          </span>
+                        );
+                      })()}
                     </td>
                   </tr>
                 ))}
