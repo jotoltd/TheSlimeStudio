@@ -102,6 +102,7 @@ export const SQUISHY_EXPERIENCE: ExperienceConfig = {
     { title: "Squish, squeeze and play", desc: "Take your personalised squishy home" },
   ],
   gallery: [
+    { src: "/images/squishy-cart.jpg", alt: "Squishy cart at The Slime Studio" },
     { src: "/images/foam_beads.jpg.jpeg", alt: "Beads and add-ins for squishy making" },
     { src: "/images/slime_studio_slime_toppings.jpg.jpeg", alt: "Slime toppings and decorations at The Slime Studio" },
     { src: "/images/slime_studio_teal_slime.jpg.jpeg", alt: "Teal slime creation at The Slime Studio" },

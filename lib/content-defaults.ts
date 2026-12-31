@@ -76,7 +76,7 @@ export const CONTENT_DEFAULTS: Record<string, string> = {
   shop_comingsoon_text3: "Perfect for slime lovers, gifts, rainy days or simply when you need a little more slime in your life.",
   ebook_price: "19.99",
   ebook_tagline: "The Slime Studio at Home Guide — every recipe, ingredient and pro tip from the studio, in your kitchen.",
-  ebook_cover_image: "/images/slime_mixing.jpg.jpeg",
+  ebook_cover_image: "/images/ebook-cover.jpg",
   ebook_pdf_path: "slime-at-home-guide-x7k2.pdf",
   ebook_perks: JSON.stringify(EBOOK_CONTENT_DEFAULTS.perks),
   ebook_steps: JSON.stringify(EBOOK_CONTENT_DEFAULTS.steps),

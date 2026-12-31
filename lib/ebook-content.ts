@@ -32,9 +32,9 @@ export const EBOOK_CONTENT_KEYS = [
 
 export const EBOOK_CONTENT_DEFAULTS: EbookContent = {
   perks: [
-    { icon: "🧪", title: "Recipes that actually work", desc: "Tested slime recipes from the studio — fluffy, clear, butter, cloud and more." },
-    { icon: "🛒", title: "Full ingredients list", desc: "Every ingredient listed with where to buy it — no guessing, no failed shops." },
-    { icon: "📖", title: "Step-by-step photos", desc: "Follow along page by page, exactly like we do it at the studio." },
+    { icon: "🧪", title: "Recipes that actually work", desc: "Tested slime recipes from the studio — Original, Butter, Cloud Whip and Clear." },
+    { icon: "🛒", title: "Full ingredients list", desc: "Every ingredient listed with brand recommendations — no guessing, no failed batches." },
+    { icon: "📖", title: "Step-by-step instructions", desc: "Follow along page by page, exactly like we do it at the studio." },
     { icon: "🔧", title: "Troubleshooting guide", desc: "Too sticky? Too runny? Fixes for every common slime problem." },
     { icon: "✨", title: "Pro studio tips", desc: "The little tricks that make slime look (and feel) professional." },
     { icon: "📄", title: "Keep it forever", desc: "16-page PDF — download once, make slime for years to come." },

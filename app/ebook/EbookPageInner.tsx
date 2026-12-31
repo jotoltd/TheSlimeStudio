@@ -19,7 +19,6 @@ import {
   type EbookStep,
   type EbookCompareRow,
   type EbookFaq,
-  type EbookPhoto,
 } from "@/lib/ebook-content";
 
 export type EbookSettings = {
@@ -33,7 +32,7 @@ const DEFAULT_CONTENT: EbookContent = EBOOK_CONTENT_DEFAULTS;
 const DEFAULT_SETTINGS: EbookSettings = {
   price: 19.99,
   tagline: "The Slime Studio at Home Guide — every recipe, ingredient and pro tip from the studio, in your kitchen.",
-  coverImage: "/images/slime_mixing.jpg.jpeg",
+  coverImage: "/images/ebook-cover.jpg",
 };
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -45,46 +44,15 @@ function BookMockup({ coverImage }: { coverImage: string }) {
       <div className="absolute inset-0 translate-x-3 translate-y-3 rounded-2xl bg-gradient-to-br from-bright-lavender/60 to-hot-pink/40 rotate-2" />
       <div className="absolute inset-0 translate-x-1.5 translate-y-1.5 rounded-2xl bg-white/70 -rotate-1" />
       {/* Front cover */}
-      <div className="relative aspect-[3/4] rounded-2xl overflow-hidden shadow-2xl shadow-ink/25 bg-gradient-to-br from-bright-lavender via-sky-blue-light to-bright-lavender ring-1 ring-ink/10">
+      <div className="relative aspect-[3/4] rounded-2xl overflow-hidden shadow-2xl shadow-ink/25 bg-gradient-to-br from-[#cd9bcc] via-[#efd0ea] to-[#cd9bcc] ring-1 ring-ink/10">
         <Image
           src={coverImage}
-          alt="Slime being mixed at The Slime Studio"
+          alt="The Slime Studio at Home Guide book cover"
           fill
           sizes="(max-width: 640px) 240px, 288px"
-          className="object-cover opacity-85"
+          className="object-cover"
           priority
         />
-        <div className="absolute inset-0 bg-gradient-to-t from-[#2b2350]/95 via-[#2b2350]/45 to-[#2b2350]/10" />
-        <div className="absolute top-5 inset-x-0 text-center">
-          <p className="text-white/85 text-[0.65rem] uppercase tracking-[0.25em]">The Slime Studio</p>
-        </div>
-        <div className="absolute inset-x-0 bottom-0 p-6 text-center">
-          <div className="w-10 h-10 mx-auto mb-3 rounded-full bg-white/15 backdrop-blur flex items-center justify-center text-xl">🫧</div>
-          <h1 className="font-display text-white text-2xl sm:text-[1.7rem] leading-tight">
-            The Slime Studio<br />at Home Guide
-          </h1>
-          <p className="text-white/80 text-[0.8rem] mt-2">Make amazing slime in your own kitchen</p>
-          <div className="mt-4 inline-flex items-center gap-1 rounded-full bg-white/15 backdrop-blur px-3 py-1 text-[0.7rem] text-white font-medium">
-            16-page PDF · Instant download
-          </div>
-        </div>
-      </div>
-      {/* Floating recipe card */}
-      <div className="absolute -right-6 sm:-right-10 top-8 bg-white rounded-2xl shadow-xl shadow-ink/15 px-4 py-3 -rotate-6 w-36 sm:w-40">
-        <p className="text-[0.6rem] uppercase tracking-wider text-ink-soft mb-1">Today&apos;s recipe</p>
-        <p className="font-display text-[0.85rem] text-ink leading-tight">Cloud Slime</p>
-        <div className="mt-2 space-y-1">
-          {["Glue", "Foam beads", "Activator"].map((i) => (
-            <div key={i} className="flex items-center gap-1.5 text-[0.65rem] text-ink-soft">
-              <span className="w-2.5 h-2.5 rounded-sm bg-sky-blue-light/50" /> {i}
-            </div>
-          ))}
-        </div>
-      </div>
-      {/* Floating rating card */}
-      <div className="absolute -left-4 sm:-left-8 bottom-16 bg-white rounded-2xl shadow-xl shadow-ink/15 px-4 py-3 rotate-3">
-        <div className="flex gap-0.5 text-amber-400 text-sm">★★★★★</div>
-        <p className="text-[0.7rem] text-ink-soft mt-1">Loved by studio slime makers</p>
       </div>
     </div>
   );
@@ -113,7 +81,6 @@ function EbookInner({ settings, content }: { settings: EbookSettings; content: E
     session: fill(r.session),
   }));
   const faqs: EbookFaq[] = content.faqs;
-  const photos: EbookPhoto[] = content.photos;
   const searchParams = useSearchParams();
   const cancelled = searchParams.get("cancelled");
   const returnedIntent = searchParams.get("payment_intent");
@@ -309,9 +276,21 @@ function EbookInner({ settings, content }: { settings: EbookSettings; content: E
                 <h2 className="font-display text-[1.6rem] md:text-[2rem] text-ink mb-4 leading-tight">
                   Everything you need to make studio-quality slime at home
                 </h2>
+                <p className="text-ink-soft leading-relaxed mb-4">
+                  The number one thing we hear in The Slime Studio is “We’ve tried making slime at home, but it just fails!”
+                </p>
+                <p className="text-ink-soft leading-relaxed mb-4">
+                  That’s why we’ve decided to spill the beans and share our secrets, tried-and-tested recipes, recommended
+                  ingredients and top tips for creating the perfect slime at home!
+                </p>
+                <p className="text-ink-soft leading-relaxed mb-4">
+                  Of course, nothing will ever beat the experience of visiting us at The Slime Studio, but we know that for
+                  some of you, that’s not always possible.
+                </p>
                 <p className="text-ink-soft leading-relaxed mb-7">
-                  We've packed everything we teach at studio sessions into one easy guide — so you can
-                  skip the guesswork and get squishy on your first try.
+                  So whether you live too far away or simply can’t wait until your next visit, here’s our guide to recreating
+                  a little of The Slime Studio magic at home! Get ready to mix, stretch, swirl and squish your way to
+                  slime-making success! 💜
                 </p>
 
                 <ul className="grid sm:grid-cols-2 gap-3 mb-8">
@@ -445,27 +424,6 @@ function EbookInner({ settings, content }: { settings: EbookSettings; content: E
                   <div className="text-3xl mb-3 mt-1">{s.icon}</div>
                   <h3 className="font-display text-[1rem] text-ink mb-1.5">{s.title}</h3>
                   <p className="text-[0.85rem] text-ink-soft leading-snug">{s.desc}</p>
-                </div>
-              ))}
-            </div>
-          </div>
-        </section>
-
-        {/* Slime gallery */}
-        <section className="section px-4">
-          <div className="container max-w-5xl">
-            <div className="flex items-center justify-center gap-3 mb-3">
-              <span className="text-ink/40">↝</span>
-              <h2 className="font-display text-[1.4rem] md:text-[1.7rem] text-ink">Slime Worth Making</h2>
-              <span className="text-ink/40">↜</span>
-            </div>
-            <p className="text-center text-[0.9rem] text-ink-soft mb-10">
-              Every texture and colour in the guide — made fresh in your kitchen.
-            </p>
-            <div className="grid grid-cols-2 md:grid-cols-4 md:grid-rows-2 gap-3 max-w-4xl mx-auto">
-              {photos.map((p) => (
-                <div key={p.src} className={`relative rounded-2xl overflow-hidden bg-ink/5 ${p.cls}`}>
-                  <Image src={p.src} alt={p.alt} fill sizes="(max-width: 768px) 50vw, 25vw" className="object-cover hover:scale-105 transition-transform duration-500" />
                 </div>
               ))}
             </div>

@@ -34,7 +34,7 @@ type EbookData = {
 const DEFAULTS: Record<string, string> = {
   ebook_price: "19.99",
   ebook_tagline: "",
-  ebook_cover_image: "/images/slime_mixing.jpg.jpeg",
+  ebook_cover_image: "/images/ebook-cover.jpg",
   ebook_pdf_path: "slime-at-home-guide-x7k2.pdf",
 };
 
@@ -294,7 +294,7 @@ export default function EbookAdminPage() {
               type="text"
               value={coverImage}
               onChange={(e) => setCoverImage(e.target.value)}
-              placeholder="/images/slime_mixing.jpg.jpeg"
+              placeholder="/images/ebook-cover.jpg"
               className="w-full rounded-xl border border-ink/15 bg-pagebg px-4 py-2.5 text-ink focus:outline-none focus:ring-2 focus:ring-sky-blue-light"
             />
             {coverImage && (

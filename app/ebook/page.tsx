@@ -30,7 +30,7 @@ export default async function EbookPage() {
   const settings = {
     price,
     tagline: c.ebook_tagline || "",
-    coverImage: c.ebook_cover_image || "/images/slime_mixing.jpg.jpeg",
+    coverImage: c.ebook_cover_image || "/images/ebook-cover.jpg",
   };
   const d = EBOOK_CONTENT_DEFAULTS;
   const content = {
