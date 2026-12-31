@@ -32,8 +32,14 @@ export default function MobileBookBar() {
 
   return (
     <>
-      {/* Spacer keeps the footer reachable above the fixed bar */}
-      <div className={`md:hidden transition-all duration-300 ${visible ? "h-[68px]" : "h-0"}`} aria-hidden="true" />
+      {/* Spacer keeps the footer reachable above the fixed bar — sits after
+          page content (rendered last in MaintenanceGate) and matches the
+          bar's height incl. the iOS home-indicator inset. */}
+      <div
+        className="md:hidden transition-all duration-300"
+        style={{ height: visible ? "calc(72px + env(safe-area-inset-bottom))" : "0px" }}
+        aria-hidden="true"
+      />
       <div
         className={`md:hidden fixed inset-x-0 bottom-0 z-[900] transition-transform duration-300 ${
           visible ? "translate-y-0" : "translate-y-full"

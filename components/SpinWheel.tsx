@@ -92,6 +92,21 @@ export default function SpinWheel() {
   const [claimedCodes, setClaimedCodes] = useState<ClaimedCode[]>([]);
   const [claimStats, setClaimStats] = useState<{ played: number; wins: number } | null>(null);
   const [copiedCode, setCopiedCode] = useState<string | null>(null);
+  const [footerVisible, setFooterVisible] = useState(false);
+
+  // Hide the floating trigger while the footer is on screen so it can't
+  // cover the footer links on mobile.
+  useEffect(() => {
+    if (hidden || enabled !== true) return;
+    const footer = document.querySelector("footer");
+    if (!footer) return;
+    const io = new IntersectionObserver(
+      ([entry]) => setFooterVisible(entry.isIntersecting),
+      { threshold: 0.1 }
+    );
+    io.observe(footer);
+    return () => io.disconnect();
+  }, [hidden, enabled, pathname]);
 
   // Load admin flags + prize config — fail open so a hiccup never hides it.
   useEffect(() => {
@@ -240,7 +255,7 @@ export default function SpinWheel() {
   return (
     <>
       {/* Floating trigger — shows pending count when prizes are waiting */}
-      {!open && (
+      {!open && !footerVisible && (
         <button
           onClick={() => setOpen(true)}
           className="fixed bottom-24 md:bottom-6 right-4 md:right-6 z-[800] flex items-center gap-2 bg-hot-pink text-on-accent font-display font-semibold text-[0.9rem] pl-4 pr-5 py-3.5 rounded-full shadow-lg hover:scale-105 active:scale-95 transition-transform"

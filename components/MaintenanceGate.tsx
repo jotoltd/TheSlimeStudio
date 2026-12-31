@@ -121,9 +121,9 @@ export default function MaintenanceGate({ children }: { children: React.ReactNod
         {festive && <XmasDecor />}
         {festive && <XmasHolly />}
         {isPublicRoute && <Fireworks />}
-        {isPublicRoute && <MobileBookBar />}
         {isPublicRoute && <SpinWheel />}
         {children}
+        {isPublicRoute && <MobileBookBar />}
       </>
     );
   }
@@ -139,9 +139,9 @@ export default function MaintenanceGate({ children }: { children: React.ReactNod
         {festive && <XmasDecor />}
         {festive && <XmasHolly />}
         {isPublicRoute && <Fireworks />}
-        {isPublicRoute && <MobileBookBar />}
         {isPublicRoute && <SpinWheel />}
         {children}
+        {isPublicRoute && <MobileBookBar />}
       </>
     );
   }
