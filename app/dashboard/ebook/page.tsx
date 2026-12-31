@@ -54,6 +54,7 @@ export default function EbookAdminPage() {
   const [faqs, setFaqs] = useState<EbookFaq[]>(EBOOK_CONTENT_DEFAULTS.faqs);
   const [photos, setPhotos] = useState<EbookPhoto[]>(EBOOK_CONTENT_DEFAULTS.photos);
   const [savingContent, setSavingContent] = useState(false);
+  const [showSettings, setShowSettings] = useState(false);
 
   useEffect(() => { load(); }, []);
 
@@ -189,6 +190,70 @@ export default function EbookAdminPage() {
         </div>
       </div>
 
+      {/* Recent orders */}
+      <div className="bg-white rounded-[20px] p-6 md:p-8 shadow-sm mb-8">
+        <div className="flex items-center justify-between mb-4">
+          <h2 className="font-display text-[1.15rem]">Recent eBook Orders</h2>
+          <Link href="/dashboard/orders?kind=ebook" className="text-[0.8rem] font-semibold text-hot-pink hover:underline">
+            View all orders →
+          </Link>
+        </div>
+        {loading ? (
+          <div className="text-center py-8 text-ink-soft text-[0.9rem]">Loading…</div>
+        ) : !data || data.orders.length === 0 ? (
+          <div className="text-center py-8 text-ink-soft text-[0.9rem]">No eBook orders yet.</div>
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="w-full border-collapse">
+              <thead>
+                <tr className="text-left text-[0.75rem] text-ink-soft uppercase tracking-wider">
+                  <th className="pb-3 pr-4">Order</th>
+                  <th className="pb-3 pr-4">Customer</th>
+                  <th className="pb-3 pr-4">Total</th>
+                  <th className="pb-3 pr-4">Status</th>
+                  <th className="pb-3">Date</th>
+                </tr>
+              </thead>
+              <tbody>
+                {data.orders.slice(0, 15).map((o) => (
+                  <tr key={o.id} className="border-t border-ink/[0.08]">
+                    <td className="py-3 pr-4 text-[0.85rem] font-medium">{o.order_number}</td>
+                    <td className="py-3 pr-4 text-[0.85rem]">
+                      <div>{o.customer_name}</div>
+                      <div className="text-[0.75rem] text-ink-soft">{o.customer_email}</div>
+                    </td>
+                    <td className="py-3 pr-4 text-[0.85rem] font-medium">£{Number(o.total).toFixed(2)}</td>
+                    <td className="py-3 pr-4">
+                      <span className={`px-3 py-1 rounded-full text-[0.75rem] font-medium capitalize ${statusColors[o.payment_status] || "bg-gray-100 text-gray-500"}`}>
+                        {o.payment_status === "refund_pending" ? "refund pending" : o.payment_status}
+                      </span>
+                    </td>
+                    <td className="py-3 text-[0.8rem] text-ink-soft">
+                      {new Date(o.created_at).toLocaleString("en-GB", { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" })}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </div>
+
+      {/* Settings toggle */}
+      <button
+        type="button"
+        onClick={() => setShowSettings((v) => !v)}
+        className="w-full bg-white rounded-[20px] p-5 shadow-sm flex items-center justify-between text-left hover:bg-ink/[0.02] transition-colors mb-8"
+      >
+        <div>
+          <div className="font-display text-[1.05rem]">Edit eBook settings</div>
+          <div className="text-[0.8rem] text-ink-soft mt-0.5">Price, tagline, cover, guide PDF and all sales page content</div>
+        </div>
+        <span className="text-ink-soft text-lg">{showSettings ? "−" : "+"}</span>
+      </button>
+
+      {showSettings && (
+      <>
       <div className="grid lg:grid-cols-2 gap-6 mb-8">
         {/* Settings */}
         <form onSubmit={save} className="bg-white rounded-[20px] p-6 md:p-8 shadow-sm space-y-5">
@@ -368,49 +433,8 @@ export default function EbookAdminPage() {
         </button>
       </form>
 
-      {/* Recent orders */}
-      <div className="bg-white rounded-[20px] p-6 md:p-8 shadow-sm">
-        <h2 className="font-display text-[1.15rem] mb-4">Recent eBook Orders</h2>
-        {loading ? (
-          <div className="text-center py-8 text-ink-soft text-[0.9rem]">Loading…</div>
-        ) : !data || data.orders.length === 0 ? (
-          <div className="text-center py-8 text-ink-soft text-[0.9rem]">No eBook orders yet.</div>
-        ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full border-collapse">
-              <thead>
-                <tr className="text-left text-[0.75rem] text-ink-soft uppercase tracking-wider">
-                  <th className="pb-3 pr-4">Order</th>
-                  <th className="pb-3 pr-4">Customer</th>
-                  <th className="pb-3 pr-4">Total</th>
-                  <th className="pb-3 pr-4">Status</th>
-                  <th className="pb-3">Date</th>
-                </tr>
-              </thead>
-              <tbody>
-                {data.orders.slice(0, 15).map((o) => (
-                  <tr key={o.id} className="border-t border-ink/[0.08]">
-                    <td className="py-3 pr-4 text-[0.85rem] font-medium">{o.order_number}</td>
-                    <td className="py-3 pr-4 text-[0.85rem]">
-                      <div>{o.customer_name}</div>
-                      <div className="text-[0.75rem] text-ink-soft">{o.customer_email}</div>
-                    </td>
-                    <td className="py-3 pr-4 text-[0.85rem] font-medium">£{Number(o.total).toFixed(2)}</td>
-                    <td className="py-3 pr-4">
-                      <span className={`px-3 py-1 rounded-full text-[0.75rem] font-medium capitalize ${statusColors[o.payment_status] || "bg-gray-100 text-gray-500"}`}>
-                        {o.payment_status === "refund_pending" ? "refund pending" : o.payment_status}
-                      </span>
-                    </td>
-                    <td className="py-3 text-[0.8rem] text-ink-soft">
-                      {new Date(o.created_at).toLocaleString("en-GB", { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" })}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        )}
-      </div>
+      </>
+      )}
     </div>
   );
 }
