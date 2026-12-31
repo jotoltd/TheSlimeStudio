@@ -28,6 +28,7 @@ export default function OrdersPage() {
   const [loading, setLoading] = useState(true);
   const [kind, setKind] = useState<"shop" | "ebook">("shop");
   const [filter, setFilter] = useState<string>("all");
+  const [search, setSearch] = useState("");
   const [selectedOrder, setSelectedOrder] = useState<ShopOrder | null>(null);
   const [page, setPage] = useState(1);
   const [refunding, setRefunding] = useState(false);
@@ -125,11 +126,18 @@ export default function OrdersPage() {
   const isEbookOrder = (o: ShopOrder) => o.order_number.startsWith("EBOOK-");
   const needsFulfil = (o: ShopOrder) =>
     !isEbookOrder(o) && o.payment_status === "paid" && (o.fulfillment_status || "new") !== "completed";
+  const q = search.trim().toLowerCase();
+  const searched = q
+    ? orders.filter((o) =>
+        o.order_number.toLowerCase().includes(q) ||
+        o.customer_name.toLowerCase().includes(q) ||
+        o.customer_email.toLowerCase().includes(q))
+    : orders;
   const filtered = filter === "all"
-    ? orders
+    ? searched
     : filter === "to_fulfil"
-      ? orders.filter(needsFulfil)
-      : orders.filter((o) => o.payment_status === filter);
+      ? searched.filter(needsFulfil)
+      : searched.filter((o) => o.payment_status === filter);
   const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
   const safePage = Math.min(page, totalPages);
   const pagedOrders = filtered.slice((safePage - 1) * PAGE_SIZE, safePage * PAGE_SIZE);
@@ -181,6 +189,17 @@ export default function OrdersPage() {
           <div className="text-[0.7rem] text-ink-soft uppercase tracking-wider mb-1">Pending</div>
           <div className="font-display text-[1.5rem]">{loading ? "--" : orders.filter((o) => o.payment_status === "pending").length}</div>
         </div>
+      </div>
+
+      {/* Search */}
+      <div className="mb-6">
+        <input
+          type="text"
+          value={search}
+          onChange={(e) => { setSearch(e.target.value); setPage(1); }}
+          placeholder="Search order number, name or email…"
+          className="w-full md:w-80 rounded-full border border-ink/15 bg-white px-5 py-2.5 text-[0.85rem] text-ink placeholder:text-ink-soft/60 focus:outline-none focus:ring-2 focus:ring-sky-blue-light"
+        />
       </div>
 
       {/* Filter */}
@@ -292,7 +311,7 @@ export default function OrdersPage() {
             <div className="bg-ink/[0.03] rounded-xl p-4 mb-4">
               <div className="text-[0.85rem] space-y-1">
                 <div><strong>Name:</strong> {selectedOrder.customer_name}</div>
-                <div><strong>Email:</strong> {selectedOrder.customer_email}</div>
+                <div><strong>Email:</strong> <a href={`mailto:${selectedOrder.customer_email}`} className="text-sky-600 hover:underline">{selectedOrder.customer_email}</a></div>
                 {selectedOrder.customer_phone && <div><strong>Phone:</strong> {selectedOrder.customer_phone}</div>}
                 <div><strong>Delivery:</strong> {selectedOrder.shipping_method === "collection" ? "Collection from studio" : selectedOrder.shipping_method === "digital" ? "Digital download (eBook)" : "Royal Mail delivery"}</div>
                 {selectedOrder.shipping_method === "delivery" && selectedOrder.shipping_address && (

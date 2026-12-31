@@ -47,6 +47,19 @@ export default function EnquiriesAdminPage() {
     }
   }
 
+  async function markAllRead() {
+    const ids = enquiries.filter((e) => (e.status || "new") === "new").map((e) => e.id);
+    if (ids.length === 0) return;
+    const res = await fetch("/api/update-enquiry", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ ids, status: "read" }),
+    });
+    if (res.ok) {
+      setEnquiries((prev) => prev.map((e) => (e.status || "new") === "new" ? { ...e, status: "read" } : e));
+    }
+  }
+
   const filtered = enquiries.filter((e) => {
     if (statusFilter === "all") return true;
     return (e.status || "new") === statusFilter;
@@ -64,7 +77,15 @@ export default function EnquiriesAdminPage() {
         <p className="text-ink-soft text-[0.9rem] mt-1">All messages submitted through the contact form.</p>
       </div>
 
-      <div className="flex flex-wrap gap-2 mb-6">
+      <div className="flex flex-wrap items-center gap-2 mb-6">
+        {newCount > 0 && (
+          <button
+            onClick={markAllRead}
+            className="px-4 py-2 rounded-full text-[0.85rem] font-medium bg-sky-blue-light text-ink shadow-sm hover:-translate-y-0.5 transition-all"
+          >
+            Mark all read ({newCount})
+          </button>
+        )}
         {(["all", "new", "read", "responded"] as const).map((f) => (
           <button
             key={f}

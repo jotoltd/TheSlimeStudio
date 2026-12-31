@@ -160,9 +160,11 @@ export default function DashboardPage() {
     const allEventRevenue = paidEv.reduce((sum, b) => sum + Number(b.total_price || 0), 0);
     const allShopRevenue = ((orders || []) as ShopOrder[]).filter((o) => o.payment_status === "paid")
       .reduce((sum, o) => sum + Number(o.total || 0), 0);
+    const allEbookRevenue = ((ebookOrders || []) as ShopOrder[]).filter((o) => o.payment_status === "paid")
+      .reduce((sum, o) => sum + Number(o.total || 0), 0);
     const allCardRevenue = ((cards || []) as GiftCardRow[])
       .reduce((sum, c) => sum + Number(c.initial_value || 0), 0);
-    setTotalRevenue(allRevenue + allEventRevenue + allShopRevenue + allCardRevenue);
+    setTotalRevenue(allRevenue + allEventRevenue + allShopRevenue + allEbookRevenue + allCardRevenue);
 
     setLoadingData(false);
   }
@@ -417,17 +419,21 @@ export default function DashboardPage() {
             <div className="text-center py-8 text-ink-soft text-[0.9rem]">No upcoming bookings yet.</div>
           ) : (
             <ul className="space-y-3">
-              {bookings.filter((b) => b.date > localISODate() && b.payment_status === "paid").slice(0, 5).map((b) => (
-                <li key={b.id} className="flex items-center justify-between border-b border-ink/[0.06] pb-3 last:border-0 last:pb-0">
-                  <div>
-                    <div className="text-[0.9rem] font-medium">{b.name}</div>
-                    <div className="text-[0.8rem] text-ink-soft">
-                      {new Date(b.date).toLocaleDateString("en-GB")} · {b.time_slot} · {b.people} {b.people === 1 ? "person" : "people"}
+              {bookings
+                .filter((b) => b.date > localISODate() && b.payment_status === "paid")
+                .sort((a, b) => a.date.localeCompare(b.date) || a.time_slot.localeCompare(b.time_slot))
+                .slice(0, 5)
+                .map((b) => (
+                  <li key={b.id} className="flex items-center justify-between border-b border-ink/[0.06] pb-3 last:border-0 last:pb-0">
+                    <div>
+                      <div className="text-[0.9rem] font-medium">{b.name}</div>
+                      <div className="text-[0.8rem] text-ink-soft">
+                        {new Date(`${b.date}T00:00:00`).toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" })} · {b.time_slot} · {b.people} {b.people === 1 ? "person" : "people"}
+                      </div>
                     </div>
-                  </div>
-                  <span className="text-[0.9rem] font-display">£{Number(b.total_price).toFixed(2)}</span>
-                </li>
-              ))}
+                    <span className="text-[0.9rem] font-display">£{Number(b.total_price).toFixed(2)}</span>
+                  </li>
+                ))}
             </ul>
           )}
         </div>
