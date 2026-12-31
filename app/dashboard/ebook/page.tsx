@@ -4,6 +4,15 @@ import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import PageHeader from "@/components/PageHeader";
 import { useToast } from "@/components/Toast";
+import {
+  EBOOK_CONTENT_DEFAULTS,
+  parseEbookArray,
+  type EbookPerk,
+  type EbookStep,
+  type EbookCompareRow,
+  type EbookFaq,
+  type EbookPhoto,
+} from "@/lib/ebook-content";
 
 type EbookOrder = {
   id: string;
@@ -39,6 +48,12 @@ export default function EbookAdminPage() {
   const [price, setPrice] = useState(DEFAULTS.ebook_price);
   const [tagline, setTagline] = useState("");
   const [coverImage, setCoverImage] = useState(DEFAULTS.ebook_cover_image);
+  const [perks, setPerks] = useState<EbookPerk[]>(EBOOK_CONTENT_DEFAULTS.perks);
+  const [steps, setSteps] = useState<EbookStep[]>(EBOOK_CONTENT_DEFAULTS.steps);
+  const [compareRows, setCompareRows] = useState<EbookCompareRow[]>(EBOOK_CONTENT_DEFAULTS.compare);
+  const [faqs, setFaqs] = useState<EbookFaq[]>(EBOOK_CONTENT_DEFAULTS.faqs);
+  const [photos, setPhotos] = useState<EbookPhoto[]>(EBOOK_CONTENT_DEFAULTS.photos);
+  const [savingContent, setSavingContent] = useState(false);
 
   useEffect(() => { load(); }, []);
 
@@ -51,6 +66,12 @@ export default function EbookAdminPage() {
       setPrice(d.settings.ebook_price || DEFAULTS.ebook_price);
       setTagline(d.settings.ebook_tagline || "");
       setCoverImage(d.settings.ebook_cover_image || DEFAULTS.ebook_cover_image);
+      const s = d.settings;
+      setPerks(parseEbookArray(s.ebook_perks, EBOOK_CONTENT_DEFAULTS.perks));
+      setSteps(parseEbookArray(s.ebook_steps, EBOOK_CONTENT_DEFAULTS.steps));
+      setCompareRows(parseEbookArray(s.ebook_compare, EBOOK_CONTENT_DEFAULTS.compare));
+      setFaqs(parseEbookArray(s.ebook_faqs, EBOOK_CONTENT_DEFAULTS.faqs));
+      setPhotos(parseEbookArray(s.ebook_photos, EBOOK_CONTENT_DEFAULTS.photos));
     }
     setLoading(false);
   }
@@ -78,6 +99,42 @@ export default function EbookAdminPage() {
     }
     setSaving(false);
   }
+
+  async function saveContent(e: React.FormEvent) {
+    e.preventDefault();
+    setSavingContent(true);
+    const res = await fetch("/api/admin/ebook", {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        entries: {
+          ebook_perks: JSON.stringify(perks),
+          ebook_steps: JSON.stringify(steps),
+          ebook_compare: JSON.stringify(compareRows),
+          ebook_faqs: JSON.stringify(faqs),
+          ebook_photos: JSON.stringify(photos),
+        },
+      }),
+    });
+    const d = await res.json();
+    if (res.ok) {
+      toast("Sales page content saved", "success");
+    } else {
+      toast(d.error || "Save failed", "error");
+    }
+    setSavingContent(false);
+  }
+
+  function resetContent() {
+    const d = EBOOK_CONTENT_DEFAULTS;
+    setPerks(d.perks.map((p) => ({ ...p })));
+    setSteps(d.steps.map((s) => ({ ...s })));
+    setCompareRows(d.compare.map((r) => ({ ...r })));
+    setFaqs(d.faqs.map((f) => ({ ...f })));
+    setPhotos(d.photos.map((p) => ({ ...p })));
+  }
+
+  const inputCls = "w-full rounded-lg border border-ink/15 bg-pagebg px-3 py-2 text-[0.85rem] text-ink focus:outline-none focus:ring-2 focus:ring-sky-blue-light";
 
   async function uploadPdf(file: File) {
     setUploading(true);
@@ -220,6 +277,96 @@ export default function EbookAdminPage() {
           <p className="text-[0.75rem] text-ink-soft">PDF only, max 20MB. Stored privately — buyers only get it after paying.</p>
         </div>
       </div>
+
+      {/* Sales page content */}
+      <form onSubmit={saveContent} className="bg-white rounded-[20px] p-6 md:p-8 shadow-sm mb-8 space-y-8">
+        <div className="flex items-center justify-between">
+          <div>
+            <h2 className="font-display text-[1.15rem]">Sales Page Content</h2>
+            <p className="text-[0.8rem] text-ink-soft mt-1">Everything on /ebook except the checkout itself. Use {"{price}"} in any text to insert the live price.</p>
+          </div>
+          <button type="button" onClick={resetContent} className="text-[0.8rem] text-ink-soft hover:text-hot-pink transition-colors shrink-0">
+            Reset to defaults
+          </button>
+        </div>
+
+        {/* Perks */}
+        <div>
+          <h3 className="font-display text-[1rem] mb-3">Perks grid ({perks.length})</h3>
+          <div className="grid md:grid-cols-2 gap-3">
+            {perks.map((p, i) => (
+              <div key={i} className="rounded-xl border border-ink/[0.08] p-3 space-y-2">
+                <div className="flex gap-2">
+                  <input value={p.icon} onChange={(e) => setPerks(perks.map((x, j) => j === i ? { ...x, icon: e.target.value } : x))} className={`${inputCls} !w-14 text-center`} maxLength={4} title="Icon" />
+                  <input value={p.title} onChange={(e) => setPerks(perks.map((x, j) => j === i ? { ...x, title: e.target.value } : x))} className={inputCls} placeholder="Title" />
+                </div>
+                <textarea value={p.desc} onChange={(e) => setPerks(perks.map((x, j) => j === i ? { ...x, desc: e.target.value } : x))} className={`${inputCls} resize-none`} rows={2} placeholder="Description" />
+              </div>
+            ))}
+          </div>
+        </div>
+
+        {/* Steps */}
+        <div>
+          <h3 className="font-display text-[1rem] mb-3">How it works steps ({steps.length})</h3>
+          <div className="grid md:grid-cols-3 gap-3">
+            {steps.map((s, i) => (
+              <div key={i} className="rounded-xl border border-ink/[0.08] p-3 space-y-2">
+                <div className="flex gap-2">
+                  <input value={s.icon} onChange={(e) => setSteps(steps.map((x, j) => j === i ? { ...x, icon: e.target.value } : x))} className={`${inputCls} !w-14 text-center`} maxLength={4} title="Icon" />
+                  <input value={s.title} onChange={(e) => setSteps(steps.map((x, j) => j === i ? { ...x, title: e.target.value } : x))} className={inputCls} placeholder="Title" />
+                </div>
+                <textarea value={s.desc} onChange={(e) => setSteps(steps.map((x, j) => j === i ? { ...x, desc: e.target.value } : x))} className={`${inputCls} resize-none`} rows={2} placeholder="Description (use {price})" />
+              </div>
+            ))}
+          </div>
+        </div>
+
+        {/* Compare table */}
+        <div>
+          <h3 className="font-display text-[1rem] mb-3">eBook vs session comparison ({compareRows.length})</h3>
+          <div className="space-y-2">
+            {compareRows.map((r, i) => (
+              <div key={i} className="grid grid-cols-[1fr_1fr_1fr] gap-2 items-center">
+                <input value={r.label} onChange={(e) => setCompareRows(compareRows.map((x, j) => j === i ? { ...x, label: e.target.value } : x))} className={inputCls} placeholder="Label" />
+                <input value={r.ebook} onChange={(e) => setCompareRows(compareRows.map((x, j) => j === i ? { ...x, ebook: e.target.value } : x))} className={inputCls} placeholder="eBook" />
+                <input value={r.session} onChange={(e) => setCompareRows(compareRows.map((x, j) => j === i ? { ...x, session: e.target.value } : x))} className={inputCls} placeholder="Session" />
+              </div>
+            ))}
+          </div>
+        </div>
+
+        {/* FAQs */}
+        <div>
+          <h3 className="font-display text-[1rem] mb-3">FAQs ({faqs.length})</h3>
+          <div className="space-y-3">
+            {faqs.map((f, i) => (
+              <div key={i} className="rounded-xl border border-ink/[0.08] p-3 space-y-2">
+                <input value={f.q} onChange={(e) => setFaqs(faqs.map((x, j) => j === i ? { ...x, q: e.target.value } : x))} className={inputCls} placeholder="Question" />
+                <textarea value={f.a} onChange={(e) => setFaqs(faqs.map((x, j) => j === i ? { ...x, a: e.target.value } : x))} className={`${inputCls} resize-none`} rows={2} placeholder="Answer" />
+              </div>
+            ))}
+          </div>
+        </div>
+
+        {/* Photos */}
+        <div>
+          <h3 className="font-display text-[1rem] mb-3">Gallery photos ({photos.length})</h3>
+          <div className="space-y-2">
+            {photos.map((p, i) => (
+              <div key={i} className="grid grid-cols-[1fr_1fr] gap-2 items-center">
+                <input value={p.src} onChange={(e) => setPhotos(photos.map((x, j) => j === i ? { ...x, src: e.target.value } : x))} className={inputCls} placeholder="Image path or URL" />
+                <input value={p.alt} onChange={(e) => setPhotos(photos.map((x, j) => j === i ? { ...x, alt: e.target.value } : x))} className={inputCls} placeholder="Alt text" />
+              </div>
+            ))}
+          </div>
+          <p className="text-[0.75rem] text-ink-soft mt-2">Layout sizes are fixed per position — swap the image, not the order.</p>
+        </div>
+
+        <button type="submit" disabled={savingContent} className="btn-primary disabled:opacity-60">
+          {savingContent ? "Saving…" : "Save Page Content"}
+        </button>
+      </form>
 
       {/* Recent orders */}
       <div className="bg-white rounded-[20px] p-6 md:p-8 shadow-sm">

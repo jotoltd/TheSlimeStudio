@@ -12,12 +12,23 @@ import PaymentBadges from "@/components/PaymentBadges";
 import Testimonials from "@/components/Testimonials";
 import { supabase } from "@/lib/supabase";
 import { getAdSource, getGclid, getMetaCookies, trackPurchase, trackInitiateCheckout } from "@/lib/ad-tracking";
+import {
+  EBOOK_CONTENT_DEFAULTS,
+  type EbookContent,
+  type EbookPerk,
+  type EbookStep,
+  type EbookCompareRow,
+  type EbookFaq,
+  type EbookPhoto,
+} from "@/lib/ebook-content";
 
 export type EbookSettings = {
   price: number;
   tagline: string;
   coverImage: string;
 };
+
+const DEFAULT_CONTENT: EbookContent = EBOOK_CONTENT_DEFAULTS;
 
 const DEFAULT_SETTINGS: EbookSettings = {
   price: 19.99,
@@ -26,31 +37,6 @@ const DEFAULT_SETTINGS: EbookSettings = {
 };
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-
-const PERKS = [
-  { icon: "🧪", title: "Recipes that actually work", desc: "Tested slime recipes from the studio — fluffy, clear, butter, cloud and more." },
-  { icon: "🛒", title: "Full ingredients list", desc: "Every ingredient listed with where to buy it — no guessing, no failed shops." },
-  { icon: "📖", title: "Step-by-step photos", desc: "Follow along page by page, exactly like we do it at the studio." },
-  { icon: "🔧", title: "Troubleshooting guide", desc: "Too sticky? Too runny? Fixes for every common slime problem." },
-  { icon: "✨", title: "Pro studio tips", desc: "The little tricks that make slime look (and feel) professional." },
-  { icon: "📄", title: "Keep it forever", desc: "16-page PDF — download once, make slime for years to come." },
-];
-
-const SLIME_PHOTOS = [
-  { src: "/images/pink_slime_action.jpg.jpeg", alt: "Hands pulling pink slime apart", cls: "md:col-span-2 md:row-span-2 aspect-[4/3] md:aspect-auto" },
-  { src: "/images/blue_slime_closeup.jpg.jpeg", alt: "Close-up of blue slime", cls: "aspect-square" },
-  { src: "/images/purple_finished_slime.jpg.jpeg", alt: "Finished purple slime swirl", cls: "aspect-square" },
-  { src: "/images/foam_beads.jpg.jpeg", alt: "Slime filled with foam beads", cls: "aspect-square" },
-  { src: "/images/slime_studio_teal_slime.jpg.jpeg", alt: "Teal slime at the studio", cls: "aspect-square hidden md:block" },
-];
-
-const FAQS = [
-  { q: "How do I get the eBook after paying?", a: "Instantly. The PDF is attached to your confirmation email — plus a backup download link valid for 7 days. Check spam if it doesn't arrive within a few minutes." },
-  { q: "What format is it?", a: "A 16-page PDF you can read on any phone, tablet or computer — and print out for the kitchen wall if you like." },
-  { q: "Is it suitable for kids?", a: "The recipes are designed to be made together with adult supervision. Slime contains small-part ingredients, so under-3s shouldn't handle it — same rule as our studio sessions." },
-  { q: "Can I get a refund?", a: "Because it's an instant digital download, purchases are non-refundable — but if anything goes wrong with your download, email us and we'll sort it out straight away." },
-  { q: "Can I buy it as a gift?", a: "Yes! Just buy it with your own email and forward the confirmation email — or pair it with a Slime Studio gift card for the full experience." },
-];
 
 function BookMockup({ coverImage }: { coverImage: string }) {
   return (
@@ -112,23 +98,22 @@ function CheckoutCard({ children }: { children: React.ReactNode }) {
   );
 }
 
-function EbookInner({ settings }: { settings: EbookSettings }) {
+function EbookInner({ settings, content }: { settings: EbookSettings; content: EbookContent }) {
   const price = settings.price;
   const priceStr = `£${price.toFixed(2)}`;
   const tagline = settings.tagline || DEFAULT_SETTINGS.tagline;
-  const STEPS = [
-    { icon: "💳", title: "Buy the guide", desc: `One payment of ${priceStr} — no subscription, no catches.` },
-    { icon: "📩", title: "Check your email", desc: "The PDF lands in your inbox instantly — attached, plus a backup link." },
-    { icon: "🫧", title: "Make slime tonight", desc: "Follow the recipes step-by-step and take your first batch home." },
-  ];
-  const COMPARE = [
-    { label: "Price", ebook: `${priceStr} once`, session: "£15 per person" },
-    { label: "Time needed", ebook: "An evening at home", session: "45 mins at the studio" },
-    { label: "Make unlimited batches", ebook: "Yes — forever", session: "One batch per visit" },
-    { label: "Learn at your own pace", ebook: "Yes", session: "Guided by our team" },
-    { label: "Mess & clean-up", ebook: "Your kitchen, your rules", session: "We handle it all" },
-    { label: "Take slime home", ebook: "Every batch you make", session: "One creation per person" },
-  ];
+  // "{price}" placeholders let admin-edited copy stay correct when the
+  // price changes.
+  const fill = (v: string) => v.replaceAll("{price}", priceStr);
+  const perks: EbookPerk[] = content.perks.map((p) => ({ ...p, title: fill(p.title), desc: fill(p.desc) }));
+  const steps: EbookStep[] = content.steps.map((s) => ({ ...s, title: fill(s.title), desc: fill(s.desc) }));
+  const compare: EbookCompareRow[] = content.compare.map((r) => ({
+    ...r,
+    ebook: fill(r.ebook),
+    session: fill(r.session),
+  }));
+  const faqs: EbookFaq[] = content.faqs;
+  const photos: EbookPhoto[] = content.photos;
   const searchParams = useSearchParams();
   const cancelled = searchParams.get("cancelled");
   const returnedIntent = searchParams.get("payment_intent");
@@ -330,7 +315,7 @@ function EbookInner({ settings }: { settings: EbookSettings }) {
                 </p>
 
                 <ul className="grid sm:grid-cols-2 gap-3 mb-8">
-                  {PERKS.map((perk) => (
+                  {perks.map((perk) => (
                     <li key={perk.title} className="flex items-start gap-3 bg-white/70 rounded-2xl p-4 border border-ink/5">
                       <span className="text-xl leading-none mt-0.5">{perk.icon}</span>
                       <span>
@@ -452,7 +437,7 @@ function EbookInner({ settings }: { settings: EbookSettings }) {
               <span className="text-ink/40">↜</span>
             </div>
             <div className="grid sm:grid-cols-3 gap-4">
-              {STEPS.map((s, i) => (
+              {steps.map((s, i) => (
                 <div key={s.title} className="relative bg-white rounded-2xl p-6 border border-ink/5 text-center">
                   <span className="absolute -top-3 left-1/2 -translate-x-1/2 w-7 h-7 rounded-full bg-hot-pink text-white text-[0.8rem] font-bold flex items-center justify-center">
                     {i + 1}
@@ -478,7 +463,7 @@ function EbookInner({ settings }: { settings: EbookSettings }) {
               Every texture and colour in the guide — made fresh in your kitchen.
             </p>
             <div className="grid grid-cols-2 md:grid-cols-4 md:grid-rows-2 gap-3 max-w-4xl mx-auto">
-              {SLIME_PHOTOS.map((p) => (
+              {photos.map((p) => (
                 <div key={p.src} className={`relative rounded-2xl overflow-hidden bg-ink/5 ${p.cls}`}>
                   <Image src={p.src} alt={p.alt} fill sizes="(max-width: 768px) 50vw, 25vw" className="object-cover hover:scale-105 transition-transform duration-500" />
                 </div>
@@ -504,7 +489,7 @@ function EbookInner({ settings }: { settings: EbookSettings }) {
                 <div className="px-4 py-3 text-center text-hot-pink">The eBook</div>
                 <div className="px-4 py-3 text-center">Studio session</div>
               </div>
-              {COMPARE.map((row, i) => (
+              {compare.map((row, i) => (
                 <div key={row.label} className={`grid grid-cols-[1fr_1fr_1fr] text-[0.85rem] ${i % 2 === 0 ? "bg-white" : "bg-ink/[0.02]"}`}>
                   <div className="px-4 py-3 font-medium text-ink">{row.label}</div>
                   <div className="px-4 py-3 text-center text-ink">{row.ebook}</div>
@@ -532,7 +517,7 @@ function EbookInner({ settings }: { settings: EbookSettings }) {
               <span className="text-ink/40">↜</span>
             </div>
             <div className="space-y-3">
-              {FAQS.map((f) => (
+              {faqs.map((f) => (
                 <details key={f.q} className="bg-white rounded-2xl border border-ink/5 px-5 py-4 group">
                   <summary className="font-display text-[0.95rem] text-ink cursor-pointer list-none flex items-center justify-between gap-3">
                     {f.q}
@@ -603,10 +588,16 @@ function EbookInner({ settings }: { settings: EbookSettings }) {
   );
 }
 
-export default function EbookPageInner({ settings = DEFAULT_SETTINGS }: { settings?: EbookSettings }) {
+export default function EbookPageInner({
+  settings = DEFAULT_SETTINGS,
+  content = DEFAULT_CONTENT,
+}: {
+  settings?: EbookSettings;
+  content?: EbookContent;
+}) {
   return (
     <Suspense fallback={<PageSkeleton />}>
-      <EbookInner settings={settings} />
+      <EbookInner settings={settings} content={content} />
     </Suspense>
   );
 }

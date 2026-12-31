@@ -2,6 +2,10 @@ import type { Metadata } from "next";
 import EbookPageInner from "./EbookPageInner";
 import { getSiteContent } from "@/lib/site-content";
 import { EBOOK_PRICE } from "@/lib/ebook";
+import {
+  EBOOK_CONTENT_DEFAULTS,
+  parseEbookArray,
+} from "@/lib/ebook-content";
 
 export const revalidate = 60;
 
@@ -28,6 +32,14 @@ export default async function EbookPage() {
     tagline: c.ebook_tagline || "",
     coverImage: c.ebook_cover_image || "/images/slime_mixing.jpg.jpeg",
   };
+  const d = EBOOK_CONTENT_DEFAULTS;
+  const content = {
+    perks: parseEbookArray(c.ebook_perks, d.perks),
+    steps: parseEbookArray(c.ebook_steps, d.steps),
+    compare: parseEbookArray(c.ebook_compare, d.compare),
+    faqs: parseEbookArray(c.ebook_faqs, d.faqs),
+    photos: parseEbookArray(c.ebook_photos, d.photos),
+  };
 
   const productJsonLd = {
     "@context": "https://schema.org",
@@ -51,7 +63,7 @@ export default async function EbookPage() {
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(productJsonLd) }}
       />
-      <EbookPageInner settings={settings} />
+      <EbookPageInner settings={settings} content={content} />
     </>
   );
 }

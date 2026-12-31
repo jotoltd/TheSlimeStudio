@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { supabaseAdmin } from "@/lib/supabase";
 import { verifyToken } from "@/lib/auth";
 import { EBOOK_BUCKET } from "@/lib/ebook";
+import { EBOOK_CONTENT_KEYS } from "@/lib/ebook-content";
 
 export const runtime = "nodejs";
 
@@ -10,7 +11,14 @@ function checkAdmin(req: NextRequest) {
   return !!token && !!verifyToken(token);
 }
 
-const SETTING_KEYS = ["ebook_price", "ebook_tagline", "ebook_cover_image", "ebook_pdf_path"] as const;
+const SETTING_KEYS = [
+  "ebook_price",
+  "ebook_tagline",
+  "ebook_cover_image",
+  "ebook_pdf_path",
+  ...EBOOK_CONTENT_KEYS,
+] as const;
+const JSON_KEYS = new Set<string>(EBOOK_CONTENT_KEYS);
 const MAX_PDF_BYTES = 20 * 1024 * 1024;
 
 // GET — current eBook settings plus sales stats
@@ -65,6 +73,17 @@ export async function PATCH(req: NextRequest) {
         return NextResponse.json({ error: "Price must be a number between £0 and £1000" }, { status: 400 });
       }
       rows.push({ key, value: p.toFixed(2) });
+    } else if (JSON_KEYS.has(key)) {
+      // Content blocks are stored as JSON arrays — validate shape so a bad
+      // payload can't break the sales page (parser falls back anyway, but
+      // reject obviously wrong input at the door).
+      try {
+        const parsed = JSON.parse(value);
+        if (!Array.isArray(parsed)) throw new Error("not array");
+        rows.push({ key, value: JSON.stringify(parsed) });
+      } catch {
+        return NextResponse.json({ error: `${key} must be a JSON array` }, { status: 400 });
+      }
     } else if (key === "ebook_pdf_path") {
       // Only allow simple filenames inside the private bucket — no paths.
       if (!/^[a-zA-Z0-9._-]+\.pdf$/i.test(value)) {
