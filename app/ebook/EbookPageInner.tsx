@@ -58,9 +58,9 @@ function BookMockup({ coverImage }: { coverImage: string }) {
   );
 }
 
-function CheckoutCard({ children }: { children: React.ReactNode }) {
+function CheckoutCard({ children, id }: { children: React.ReactNode; id?: string }) {
   return (
-    <div className="bg-white rounded-3xl p-6 md:p-8 shadow-xl shadow-ink/10 ring-1 ring-ink/[0.06]">
+    <div id={id} className="bg-white rounded-3xl p-6 md:p-8 shadow-xl shadow-ink/10 ring-1 ring-ink/[0.06] scroll-mt-24">
       {children}
     </div>
   );
@@ -235,7 +235,7 @@ function EbookInner({ settings, content }: { settings: EbookSettings; content: E
             <span className="inline-flex items-center gap-2 rounded-full bg-white/15 backdrop-blur px-5 py-2.5 text-white text-[0.9rem] font-semibold">
               <span className="text-amber-300">★★★★★</span> £{price.toFixed(2)}
             </span>
-            <a href="#buy" className="btn-primary btn-book-now">
+            <a href="#checkout" className="btn-primary btn-book-now">
               Get the eBook
             </a>
           </div>
@@ -306,7 +306,7 @@ function EbookInner({ settings, content }: { settings: EbookSettings; content: E
                 </ul>
 
                 {step === "done" ? (
-                  <CheckoutCard>
+                  <CheckoutCard id="checkout">
                     <div className="text-center py-4">
                       <div className="w-16 h-16 rounded-full bg-aquamarine/30 flex items-center justify-center mx-auto mb-6">
                         <span className="text-3xl">✓</span>
@@ -327,7 +327,7 @@ function EbookInner({ settings, content }: { settings: EbookSettings; content: E
                     </div>
                   </CheckoutCard>
                 ) : step === "payment" ? (
-                  <CheckoutCard>
+                  <CheckoutCard id="checkout">
                     <h3 className="font-display text-lg md:text-xl mb-1 text-center">Complete Your Payment</h3>
                     <p className="text-sm text-ink-soft text-center mb-1">
                       <strong className="text-ink">The Slime Studio at Home Guide</strong> (PDF eBook) · <strong className="text-ink">£{price.toFixed(2)}</strong>
@@ -348,7 +348,7 @@ function EbookInner({ settings, content }: { settings: EbookSettings; content: E
                     />
                   </CheckoutCard>
                 ) : (
-                  <CheckoutCard>
+                  <CheckoutCard id="checkout">
                     <div className="flex items-baseline justify-between mb-5">
                       <div>
                         <div className="font-display text-2xl text-ink">£{price.toFixed(2)}</div>
@@ -521,7 +521,7 @@ function EbookInner({ settings, content }: { settings: EbookSettings; content: E
             <p className="text-white/90 text-[0.95rem] md:text-[1.05rem] mb-6">
               £{price.toFixed(2)} · 16-page PDF · instant email delivery · yours forever
             </p>
-            <a href="#buy" className="inline-block rounded-full bg-white text-hot-pink font-bold px-10 py-4 text-lg hover:bg-white/90 transition-colors">
+            <a href="#checkout" className="inline-block rounded-full bg-white text-hot-pink font-bold px-10 py-4 text-lg hover:bg-white/90 transition-colors">
               Get the eBook — £{price.toFixed(2)}
             </a>
           </div>
@@ -535,7 +535,7 @@ function EbookInner({ settings, content }: { settings: EbookSettings; content: E
             <div className="font-display text-lg text-ink leading-none">£{price.toFixed(2)}</div>
             <div className="text-[0.7rem] text-ink-soft">Slime at Home Guide · PDF</div>
           </div>
-          <a href="#buy" className="rounded-full bg-gradient-to-r from-amber-400 via-hot-pink to-fuchsia-500 text-white font-bold px-6 py-3 text-sm shadow-lg shadow-hot-pink/30">
+          <a href="#checkout" className="rounded-full bg-gradient-to-r from-amber-400 via-hot-pink to-fuchsia-500 text-white font-bold px-6 py-3 text-sm shadow-lg shadow-hot-pink/30">
             Buy Now
           </a>
         </div>
