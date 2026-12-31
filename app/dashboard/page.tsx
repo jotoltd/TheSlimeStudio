@@ -246,6 +246,91 @@ export default function DashboardPage() {
         );
       })()}
 
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 md:gap-6 mb-8">
+        {/* Today's bookings */}
+        <div className="bg-white rounded-2xl p-7 shadow-sm">
+          <div className="flex justify-between items-center mb-5">
+            <h2 className="font-display text-[1.3rem] font-bold tracking-tight">Today&apos;s Sessions</h2>
+            <span className="text-[0.8rem] text-ink-soft">{todayBookings.length + todayEvents.length} booked</span>
+          </div>
+          {loadingData ? (
+            <div className="text-center py-8 text-ink-soft text-[0.9rem]">Loading...</div>
+          ) : todayBookings.length === 0 && todayEvents.length === 0 ? (
+            <div className="text-center py-8 text-ink-soft text-[0.9rem]">No sessions booked today.</div>
+          ) : (
+            <ul className="space-y-3">
+              {todayEvents.map((e) => (
+                <li key={e.id} className="flex items-center justify-between border-b border-ink/[0.06] pb-3 last:border-0 last:pb-0">
+                  <div className="flex items-center gap-3">
+                    <div className="w-12 h-12 rounded-xl bg-bright-lavender/15 grid place-items-center font-display text-[0.75rem]">
+                      {e.start_time.slice(0, 5)}
+                    </div>
+                    <div>
+                      <div className="text-[0.9rem] font-medium">{e.name}</div>
+                      <div className="text-[0.8rem] text-ink-soft">
+                        <span className="inline-block bg-bright-lavender/15 text-bright-lavender px-1.5 py-0.5 rounded-full text-[0.65rem] font-medium mr-1">Event</span>
+                        {e.title} · {e.quantity} {e.quantity === 1 ? "ticket" : "tickets"} · £{Number(e.total_price).toFixed(2)}
+                      </div>
+                    </div>
+                  </div>
+                </li>
+              ))}
+              {todayBookings.map((b) => (
+                <li key={b.id} className="flex items-center justify-between border-b border-ink/[0.06] pb-3 last:border-0 last:pb-0">
+                  <div className="flex items-center gap-3">
+                    <div className="w-12 h-12 rounded-xl bg-sky-blue-light/20 grid place-items-center font-display text-[0.9rem]">
+                      {b.time_slot}
+                    </div>
+                    <div>
+                      <div className="text-[0.9rem] font-medium">{b.name}</div>
+                      <div className="text-[0.8rem] text-ink-soft">{b.people} {b.people === 1 ? "person" : "people"} · £{Number(b.total_price).toFixed(2)}</div>
+                    </div>
+                  </div>
+                  {b.notes && (
+                    <span className="text-[0.7rem] text-ink-soft bg-ink/[0.04] rounded-lg px-2 py-1 max-w-[120px] truncate" title={b.notes}>
+                        📝 {b.notes}
+                      </span>
+                  )}
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+
+        {/* Upcoming bookings preview */}
+        <div className="bg-white rounded-2xl p-7 shadow-sm">
+          <div className="flex justify-between items-center mb-5">
+            <h2 className="font-display text-[1.3rem] font-bold tracking-tight">Next Up</h2>
+            <Link href="/dashboard/bookings" className="text-[0.8rem] text-bright-lavender hover:underline">
+              View all →
+            </Link>
+          </div>
+          {loadingData ? (
+            <div className="text-center py-8 text-ink-soft text-[0.9rem]">Loading...</div>
+          ) : bookings.filter((b) => b.date > localISODate() && b.payment_status === "paid").length === 0 ? (
+            <div className="text-center py-8 text-ink-soft text-[0.9rem]">No upcoming bookings yet.</div>
+          ) : (
+            <ul className="space-y-3">
+              {bookings
+                .filter((b) => b.date > localISODate() && b.payment_status === "paid")
+                .sort((a, b) => a.date.localeCompare(b.date) || a.time_slot.localeCompare(b.time_slot))
+                .slice(0, 5)
+                .map((b) => (
+                  <li key={b.id} className="flex items-center justify-between border-b border-ink/[0.06] pb-3 last:border-0 last:pb-0">
+                    <div>
+                      <div className="text-[0.9rem] font-medium">{b.name}</div>
+                      <div className="text-[0.8rem] text-ink-soft">
+                        {new Date(`${b.date}T00:00:00`).toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" })} · {b.time_slot} · {b.people} {b.people === 1 ? "person" : "people"}
+                      </div>
+                    </div>
+                    <span className="text-[0.9rem] font-display">£{Number(b.total_price).toFixed(2)}</span>
+                  </li>
+                ))}
+            </ul>
+          )}
+        </div>
+
+
       {/* Quick actions + latest enquiry — navigation belongs up top */}
       <div className="grid lg:grid-cols-2 gap-4 md:gap-6 mb-8">
         <div className="bg-white rounded-2xl p-7 shadow-sm">
@@ -419,90 +504,6 @@ export default function DashboardPage() {
           )}
         </div>
       </div>
-
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 md:gap-6">
-        {/* Today's bookings */}
-        <div className="bg-white rounded-2xl p-7 shadow-sm">
-          <div className="flex justify-between items-center mb-5">
-            <h2 className="font-display text-[1.3rem] font-bold tracking-tight">Today&apos;s Sessions</h2>
-            <span className="text-[0.8rem] text-ink-soft">{todayBookings.length + todayEvents.length} booked</span>
-          </div>
-          {loadingData ? (
-            <div className="text-center py-8 text-ink-soft text-[0.9rem]">Loading...</div>
-          ) : todayBookings.length === 0 && todayEvents.length === 0 ? (
-            <div className="text-center py-8 text-ink-soft text-[0.9rem]">No sessions booked today.</div>
-          ) : (
-            <ul className="space-y-3">
-              {todayEvents.map((e) => (
-                <li key={e.id} className="flex items-center justify-between border-b border-ink/[0.06] pb-3 last:border-0 last:pb-0">
-                  <div className="flex items-center gap-3">
-                    <div className="w-12 h-12 rounded-xl bg-bright-lavender/15 grid place-items-center font-display text-[0.75rem]">
-                      {e.start_time.slice(0, 5)}
-                    </div>
-                    <div>
-                      <div className="text-[0.9rem] font-medium">{e.name}</div>
-                      <div className="text-[0.8rem] text-ink-soft">
-                        <span className="inline-block bg-bright-lavender/15 text-bright-lavender px-1.5 py-0.5 rounded-full text-[0.65rem] font-medium mr-1">Event</span>
-                        {e.title} · {e.quantity} {e.quantity === 1 ? "ticket" : "tickets"} · £{Number(e.total_price).toFixed(2)}
-                      </div>
-                    </div>
-                  </div>
-                </li>
-              ))}
-              {todayBookings.map((b) => (
-                <li key={b.id} className="flex items-center justify-between border-b border-ink/[0.06] pb-3 last:border-0 last:pb-0">
-                  <div className="flex items-center gap-3">
-                    <div className="w-12 h-12 rounded-xl bg-sky-blue-light/20 grid place-items-center font-display text-[0.9rem]">
-                      {b.time_slot}
-                    </div>
-                    <div>
-                      <div className="text-[0.9rem] font-medium">{b.name}</div>
-                      <div className="text-[0.8rem] text-ink-soft">{b.people} {b.people === 1 ? "person" : "people"} · £{Number(b.total_price).toFixed(2)}</div>
-                    </div>
-                  </div>
-                  {b.notes && (
-                    <span className="text-[0.7rem] text-ink-soft bg-ink/[0.04] rounded-lg px-2 py-1 max-w-[120px] truncate" title={b.notes}>
-                        📝 {b.notes}
-                      </span>
-                  )}
-                </li>
-              ))}
-            </ul>
-          )}
-        </div>
-
-        {/* Upcoming bookings preview */}
-        <div className="bg-white rounded-2xl p-7 shadow-sm">
-          <div className="flex justify-between items-center mb-5">
-            <h2 className="font-display text-[1.3rem] font-bold tracking-tight">Next Up</h2>
-            <Link href="/dashboard/bookings" className="text-[0.8rem] text-bright-lavender hover:underline">
-              View all →
-            </Link>
-          </div>
-          {loadingData ? (
-            <div className="text-center py-8 text-ink-soft text-[0.9rem]">Loading...</div>
-          ) : bookings.filter((b) => b.date > localISODate() && b.payment_status === "paid").length === 0 ? (
-            <div className="text-center py-8 text-ink-soft text-[0.9rem]">No upcoming bookings yet.</div>
-          ) : (
-            <ul className="space-y-3">
-              {bookings
-                .filter((b) => b.date > localISODate() && b.payment_status === "paid")
-                .sort((a, b) => a.date.localeCompare(b.date) || a.time_slot.localeCompare(b.time_slot))
-                .slice(0, 5)
-                .map((b) => (
-                  <li key={b.id} className="flex items-center justify-between border-b border-ink/[0.06] pb-3 last:border-0 last:pb-0">
-                    <div>
-                      <div className="text-[0.9rem] font-medium">{b.name}</div>
-                      <div className="text-[0.8rem] text-ink-soft">
-                        {new Date(`${b.date}T00:00:00`).toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" })} · {b.time_slot} · {b.people} {b.people === 1 ? "person" : "people"}
-                      </div>
-                    </div>
-                    <span className="text-[0.9rem] font-display">£{Number(b.total_price).toFixed(2)}</span>
-                  </li>
-                ))}
-            </ul>
-          )}
-        </div>
 
       </div>
     </div>
