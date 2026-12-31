@@ -200,7 +200,7 @@ export default function DashboardPage() {
   return (
     <div className="py-8 md:py-10 px-5 md:px-10">
       {/* Welcome banner */}
-      <div className="reveal rounded-[24px] p-8 md:p-10 mb-8 shadow-md ring-1 ring-white/10" style={{ background: "var(--hero-grad)" }}>
+      <div className="reveal rounded-[24px] p-8 md:p-10 mb-8 shadow-md ring-1 ring-white/10" style={{ background: "linear-gradient(135deg, #2d1548 0%, #501f5a 55%, #7a2d6e 100%)" }}>
         <span className="eyebrow">{greeting}</span>
         <h1 className="font-display text-[2rem] md:text-[2.75rem] font-bold tracking-tight mt-2 mb-3 text-white">
           Welcome back, Lara!
