@@ -4,7 +4,7 @@ import { supabaseAdmin } from "@/lib/supabase";
 import { withGclidTag, sanitizeAdSource, sanitizeGclid } from "@/lib/google-ads";
 import { metaContextFromRequest, sendCapiEvent } from "@/lib/capi";
 import { rateLimited, clientIp } from "@/lib/rate-limit";
-import { EBOOK_PRICE, EBOOK_TITLE } from "@/lib/ebook";
+import { getEbookPrice, EBOOK_TITLE } from "@/lib/ebook";
 
 export const runtime = "nodejs";
 
@@ -36,12 +36,13 @@ export async function POST(req: NextRequest) {
   const mode = await getStripeModeAsync();
   const meta = metaContextFromRequest(req, body);
 
+  const price = await getEbookPrice();
   const orderNumber = `EBOOK-${Date.now().toString(36).toUpperCase()}${Math.random().toString(36).substring(2, 6).toUpperCase()}`;
   const notes = withGclidTag(sanitizeAdSource(body.adSource), body.gclid) || null;
 
   try {
     const intent = await stripe.paymentIntents.create({
-      amount: Math.round(EBOOK_PRICE * 100),
+      amount: Math.round(price * 100),
       currency: "gbp",
       automatic_payment_methods: { enabled: true },
       receipt_email: customerEmail,
@@ -73,10 +74,10 @@ export async function POST(req: NextRequest) {
       shipping_address: null,
       shipping_city: null,
       shipping_postcode: null,
-      items: [{ name: `${EBOOK_TITLE} (PDF eBook)`, price: EBOOK_PRICE, quantity: 1, product_id: null, image_url: null, type: "ebook" }],
-      subtotal: EBOOK_PRICE,
+      items: [{ name: `${EBOOK_TITLE} (PDF eBook)`, price: price, quantity: 1, product_id: null, image_url: null, type: "ebook" }],
+      subtotal: price,
       shipping_cost: 0,
-      total: EBOOK_PRICE,
+      total: price,
       payment_status: "pending",
       stripe_session_id: intent.id,
       notes,
@@ -91,7 +92,7 @@ export async function POST(req: NextRequest) {
       eventId: intent.id,
       email: customerEmail,
       name: customerName,
-      value: EBOOK_PRICE,
+      value: price,
       sourceUrl: "https://theslimestudio.co.uk/ebook",
       ...meta,
     });

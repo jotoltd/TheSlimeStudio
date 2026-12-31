@@ -72,4 +72,8 @@ export const CONTENT_DEFAULTS: Record<string, string> = {
   shop_comingsoon_text1: "We're busy getting The Slime Studio Shop ready!",
   shop_comingsoon_text2: "Soon you'll be able to bring the Slime Studio experience home with our range of DIY slime kits, accessories, charms, add-ins and more.",
   shop_comingsoon_text3: "Perfect for slime lovers, gifts, rainy days or simply when you need a little more slime in your life.",
+  ebook_price: "19.99",
+  ebook_tagline: "The Slime Studio at Home Guide — every recipe, ingredient and pro tip from the studio, in your kitchen.",
+  ebook_cover_image: "/images/slime_mixing.jpg.jpeg",
+  ebook_pdf_path: "slime-at-home-guide-x7k2.pdf",
 };

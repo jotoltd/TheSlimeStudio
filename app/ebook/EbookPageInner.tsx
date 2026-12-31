@@ -13,7 +13,18 @@ import Testimonials from "@/components/Testimonials";
 import { supabase } from "@/lib/supabase";
 import { getAdSource, getGclid, getMetaCookies, trackPurchase, trackInitiateCheckout } from "@/lib/ad-tracking";
 
-const PRICE = 19.99;
+export type EbookSettings = {
+  price: number;
+  tagline: string;
+  coverImage: string;
+};
+
+const DEFAULT_SETTINGS: EbookSettings = {
+  price: 19.99,
+  tagline: "The Slime Studio at Home Guide — every recipe, ingredient and pro tip from the studio, in your kitchen.",
+  coverImage: "/images/slime_mixing.jpg.jpeg",
+};
+
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 const PERKS = [
@@ -25,27 +36,12 @@ const PERKS = [
   { icon: "📄", title: "Keep it forever", desc: "16-page PDF — download once, make slime for years to come." },
 ];
 
-const STEPS = [
-  { icon: "💳", title: "Buy the guide", desc: "One payment of £19.99 — no subscription, no catches." },
-  { icon: "📩", title: "Check your email", desc: "The PDF lands in your inbox instantly — attached, plus a backup link." },
-  { icon: "🫧", title: "Make slime tonight", desc: "Follow the recipes step-by-step and take your first batch home." },
-];
-
 const SLIME_PHOTOS = [
   { src: "/images/pink_slime_action.jpg.jpeg", alt: "Hands pulling pink slime apart", cls: "md:col-span-2 md:row-span-2 aspect-[4/3] md:aspect-auto" },
   { src: "/images/blue_slime_closeup.jpg.jpeg", alt: "Close-up of blue slime", cls: "aspect-square" },
   { src: "/images/purple_finished_slime.jpg.jpeg", alt: "Finished purple slime swirl", cls: "aspect-square" },
   { src: "/images/foam_beads.jpg.jpeg", alt: "Slime filled with foam beads", cls: "aspect-square" },
   { src: "/images/slime_studio_teal_slime.jpg.jpeg", alt: "Teal slime at the studio", cls: "aspect-square hidden md:block" },
-];
-
-const COMPARE = [
-  { label: "Price", ebook: "£19.99 once", session: "£15 per person" },
-  { label: "Time needed", ebook: "An evening at home", session: "45 mins at the studio" },
-  { label: "Make unlimited batches", ebook: "Yes — forever", session: "One batch per visit" },
-  { label: "Learn at your own pace", ebook: "Yes", session: "Guided by our team" },
-  { label: "Mess & clean-up", ebook: "Your kitchen, your rules", session: "We handle it all" },
-  { label: "Take slime home", ebook: "Every batch you make", session: "One creation per person" },
 ];
 
 const FAQS = [
@@ -56,7 +52,7 @@ const FAQS = [
   { q: "Can I buy it as a gift?", a: "Yes! Just buy it with your own email and forward the confirmation email — or pair it with a Slime Studio gift card for the full experience." },
 ];
 
-function BookMockup() {
+function BookMockup({ coverImage }: { coverImage: string }) {
   return (
     <div className="relative mx-auto w-60 sm:w-72">
       {/* Back cover / shadow stack */}
@@ -65,7 +61,7 @@ function BookMockup() {
       {/* Front cover */}
       <div className="relative aspect-[3/4] rounded-2xl overflow-hidden shadow-2xl shadow-ink/25 bg-gradient-to-br from-bright-lavender via-sky-blue-light to-bright-lavender ring-1 ring-ink/10">
         <Image
-          src="/images/slime_mixing.jpg.jpeg"
+          src={coverImage}
           alt="Slime being mixed at The Slime Studio"
           fill
           sizes="(max-width: 640px) 240px, 288px"
@@ -116,7 +112,23 @@ function CheckoutCard({ children }: { children: React.ReactNode }) {
   );
 }
 
-function EbookInner() {
+function EbookInner({ settings }: { settings: EbookSettings }) {
+  const price = settings.price;
+  const priceStr = `£${price.toFixed(2)}`;
+  const tagline = settings.tagline || DEFAULT_SETTINGS.tagline;
+  const STEPS = [
+    { icon: "💳", title: "Buy the guide", desc: `One payment of ${priceStr} — no subscription, no catches.` },
+    { icon: "📩", title: "Check your email", desc: "The PDF lands in your inbox instantly — attached, plus a backup link." },
+    { icon: "🫧", title: "Make slime tonight", desc: "Follow the recipes step-by-step and take your first batch home." },
+  ];
+  const COMPARE = [
+    { label: "Price", ebook: `${priceStr} once`, session: "£15 per person" },
+    { label: "Time needed", ebook: "An evening at home", session: "45 mins at the studio" },
+    { label: "Make unlimited batches", ebook: "Yes — forever", session: "One batch per visit" },
+    { label: "Learn at your own pace", ebook: "Yes", session: "Guided by our team" },
+    { label: "Mess & clean-up", ebook: "Your kitchen, your rules", session: "We handle it all" },
+    { label: "Take slime home", ebook: "Every batch you make", session: "One creation per person" },
+  ];
   const searchParams = useSearchParams();
   const cancelled = searchParams.get("cancelled");
   const returnedIntent = searchParams.get("payment_intent");
@@ -231,7 +243,7 @@ function EbookInner() {
       }
       setClientSecret(data.clientSecret);
       setPaymentIntentId(data.paymentIntentId);
-      trackInitiateCheckout(PRICE, "GBP", data.paymentIntentId);
+      trackInitiateCheckout(price, "GBP", data.paymentIntentId);
       const modeRes = await fetch("/api/stripe-mode");
       const modeData = await modeRes.json();
       setPublishableKey(modeData.publishableKey || "");
@@ -265,11 +277,11 @@ function EbookInner() {
             Make Amazing Slime<br className="hidden sm:block" /> at Home
           </h1>
           <p className="text-white/85 text-[0.95rem] md:text-[1.1rem] max-w-xl mx-auto mb-5">
-            The Slime Studio at Home Guide — every recipe, ingredient and pro tip from the studio, in your kitchen.
+            {tagline}
           </p>
           <div className="flex flex-wrap items-center justify-center gap-3">
             <span className="inline-flex items-center gap-2 rounded-full bg-white/15 backdrop-blur px-5 py-2.5 text-white text-[0.9rem] font-semibold">
-              <span className="text-amber-300">★★★★★</span> £{PRICE.toFixed(2)}
+              <span className="text-amber-300">★★★★★</span> £{price.toFixed(2)}
             </span>
             <a href="#buy" className="btn-primary btn-book-now">
               Get the eBook
@@ -291,11 +303,11 @@ function EbookInner() {
             <div className="grid lg:grid-cols-[1fr_1.1fr] gap-10 lg:gap-14 items-start">
               {/* Left — visual */}
               <div className="pt-6 lg:pt-10">
-                <BookMockup />
+                <BookMockup coverImage={settings.coverImage} />
                 <div className="mt-16 lg:mt-24 grid grid-cols-3 gap-3 text-center max-w-sm mx-auto">
                   {[
                     ["16", "pages of slime gold"],
-                    ["£19.99", "one-time price"],
+                    [priceStr, "one-time price"],
                     ["∞", "slime for life"],
                   ].map(([big, small]) => (
                     <div key={small}>
@@ -354,7 +366,7 @@ function EbookInner() {
                   <CheckoutCard>
                     <h3 className="font-display text-lg md:text-xl mb-1 text-center">Complete Your Payment</h3>
                     <p className="text-sm text-ink-soft text-center mb-1">
-                      <strong className="text-ink">The Slime Studio at Home Guide</strong> (PDF eBook) · <strong className="text-ink">£{PRICE.toFixed(2)}</strong>
+                      <strong className="text-ink">The Slime Studio at Home Guide</strong> (PDF eBook) · <strong className="text-ink">£{price.toFixed(2)}</strong>
                     </p>
                     <p className="text-[0.8rem] text-ink-soft text-center mb-5">
                       Your PDF will be emailed to <strong className="text-ink">{email}</strong> instantly
@@ -362,10 +374,10 @@ function EbookInner() {
                     <InlinePayment
                       clientSecret={clientSecret}
                       publishableKey={publishableKey}
-                      amount={PRICE}
+                      amount={price}
                       email={email}
                       onSuccess={() => {
-                        trackPurchase(PRICE, "GBP", paymentIntentId, email);
+                        trackPurchase(price, "GBP", paymentIntentId, email);
                         confirmIntent(paymentIntentId);
                       }}
                       onCancel={() => setStep("form")}
@@ -375,7 +387,7 @@ function EbookInner() {
                   <CheckoutCard>
                     <div className="flex items-baseline justify-between mb-5">
                       <div>
-                        <div className="font-display text-2xl text-ink">£{PRICE.toFixed(2)}</div>
+                        <div className="font-display text-2xl text-ink">£{price.toFixed(2)}</div>
                         <div className="text-[0.8rem] text-ink-soft">one-time · instant PDF download</div>
                       </div>
                       <div className="text-right text-[0.75rem] text-ink-soft leading-tight">
@@ -410,7 +422,7 @@ function EbookInner() {
                         disabled={loading}
                         className="w-full rounded-full bg-gradient-to-r from-amber-400 via-hot-pink to-fuchsia-500 text-white font-bold py-4 text-lg shadow-lg shadow-hot-pink/30 hover:shadow-xl hover:-translate-y-0.5 transition-all disabled:opacity-60 disabled:hover:translate-y-0"
                       >
-                        {loading ? "One moment…" : `Get the eBook — £${PRICE.toFixed(2)}`}
+                        {loading ? "One moment…" : `Get the eBook — £${price.toFixed(2)}`}
                       </button>
                       <p className="text-center text-[0.75rem] text-ink-soft">
                         PDF attached to your email instantly
@@ -501,7 +513,7 @@ function EbookInner() {
               ))}
             </div>
             <p className="text-center text-[0.85rem] text-ink-soft mt-6">
-              Best of both? Buy the eBook <em>and</em> book a session — £15pp + £19.99 gets you the guide
+              Best of both? Buy the eBook <em>and</em> book a session — £15pp + {priceStr} gets you the guide
               plus a guided studio experience.{" "}
               <Link href="/booking" className="text-hot-pink font-medium hover:underline">Book a session →</Link>
             </p>
@@ -564,10 +576,10 @@ function EbookInner() {
               Ready to get squishy at home?
             </h2>
             <p className="text-white/90 text-[0.95rem] md:text-[1.05rem] mb-6">
-              £{PRICE.toFixed(2)} · 16-page PDF · instant email delivery · yours forever
+              £{price.toFixed(2)} · 16-page PDF · instant email delivery · yours forever
             </p>
             <a href="#buy" className="inline-block rounded-full bg-white text-hot-pink font-bold px-10 py-4 text-lg hover:bg-white/90 transition-colors">
-              Get the eBook — £{PRICE.toFixed(2)}
+              Get the eBook — £{price.toFixed(2)}
             </a>
           </div>
         </section>
@@ -577,7 +589,7 @@ function EbookInner() {
       {step === "form" && (
         <div className="fixed bottom-0 inset-x-0 z-40 md:hidden bg-white/95 backdrop-blur border-t border-ink/10 px-4 py-3 flex items-center justify-between gap-3">
           <div>
-            <div className="font-display text-lg text-ink leading-none">£{PRICE.toFixed(2)}</div>
+            <div className="font-display text-lg text-ink leading-none">£{price.toFixed(2)}</div>
             <div className="text-[0.7rem] text-ink-soft">Slime at Home Guide · PDF</div>
           </div>
           <a href="#buy" className="rounded-full bg-gradient-to-r from-amber-400 via-hot-pink to-fuchsia-500 text-white font-bold px-6 py-3 text-sm shadow-lg shadow-hot-pink/30">
@@ -591,10 +603,10 @@ function EbookInner() {
   );
 }
 
-export default function EbookPageInner() {
+export default function EbookPageInner({ settings = DEFAULT_SETTINGS }: { settings?: EbookSettings }) {
   return (
     <Suspense fallback={<PageSkeleton />}>
-      <EbookInner />
+      <EbookInner settings={settings} />
     </Suspense>
   );
 }

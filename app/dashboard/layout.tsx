@@ -41,6 +41,7 @@ const navSections = [
     items: [
       { href: "/dashboard/shop", label: "Shop", Icon: ShoppingBagIcon },
       { href: "/dashboard/orders", label: "Orders", Icon: PackageIcon },
+      { href: "/dashboard/ebook", label: "eBook", Icon: FileTextIcon },
       { href: "/dashboard/subscribers", label: "Subscribers", Icon: UsersIcon },
       { href: "/dashboard/subscriptions", label: "Subscription Box", Icon: PackageIcon },
       { href: "/dashboard/customers", label: "Customers", Icon: UsersIcon },

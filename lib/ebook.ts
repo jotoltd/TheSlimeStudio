@@ -1,12 +1,36 @@
 import { supabaseAdmin } from "@/lib/supabase";
+import { getSiteContent } from "@/lib/site-content";
 import { sendEbookEmail } from "@/lib/email";
 import { sendCapiEvent } from "@/lib/capi";
 import { sanitizeGclid, uploadClickConversion } from "@/lib/google-ads";
 
 export const EBOOK_PRICE = 19.99;
 export const EBOOK_TITLE = "The Slime Studio at Home Guide";
-const EBOOK_BUCKET = "ebook-files";
+export const EBOOK_BUCKET = "ebook-files";
 const EBOOK_PATH = "slime-at-home-guide-x7k2.pdf";
+
+// eBook settings live in site_content so they're editable from the admin
+// dashboard without a deploy. Price is always re-read server-side at
+// checkout — the client display value is never trusted.
+export async function getEbookPrice(): Promise<number> {
+  try {
+    const c = await getSiteContent();
+    const p = parseFloat(c.ebook_price || "");
+    return Number.isFinite(p) && p > 0 && p < 1000 ? p : EBOOK_PRICE;
+  } catch {
+    return EBOOK_PRICE;
+  }
+}
+
+export async function getEbookPdfPath(): Promise<string> {
+  try {
+    const c = await getSiteContent();
+    const p = (c.ebook_pdf_path || "").trim();
+    return p || EBOOK_PATH;
+  } catch {
+    return EBOOK_PATH;
+  }
+}
 // Signed links last a week — long enough to download, short enough that a
 // forwarded email doesn't become a permanently-shared copy.
 const SIGNED_URL_TTL_SECONDS = 60 * 60 * 24 * 7;
@@ -53,15 +77,16 @@ export async function settleEbookOrder(order: EbookOrderRow, opts?: { gclid?: st
   // attachments) and is also the recovery path if they delete the file.
   let downloadUrl = "";
   let attachment: Buffer | null = null;
+  const pdfPath = await getEbookPdfPath();
   try {
     const { data: file, error: dlError } = await supabaseAdmin.storage
       .from(EBOOK_BUCKET)
-      .download(EBOOK_PATH);
+      .download(pdfPath);
     if (dlError) throw dlError;
     attachment = Buffer.from(await file.arrayBuffer());
     const { data, error } = await supabaseAdmin.storage
       .from(EBOOK_BUCKET)
-      .createSignedUrl(EBOOK_PATH, SIGNED_URL_TTL_SECONDS, { download: "Slime-Studio-at-Home-Guide.pdf" });
+      .createSignedUrl(pdfPath, SIGNED_URL_TTL_SECONDS, { download: "Slime-Studio-at-Home-Guide.pdf" });
     if (error) throw error;
     downloadUrl = data.signedUrl;
   } catch (e) {

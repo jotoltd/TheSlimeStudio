@@ -3,13 +3,13 @@ import { getStripeAsync } from "@/lib/stripe";
 import { supabaseAdmin } from "@/lib/supabase";
 import { withGclidTag, sanitizeAdSource } from "@/lib/google-ads";
 import { metaContextFromRequest } from "@/lib/capi";
-import { EBOOK_PRICE, EBOOK_TITLE } from "@/lib/ebook";
+import { getEbookPrice, EBOOK_TITLE } from "@/lib/ebook";
 import { rateLimited, clientIp } from "@/lib/rate-limit";
 
 export const runtime = "nodejs";
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-const PRICE = EBOOK_PRICE;
+
 
 export async function POST(req: NextRequest) {
   if (rateLimited(`ebook-checkout:${clientIp(req)}`, 20, 15 * 60 * 1000)) {
@@ -37,6 +37,7 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: "Invalid payment method" }, { status: 400 });
   }
 
+  const price = await getEbookPrice();
   const orderNumber = `EBOOK-${Date.now().toString(36).toUpperCase()}${Math.random().toString(36).substring(2, 6).toUpperCase()}`;
   const notes = withGclidTag(sanitizeAdSource(adSource), body.gclid) || null;
   const metaCtx = metaContextFromRequest(req, body);
@@ -53,10 +54,10 @@ export async function POST(req: NextRequest) {
     shipping_address: null,
     shipping_city: null,
     shipping_postcode: null,
-    items: [{ name: `${EBOOK_TITLE} (PDF eBook)`, price: PRICE, quantity: 1, product_id: null, image_url: null, type: "ebook" }],
-    subtotal: PRICE,
+    items: [{ name: `${EBOOK_TITLE} (PDF eBook)`, price: price, quantity: 1, product_id: null, image_url: null, type: "ebook" }],
+    subtotal: price,
     shipping_cost: 0,
-    total: PRICE,
+    total: price,
     payment_status: "pending",
     notes,
   };
@@ -80,7 +81,7 @@ export async function POST(req: NextRequest) {
                 name: `Slime Studio ${EBOOK_TITLE}`,
                 description: "Step-by-step slime making eBook (PDF) — instant email delivery",
               },
-              unit_amount: Math.round(PRICE * 100),
+              unit_amount: Math.round(price * 100),
             },
             quantity: 1,
           },
@@ -136,10 +137,10 @@ export async function POST(req: NextRequest) {
         "Content-Type": "application/json",
       },
       body: JSON.stringify({
-        amount: PRICE,
+        amount: price,
         currency: "GBP",
         checkout_reference: checkoutRef,
-        description: `Slime Studio ${EBOOK_TITLE} - £${PRICE.toFixed(2)}`,
+        description: `Slime Studio ${EBOOK_TITLE} - £${price.toFixed(2)}`,
         merchant_code: process.env.SUMUP_MERCHANT_CODE,
         redirect_url: `${origin}/ebook/success?ref=${checkoutRef}`,
       }),
