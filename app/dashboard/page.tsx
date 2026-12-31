@@ -246,6 +246,51 @@ export default function DashboardPage() {
         );
       })()}
 
+      {/* Quick actions + latest enquiry — navigation belongs up top */}
+      <div className="grid lg:grid-cols-2 gap-4 md:gap-6 mb-8">
+        <div className="bg-white rounded-2xl p-7 shadow-sm">
+          <h2 className="font-display text-[1.3rem] font-bold tracking-tight mb-5">Quick Actions</h2>
+          <div className="grid grid-cols-2 gap-3">
+            <Link href="/dashboard/bookings" className="bg-sky-blue-light/20 rounded-xl p-4 text-center hover:bg-sky-blue-light/30 transition-colors">
+              <div className="text-xl mb-1">📅</div>
+              <div className="text-[0.8rem] font-medium">View Bookings</div>
+            </Link>
+            <Link href="/dashboard/orders?filter=to_fulfil" className="bg-amber-50 rounded-xl p-4 text-center hover:bg-amber-100/70 transition-colors">
+              <div className="text-xl mb-1">📦</div>
+              <div className="text-[0.8rem] font-medium">Fulfil Orders</div>
+            </Link>
+            <Link href="/dashboard/shop" className="bg-canary-yellow/20 rounded-xl p-4 text-center hover:bg-canary-yellow/30 transition-colors">
+              <div className="text-xl mb-1">➕</div>
+              <div className="text-[0.8rem] font-medium">Add Product</div>
+            </Link>
+            <Link href="/dashboard/emails" className="bg-pink-100 rounded-xl p-4 text-center hover:bg-pink-200/60 transition-colors">
+              <div className="text-xl mb-1">✉️</div>
+              <div className="text-[0.8rem] font-medium">Email Customers</div>
+            </Link>
+          </div>
+        </div>
+
+        <div className="bg-white rounded-2xl p-7 shadow-sm">
+          <div className="flex justify-between items-center mb-4">
+            <h2 className="font-display text-[1.3rem] font-bold tracking-tight">Latest Enquiry</h2>
+            <Link href="/dashboard/enquiries" className="text-[0.8rem] text-bright-lavender hover:underline">
+              View all →
+            </Link>
+          </div>
+          {loadingData ? (
+            <div className="text-center py-6 text-ink-soft text-[0.9rem]">Loading...</div>
+          ) : !latestEnquiry ? (
+            <div className="text-center py-6 text-ink-soft text-[0.9rem]">No enquiries yet.</div>
+          ) : (
+            <div>
+              <div className="text-[0.9rem] font-medium mb-1">{latestEnquiry.name || "--"}</div>
+              <div className="text-[0.8rem] text-ink-soft mb-2">{latestEnquiry.enquiry_type || "General"}</div>
+              <p className="text-[0.85rem] text-ink-soft line-clamp-2">{latestEnquiry.message || "--"}</p>
+            </div>
+          )}
+        </div>
+      </div>
+
       {/* Revenue Stats — payments received, all sources */}
       <p className="text-[0.8rem] text-ink-soft mb-3">Payments taken — bookings, events, shop, eBook &amp; gift cards.</p>
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 md:gap-5 mb-8">
@@ -459,50 +504,6 @@ export default function DashboardPage() {
           )}
         </div>
 
-        {/* Quick links + latest enquiry */}
-        <div className="space-y-6">
-          <div className="bg-white rounded-2xl p-7 shadow-sm">
-            <h2 className="font-display text-[1.3rem] font-bold tracking-tight mb-5">Quick Actions</h2>
-            <div className="grid grid-cols-2 gap-3">
-              <Link href="/dashboard/shop" className="bg-sky-blue-light/20 rounded-xl p-4 text-center hover:bg-sky-blue-light/30 transition-colors">
-                <div className="text-xl mb-1">➕</div>
-                <div className="text-[0.8rem] font-medium">Add Product</div>
-              </Link>
-              <Link href="/dashboard/bookings" className="bg-canary-yellow/20 rounded-xl p-4 text-center hover:bg-canary-yellow/30 transition-colors">
-                <div className="text-xl mb-1">📅</div>
-                <div className="text-[0.8rem] font-medium">View Bookings</div>
-              </Link>
-              <Link href="/dashboard/ads" className="bg-pink-100 rounded-xl p-4 text-center hover:bg-pink-200/60 transition-colors">
-                <div className="text-xl mb-1">📣</div>
-                <div className="text-[0.8rem] font-medium">Ad Stats</div>
-              </Link>
-              <Link href="/dashboard/gift-cards" className="bg-green-100 rounded-xl p-4 text-center hover:bg-green-200/60 transition-colors">
-                <div className="text-xl mb-1">🎁</div>
-                <div className="text-[0.8rem] font-medium">Gift Cards</div>
-              </Link>
-            </div>
-          </div>
-
-          <div className="bg-white rounded-2xl p-7 shadow-sm">
-            <div className="flex justify-between items-center mb-4">
-              <h2 className="font-display text-[1.3rem] font-bold tracking-tight">Latest Enquiry</h2>
-              <Link href="/dashboard/enquiries" className="text-[0.8rem] text-bright-lavender hover:underline">
-                View all →
-              </Link>
-            </div>
-            {loadingData ? (
-              <div className="text-center py-6 text-ink-soft text-[0.9rem]">Loading...</div>
-            ) : !latestEnquiry ? (
-              <div className="text-center py-6 text-ink-soft text-[0.9rem]">No enquiries yet.</div>
-            ) : (
-              <div>
-                <div className="text-[0.9rem] font-medium mb-1">{latestEnquiry.name || "--"}</div>
-                <div className="text-[0.8rem] text-ink-soft mb-2">{latestEnquiry.enquiry_type || "General"}</div>
-                <p className="text-[0.85rem] text-ink-soft line-clamp-2">{latestEnquiry.message || "--"}</p>
-              </div>
-            )}
-          </div>
-        </div>
       </div>
     </div>
   );
