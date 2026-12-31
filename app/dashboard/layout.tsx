@@ -39,7 +39,6 @@ const navSections = [
       { href: "/dashboard/gift-cards", label: "Gift Cards", Icon: GiftIcon },
       { href: "/dashboard/discount-codes", label: "Discount Codes", Icon: TagIcon },
       { href: "/dashboard/loyalty", label: "Loyalty", Icon: GiftIcon },
-      { href: "/dashboard/gallery", label: "Gallery", Icon: PhotoIcon },
     ],
   },
   {
@@ -69,6 +68,7 @@ const navSections = [
       { href: "/dashboard/settings", label: "Settings", Icon: SettingsIcon },
       { href: "/dashboard/content", label: "Content", Icon: FileTextIcon },
       { href: "/dashboard/faqs", label: "FAQs", Icon: FileTextIcon },
+      { href: "/dashboard/gallery", label: "Gallery", Icon: PhotoIcon },
       { href: "/dashboard/export", label: "Export Data", Icon: DownloadIcon },
     ],
   },
