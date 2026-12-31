@@ -19,7 +19,7 @@ export default function DashboardPage() {
   const [revenueMonth, setRevenueMonth] = useState(0);
   const [customerCount, setCustomerCount] = useState(0);
   const [totalRevenue, setTotalRevenue] = useState(0);
-  const [monthBreakdown, setMonthBreakdown] = useState({ bookings: 0, events: 0, shop: 0, cards: 0 });
+  const [monthBreakdown, setMonthBreakdown] = useState({ bookings: 0, events: 0, shop: 0, ebook: 0, cards: 0 });
   const [adMonth, setAdMonth] = useState({ count: 0, revenue: 0 });
   const [ordersToFulfil, setOrdersToFulfil] = useState<number | null>(null);
   const [todayEvents, setTodayEvents] = useState<{ id: string; name: string; quantity: number; total_price: number; title: string; start_time: string }[]>([]);
@@ -30,12 +30,13 @@ export default function DashboardPage() {
 
   async function loadData() {
     setLoadingData(true);
-    const [prodsRes, eqsRes, bksRes, evbRes, ordersRes, cardsRes, custRes] = await Promise.all([
+    const [prodsRes, eqsRes, bksRes, evbRes, ordersRes, ebookRes, cardsRes, custRes] = await Promise.all([
       fetch("/api/admin/products"),
       fetch("/api/admin/enquiries"),
       fetch("/api/admin/bookings"),
       fetch("/api/admin/event-bookings"),
       fetch("/api/admin/orders"),
+      fetch("/api/admin/orders?kind=ebook"),
       fetch("/api/admin/gift-card-stats"),
       fetch("/api/admin/customers"),
     ]);
@@ -74,6 +75,7 @@ export default function DashboardPage() {
     // Revenue from other sources: special events, shop orders, gift card sales
     const { bookings: evb } = await evbRes.json();
     const { orders } = await ordersRes.json();
+    const { orders: ebookOrders } = await ebookRes.json();
     const { cards } = await cardsRes.json();
     const { total: custTotal } = await custRes.json();
     setCustomerCount(custTotal || 0);
@@ -96,6 +98,9 @@ export default function DashboardPage() {
     const shopRev = (from: string) =>
       ((orders || []) as ShopOrder[]).filter((o) => o.payment_status === "paid" && isoDay(o.created_at) >= from)
         .reduce((s: number, o) => s + Number(o.total || 0), 0);
+    const ebookRev = (from: string) =>
+      ((ebookOrders || []) as ShopOrder[]).filter((o) => o.payment_status === "paid" && isoDay(o.created_at) >= from)
+        .reduce((s: number, o) => s + Number(o.total || 0), 0);
     const cardRev = (from: string) =>
       ((cards || []) as GiftCardRow[]).filter((c) => isoDay(c.purchased_at) >= from)
         .reduce((s: number, c) => s + Number(c.initial_value || 0), 0);
@@ -104,14 +109,15 @@ export default function DashboardPage() {
       allBookings.filter((b) => b.date >= from && b.payment_status === "paid")
         .reduce((s: number, b) => s + Number(b.total_price), 0);
 
-    setRevenueToday((prev) => prev + evRev(todayStr, tomorrowStr) + shopRev(todayStr) + cardRev(todayStr));
-    setRevenueWeek((prev) => prev + evRev(weekStartStr) + shopRev(weekStartStr) + cardRev(weekStartStr));
-    setRevenueMonth((prev) => prev + evRev(monthStartStr) + shopRev(monthStartStr) + cardRev(monthStartStr));
+    setRevenueToday((prev) => prev + evRev(todayStr, tomorrowStr) + shopRev(todayStr) + ebookRev(todayStr) + cardRev(todayStr));
+    setRevenueWeek((prev) => prev + evRev(weekStartStr) + shopRev(weekStartStr) + ebookRev(weekStartStr) + cardRev(weekStartStr));
+    setRevenueMonth((prev) => prev + evRev(monthStartStr) + shopRev(monthStartStr) + ebookRev(monthStartStr) + cardRev(monthStartStr));
 
     setMonthBreakdown({
       bookings: bookingRev(monthStartStr),
       events: evRev(monthStartStr),
       shop: shopRev(monthStartStr),
+      ebook: ebookRev(monthStartStr),
       cards: cardRev(monthStartStr),
     });
 
@@ -240,11 +246,12 @@ export default function DashboardPage() {
           <h2 className="font-display text-[1.3rem] font-bold tracking-tight">Money In — This Month</h2>
           <Link href="/dashboard/ads" className="text-[0.8rem] text-bright-lavender hover:underline">Ad stats →</Link>
         </div>
-        <div className="grid grid-cols-2 sm:grid-cols-5 gap-3">
+        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
           {[
             { label: "Bookings", value: monthBreakdown.bookings },
             { label: "Special events", value: monthBreakdown.events },
             { label: "Shop orders", value: monthBreakdown.shop },
+            { label: "eBook sales", value: monthBreakdown.ebook },
             { label: "Gift cards", value: monthBreakdown.cards },
             { label: `From ads (${adMonth.count})`, value: adMonth.revenue, highlight: true },
           ].map((s) => (

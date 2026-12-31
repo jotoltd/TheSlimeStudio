@@ -45,6 +45,9 @@ const TYPE_LABELS: Record<string, string> = {
   password_reset: "Password resets",
   spin_prize: "Spin/pressie prizes",
   campaign: "Campaign sends",
+  ebook: "eBook sales",
+  gift_card: "Gift cards",
+  verify_email: "Email verification",
   auto_welcome: "Welcome series",
   auto_review: "Review requests",
   auto_abandoned_form: "Abandoned form",
@@ -52,8 +55,13 @@ const TYPE_LABELS: Record<string, string> = {
   winback: "Win-back",
   test: "Tests",
 };
+// Resend webhook engagement events (opens/clicks/delivered/bounces) are stored
+// as their own rows — they're stats, not sends, so keep them out of the log.
+const ENGAGEMENT_RE = /^(?:(?:campaign|auto)_(?:delivered|open|click|bounce|complaint)(?::|$)|(?:delivered|open|click|bounce|complaint)$)/;
+
 const typeLabel = (t: string) => {
   if (t.startsWith("campaign:")) return "Campaign sends";
+  if (ENGAGEMENT_RE.test(t)) return "Engagement (not a send)";
   if (t.startsWith("auto_")) {
     const base = t.split("_").slice(0, 3).join("_");
     return TYPE_LABELS[base] || t;
@@ -101,7 +109,7 @@ export default function EmailHubPage() {
       setUnsubscribed(ca.unsubscribed || 0);
     }
     if (su?.subscribers) setSubscribers(su.subscribers.length);
-    if (lo?.logs) setLogs(lo.logs);
+    if (lo?.logs) setLogs((lo.logs as LogRow[]).filter((l) => !ENGAGEMENT_RE.test(l.type || "")));
   }, []);
 
   useEffect(() => { load(); }, [load]);
