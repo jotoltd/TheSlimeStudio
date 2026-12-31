@@ -5,7 +5,9 @@ import { type Booking, type BookingSettings, paymentMethodFor, isSlotPlaceholder
 import PageHeader from "@/components/PageHeader";
 import PaymentMethodBadge from "@/components/PaymentMethodBadge";
 import Pagination from "@/components/Pagination";
+import { useToast } from "@/components/Toast";
 import { sessionTypeFromNotes, sessionTypeSummary, stripSessionTag, SESSION_TYPES, SESSION_LABELS, type SessionType } from "@/lib/session-types";
+import TableSkeleton from "@/components/TableSkeleton";
 
 const PAGE_SIZE = 50;
 
@@ -126,6 +128,7 @@ function SessionBadge({ notes, className = "" }: { notes: string | null | undefi
 }
 
 export default function BookingsAdminPage() {
+  const { toast } = useToast();
   const [bookings, setBookings] = useState<Booking[]>([]);
   const [loading, setLoading] = useState(true);
   const [filter, setFilter] = useState<"upcoming" | "past" | "all">("upcoming");
@@ -301,11 +304,12 @@ export default function BookingsAdminPage() {
     try {
       const res = await fetch("/api/cancel-booking", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ bookingId: id }) });
       const data = await res.json();
-      if (!res.ok) { alert(data.error || "Failed to cancel booking"); }
-      else if (data.refunded) { alert("Booking cancelled and Stripe refund processed successfully."); }
-      else if (data.manualRefund === "sumup") { alert("Booking cancelled. This was a SumUp payment — refund the customer manually in your SumUp dashboard."); }
-      else if (data.refundError) { alert("Booking cancelled but refund failed: " + data.refundError); }
-    } catch { alert("Failed to cancel booking"); }
+      if (!res.ok) { toast(data.error || "Failed to cancel booking", "error"); }
+      else if (data.refunded) { toast("Booking cancelled and Stripe refund processed", "success"); }
+      else if (data.manualRefund === "sumup") { toast("Booking cancelled — refund the customer manually in your SumUp dashboard", "info"); }
+      else if (data.refundError) { toast("Booking cancelled but refund failed: " + data.refundError, "error"); }
+      else { toast("Booking cancelled", "success"); }
+    } catch { toast("Failed to cancel booking", "error"); }
     setCancellingId(null);
     loadBookings();
   }
@@ -332,20 +336,21 @@ export default function BookingsAdminPage() {
       });
       const data = await res.json();
       if (!res.ok || data.error) {
-        alert(data.error || "Failed to update event booking");
+        toast(data.error || "Failed to update event booking", "error");
         return;
       }
       if (action === "cancel") {
-        if (data.refunded) alert("Booking cancelled and Stripe refund processed successfully.");
-        else if (data.manualRefund === "sumup") alert("Booking cancelled. This was a SumUp payment — refund the customer manually in your SumUp dashboard.");
-        else if (data.refundError) alert("Booking cancelled but refund failed: " + data.refundError);
+        if (data.refunded) toast("Booking cancelled and Stripe refund processed", "success");
+        else if (data.manualRefund === "sumup") toast("Booking cancelled — refund the customer manually in your SumUp dashboard", "info");
+        else if (data.refundError) toast("Booking cancelled but refund failed: " + data.refundError, "error");
+        else toast("Booking cancelled", "success");
       }
       const start = `${calYear}-${String(calMonthIdx + 1).padStart(2, "0")}-01`;
       const endDay = new Date(calYear, calMonthIdx + 1, 0).getDate();
       const end = `${calYear}-${String(calMonthIdx + 1).padStart(2, "0")}-${String(endDay).padStart(2, "0")}`;
       loadEventData(start, end);
     } catch {
-      alert("Failed to update event booking");
+      toast("Failed to update event booking", "error");
     }
   }
 
@@ -742,7 +747,7 @@ export default function BookingsAdminPage() {
       {loading ? (
         <div className="bg-white rounded-[20px] p-8 shadow-sm text-center">
           <div className="inline-block w-6 h-6 border-2 border-ink/20 border-t-sky-blue-light rounded-full animate-spin mb-2"></div>
-          <div className="text-ink-soft text-[0.9rem]">Loading bookings...</div>
+          <TableSkeleton />
         </div>
       ) : viewMode === "calendar" ? (
         <div className="space-y-6">

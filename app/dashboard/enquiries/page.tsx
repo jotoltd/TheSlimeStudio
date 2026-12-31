@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { type Enquiry } from "@/lib/supabase";
 import Pagination from "@/components/Pagination";
+import TableSkeleton from "@/components/TableSkeleton";
 
 const PAGE_SIZE = 24;
 
@@ -10,6 +11,7 @@ export default function EnquiriesAdminPage() {
   const [enquiries, setEnquiries] = useState<Enquiry[]>([]);
   const [loading, setLoading] = useState(true);
   const [statusFilter, setStatusFilter] = useState<"all" | "new" | "read" | "responded">("all");
+  const [search, setSearch] = useState("");
   const [page, setPage] = useState(1);
 
   useEffect(() => {
@@ -60,9 +62,12 @@ export default function EnquiriesAdminPage() {
     }
   }
 
+  const q = search.trim().toLowerCase();
   const filtered = enquiries.filter((e) => {
-    if (statusFilter === "all") return true;
-    return (e.status || "new") === statusFilter;
+    if (statusFilter !== "all" && (e.status || "new") !== statusFilter) return false;
+    if (!q) return true;
+    return [e.name, e.email, e.phone, e.message, e.enquiry_type]
+      .filter(Boolean).some((v) => String(v).toLowerCase().includes(q));
   });
 
   const newCount = enquiries.filter((e) => (e.status || "new") === "new").length;
@@ -75,6 +80,16 @@ export default function EnquiriesAdminPage() {
       <div className="mb-8">
         <h1 className="font-display text-[1.6rem] md:text-[2rem]">Enquiries</h1>
         <p className="text-ink-soft text-[0.9rem] mt-1">All messages submitted through the contact form.</p>
+      </div>
+
+      <div className="mb-6">
+        <input
+          type="text"
+          value={search}
+          onChange={(e) => { setSearch(e.target.value); setPage(1); }}
+          placeholder="Search name, email, phone or message…"
+          className="w-full md:w-80 rounded-full border border-ink/15 bg-white px-5 py-2.5 text-[0.85rem] text-ink placeholder:text-ink-soft/60 focus:outline-none focus:ring-2 focus:ring-sky-blue-light"
+        />
       </div>
 
       <div className="flex flex-wrap items-center gap-2 mb-6">
@@ -104,7 +119,7 @@ export default function EnquiriesAdminPage() {
 
       <div className="bg-white rounded-[20px] p-6 md:p-8 shadow-sm">
         {loading ? (
-          <div className="text-center py-10 text-ink-soft text-[0.9rem]">Loading enquiries...</div>
+          <TableSkeleton />
         ) : filtered.length === 0 ? (
           <div className="text-center py-10 text-ink-soft text-[0.9rem]">
             <div className="text-3xl mb-2">✉️</div>

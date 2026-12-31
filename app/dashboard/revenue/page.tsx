@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { type Booking, type Subscriber, type SubscriptionSettings, supabase } from "@/lib/supabase";
+import TableSkeleton from "@/components/TableSkeleton";
 
 type ShopOrder = { total: number | string; payment_status: string; created_at: string };
 type EventBooking = {
@@ -120,7 +121,7 @@ export default function RevenuePage() {
       </div>
 
       {loading ? (
-        <div className="text-center py-10 text-ink-soft text-[0.9rem]">Loading...</div>
+        <TableSkeleton />
       ) : (
         <>
           {/* Top stats */}

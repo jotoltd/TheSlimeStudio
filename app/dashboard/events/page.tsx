@@ -5,6 +5,7 @@ import Image from "next/image";
 import PageHeader from "@/components/PageHeader";
 import { useToast } from "@/components/Toast";
 import { supabase } from "@/lib/supabase";
+import TableSkeleton from "@/components/TableSkeleton";
 
 type EventInstance = {
   id: string;
@@ -601,7 +602,7 @@ export default function EventsPage() {
       )}
 
       {loading ? (
-        <div className="text-center py-12 text-ink-soft text-sm">Loading...</div>
+        <TableSkeleton />
       ) : events.length === 0 ? (
         <div className="text-center py-12 text-ink-soft text-sm">
           No events yet. Click &quot;New Event&quot; to create one.

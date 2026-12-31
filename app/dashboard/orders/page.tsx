@@ -6,6 +6,7 @@ import PageHeader from "@/components/PageHeader";
 import PaymentMethodBadge from "@/components/PaymentMethodBadge";
 import Pagination from "@/components/Pagination";
 import { useToast } from "@/components/Toast";
+import TableSkeleton from "@/components/TableSkeleton";
 
 const PAGE_SIZE = 25;
 
@@ -218,7 +219,7 @@ export default function OrdersPage() {
       {/* Orders table */}
       <div className="bg-white rounded-[20px] p-6 md:p-8 shadow-sm">
         {loading ? (
-          <div className="text-center py-10 text-ink-soft text-[0.9rem]">Loading orders...</div>
+          <TableSkeleton />
         ) : filtered.length === 0 ? (
           <div className="text-center py-10 text-ink-soft text-[0.9rem]">No orders found.</div>
         ) : (

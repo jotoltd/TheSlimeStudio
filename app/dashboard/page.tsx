@@ -22,6 +22,8 @@ export default function DashboardPage() {
   const [monthBreakdown, setMonthBreakdown] = useState({ bookings: 0, events: 0, shop: 0, ebook: 0, cards: 0 });
   const [adMonth, setAdMonth] = useState({ count: 0, revenue: 0 });
   const [ordersToFulfil, setOrdersToFulfil] = useState<number | null>(null);
+  const [newEnquiries, setNewEnquiries] = useState(0);
+  const [waitlistCount, setWaitlistCount] = useState<number | null>(null);
   const [todayEvents, setTodayEvents] = useState<{ id: string; name: string; quantity: number; total_price: number; title: string; start_time: string }[]>([]);
 
   useEffect(() => {
@@ -30,7 +32,7 @@ export default function DashboardPage() {
 
   async function loadData() {
     setLoadingData(true);
-    const [prodsRes, eqsRes, bksRes, evbRes, ordersRes, ebookRes, cardsRes, custRes] = await Promise.all([
+    const [prodsRes, eqsRes, bksRes, evbRes, ordersRes, ebookRes, cardsRes, custRes, wlRes] = await Promise.all([
       fetch("/api/admin/products"),
       fetch("/api/admin/enquiries"),
       fetch("/api/admin/bookings"),
@@ -39,6 +41,7 @@ export default function DashboardPage() {
       fetch("/api/admin/orders?kind=ebook"),
       fetch("/api/admin/gift-card-stats"),
       fetch("/api/admin/customers"),
+      fetch("/api/waitlist"),
     ]);
 
     const { products: prods } = await prodsRes.json();
@@ -46,6 +49,9 @@ export default function DashboardPage() {
 
     const { enquiries: eqs } = await eqsRes.json();
     if (eqs && eqs.length > 0) setLatestEnquiry(eqs[0] as Enquiry);
+    setNewEnquiries(((eqs || []) as Enquiry[]).filter((e) => (e.status || "new") === "new").length);
+    const wlData = await wlRes.json().catch(() => null);
+    setWaitlistCount(Array.isArray(wlData?.waitlist) ? wlData.waitlist.length : 0);
 
     const { bookings: bks } = await bksRes.json();
     const allBookings = (bks || []) as Booking[];
@@ -213,18 +219,36 @@ export default function DashboardPage() {
         </p>
       </div>
 
-      {/* Needs attention */}
-      {ordersToFulfil !== null && ordersToFulfil > 0 && (
-        <Link
-          href="/dashboard/orders?filter=to_fulfil"
-          className="flex items-center justify-between bg-amber-50 border border-amber-200 rounded-[16px] px-5 py-3.5 mb-8 hover:bg-amber-100/70 transition-colors"
-        >
-          <span className="text-[0.9rem] text-amber-800 font-medium">
-            📦 {ordersToFulfil} paid shop order{ordersToFulfil === 1 ? "" : "s"} waiting to be fulfilled
-          </span>
-          <span className="text-[0.8rem] text-amber-700">View →</span>
-        </Link>
-      )}
+      {/* Needs attention — today's action items */}
+      {(() => {
+        const items = [
+          ordersToFulfil !== null && ordersToFulfil > 0
+            ? { href: "/dashboard/orders?filter=to_fulfil", icon: "📦", text: `${ordersToFulfil} order${ordersToFulfil === 1 ? "" : "s"} to fulfil`, cls: "bg-amber-50 border-amber-200 text-amber-800 hover:bg-amber-100/70" }
+            : null,
+          newEnquiries > 0
+            ? { href: "/dashboard/enquiries", icon: "✉️", text: `${newEnquiries} new enquiry${newEnquiries === 1 ? "" : "ies"}`, cls: "bg-sky-blue-light/20 border-sky-blue-light/40 text-ink hover:bg-sky-blue-light/30" }
+            : null,
+          waitlistCount !== null && waitlistCount > 0
+            ? { href: "/dashboard/waitlist", icon: "⏳", text: `${waitlistCount} on the waitlist`, cls: "bg-bright-lavender/15 border-bright-lavender/30 text-ink hover:bg-bright-lavender/25" }
+            : null,
+        ].filter(Boolean) as { href: string; icon: string; text: string; cls: string }[];
+        if (items.length === 0) return null;
+        return (
+          <div className="flex flex-wrap gap-3 mb-8">
+            {items.map((i) => (
+              <Link
+                key={i.href + i.text}
+                href={i.href}
+                className={`flex items-center gap-2 border rounded-[14px] px-4 py-2.5 text-[0.85rem] font-medium transition-colors ${i.cls}`}
+              >
+                <span>{i.icon}</span>
+                {i.text}
+                <span className="opacity-60">→</span>
+              </Link>
+            ))}
+          </div>
+        );
+      })()}
 
       {/* Revenue Stats */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 md:gap-5 mb-8">

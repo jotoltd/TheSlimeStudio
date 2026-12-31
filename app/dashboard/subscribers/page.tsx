@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { supabase, type Subscriber, type SubscriptionSettings } from "@/lib/supabase";
 import Pagination from "@/components/Pagination";
+import TableSkeleton from "@/components/TableSkeleton";
 
 const PAGE_SIZE = 25;
 
@@ -80,7 +81,7 @@ export default function SubscribersPage() {
       </div>
 
       {loading ? (
-        <div className="text-center py-10 text-ink-soft text-[0.9rem]">Loading...</div>
+        <TableSkeleton />
       ) : (
         <>
           <div className="bg-white rounded-[20px] p-7 shadow-sm mb-6 flex items-center justify-between flex-wrap gap-4">

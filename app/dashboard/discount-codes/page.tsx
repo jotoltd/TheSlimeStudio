@@ -3,6 +3,7 @@
 import { useEffect, useState, useCallback } from "react";
 import PageHeader from "@/components/PageHeader";
 import Pagination from "@/components/Pagination";
+import TableSkeleton from "@/components/TableSkeleton";
 
 const PAGE_SIZE = 25;
 
@@ -458,7 +459,7 @@ export default function DiscountCodesPage() {
       )}
 
       {loading ? (
-        <div className="text-center py-12 text-ink-soft text-sm">Loading...</div>
+        <TableSkeleton />
       ) : codes.length === 0 ? (
         <div className="text-center py-12 text-ink-soft text-sm">
           No discount codes yet. Click &ldquo;New Code&rdquo; to create one.

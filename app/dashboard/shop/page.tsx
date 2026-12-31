@@ -5,10 +5,13 @@ import Image from "next/image";
 import { supabase, type Product, type ShopSettings } from "@/lib/supabase";
 import PageHeader from "@/components/PageHeader";
 import Pagination from "@/components/Pagination";
+import { useToast } from "@/components/Toast";
+import TableSkeleton from "@/components/TableSkeleton";
 
 const PAGE_SIZE = 25;
 
 export default function ShopAdminPage() {
+  const { toast } = useToast();
   const [products, setProducts] = useState<Product[]>([]);
   const [shopSettings, setShopSettings] = useState<ShopSettings | null>(null);
   const [launchDate, setLaunchDate] = useState("");
@@ -91,12 +94,14 @@ export default function ShopAdminPage() {
 
   async function deleteProduct(id: string, name: string) {
     if (!confirm(`Delete "${name}"? This cannot be undone.`)) return;
-    await fetch(`/api/admin/products?id=${id}`, { method: "DELETE" });
+    const res = await fetch(`/api/admin/products?id=${id}`, { method: "DELETE" });
+    if (res.ok) toast("Product deleted", "success");
+    else toast("Failed to delete product", "error");
     loadData();
   }
 
   async function saveProduct() {
-    if (!formData.name.trim()) { alert("Please enter a product name."); return; }
+    if (!formData.name.trim()) { toast("Please enter a product name.", "error"); return; }
     const payload = {
       name: formData.name.trim(),
       description: formData.description.trim(),
@@ -112,7 +117,8 @@ export default function ShopAdminPage() {
       body: JSON.stringify(editingId ? { id: editingId, ...payload } : payload),
     });
     const data = await res.json();
-    if (!res.ok) { alert("Error: " + (data.error || "Failed to save")); return; }
+    if (!res.ok) { toast("Error: " + (data.error || "Failed to save"), "error"); return; }
+    toast(editingId ? "Product updated" : "Product added", "success");
     closeModal();
     loadData();
   }
@@ -241,7 +247,7 @@ export default function ShopAdminPage() {
 
       <div className="bg-white rounded-[20px] p-8 shadow-sm">
         {loading ? (
-          <div className="text-center py-10 text-ink-soft text-[0.9rem]">Loading inventory...</div>
+          <TableSkeleton />
         ) : filtered.length === 0 ? (
           <div className="text-center py-10 text-ink-soft text-[0.9rem]">No products found.</div>
         ) : (
@@ -383,7 +389,7 @@ export default function ShopAdminPage() {
                         const { data: urlData } = supabase.storage.from('product-images').getPublicUrl(fileName);
                         setFormData({ ...formData, image_url: urlData.publicUrl });
                       } else {
-                        alert("Upload failed: " + error.message);
+                        toast("Upload failed: " + error.message, "error");
                       }
                       setUploading(false);
                     }}

@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import TableSkeleton from "@/components/TableSkeleton";
 
 type CustomerBooking = {
   id: string;
@@ -131,7 +132,7 @@ export default function CustomersPage() {
       </form>
 
       {loading ? (
-        <div className="text-center py-12 text-ink-soft">Loading customers...</div>
+        <TableSkeleton />
       ) : customers.length === 0 ? (
         <div className="text-center py-12 text-ink-soft">
           {search ? "No customers found matching your search." : "No customers yet."}

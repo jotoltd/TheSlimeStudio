@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { supabase, type SubscriptionSettings, type Subscriber } from "@/lib/supabase";
 import Pagination from "@/components/Pagination";
+import TableSkeleton from "@/components/TableSkeleton";
 
 const PAGE_SIZE = 25;
 
@@ -125,7 +126,7 @@ export default function SubscriptionsAdminPage() {
       </div>
 
       {loading ? (
-        <div className="text-center py-10 text-ink-soft text-[0.9rem]">Loading...</div>
+        <TableSkeleton />
       ) : (
         <>
           {/* Enable toggle */}

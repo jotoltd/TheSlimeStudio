@@ -13,6 +13,7 @@ async function galleryReq(method: string, body?: unknown, id?: string) {
 }
 import { useToast } from "@/components/Toast";
 import PageHeader from "@/components/PageHeader";
+import TableSkeleton from "@/components/TableSkeleton";
 
 export default function GalleryAdminPage() {
   const [images, setImages] = useState<GalleryImage[]>([]);
@@ -160,7 +161,7 @@ export default function GalleryAdminPage() {
 
       {/* Gallery grid */}
       {loading ? (
-        <div className="text-center py-10 text-ink-soft">Loading gallery...</div>
+        <TableSkeleton />
       ) : images.length === 0 ? (
         <div className="bg-white rounded-[20px] p-10 shadow-sm text-center">
           <div className="text-3xl mb-3">📸</div>

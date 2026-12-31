@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import Pagination from "@/components/Pagination";
+import TableSkeleton from "@/components/TableSkeleton";
 
 const PAGE_SIZE = 25;
 
@@ -266,7 +267,7 @@ export default function EmailsPage() {
   const safePage = Math.min(page, totalPages);
   const pagedLogs = logs.slice((safePage - 1) * PAGE_SIZE, safePage * PAGE_SIZE);
 
-  if (loading && !data) return <div className="py-16 text-center text-ink-soft">Loading…</div>;
+  if (loading && !data) return <div className="py-8 md:py-10 px-5 md:px-10"><TableSkeleton rows={10} /></div>;
   if (!data) return <div className="py-16 text-center text-ink-soft">Failed to load</div>;
 
   return (

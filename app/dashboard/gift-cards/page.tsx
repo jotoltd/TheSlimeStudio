@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import PageHeader from "@/components/PageHeader";
+import TableSkeleton from "@/components/TableSkeleton";
 
 type GiftCard = {
   id: string;
@@ -680,7 +681,7 @@ export default function GiftCardsPage() {
       )}
 
       {loading ? (
-        <div className="text-center py-12 text-ink-soft text-sm">Loading...</div>
+        <TableSkeleton />
       ) : giftCards.length === 0 ? (
         <div className="text-center py-12 text-ink-soft text-sm">
           {search ? "No gift cards found matching your search." : "No gift cards yet. Click \"New Gift Card\" to create one."}

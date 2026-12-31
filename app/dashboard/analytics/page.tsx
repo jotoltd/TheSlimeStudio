@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import TableSkeleton from "@/components/TableSkeleton";
 
 type Analytics = {
   connected: boolean;
@@ -62,7 +63,7 @@ export default function AnalyticsPage() {
       </div>
 
       {loading && !data && (
-        <div className="text-ink-soft text-[0.9rem]">Loading…</div>
+        <TableSkeleton />
       )}
 
       {a && !a.connected && (

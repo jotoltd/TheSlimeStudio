@@ -13,6 +13,7 @@ async function patchCard(id: string, patch: Record<string, unknown>) {
 import { useToast } from "@/components/Toast";
 import PageHeader from "@/components/PageHeader";
 import Pagination from "@/components/Pagination";
+import TableSkeleton from "@/components/TableSkeleton";
 
 const PAGE_SIZE = 25;
 
@@ -124,7 +125,7 @@ export default function LoyaltyAdminPage() {
       {/* Cards */}
       <div className="bg-white rounded-[20px] p-6 md:p-8 shadow-sm">
         {loading ? (
-          <div className="text-center py-10 text-ink-soft text-[0.9rem]">Loading loyalty cards...</div>
+          <TableSkeleton />
         ) : filtered.length === 0 ? (
           <div className="text-center py-10 text-ink-soft text-[0.9rem]">
             {search ? "No members found." : "No loyalty members yet. Stamps are automatically awarded when customers book online."}

@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import TableSkeleton from "@/components/TableSkeleton";
 
 type SourceKey = "meta" | "google" | "email" | "app" | "other" | "organic";
 
@@ -239,7 +240,7 @@ export default function AdsPage() {
       </div>
 
       {loading ? (
-        <div className="text-center py-10 text-ink-soft text-[0.9rem]">Loading...</div>
+        <TableSkeleton />
       ) : !data ? (
         <div className="bg-white rounded-[20px] p-8 shadow-sm text-center text-ink-soft text-[0.9rem]">
           Couldn&apos;t load ad data — try refreshing.

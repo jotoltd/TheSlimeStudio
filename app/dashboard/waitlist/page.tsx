@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import PageHeader from "@/components/PageHeader";
 import { useToast } from "@/components/Toast";
+import TableSkeleton from "@/components/TableSkeleton";
 
 type WaitlistEntry = {
   id: string;
@@ -67,7 +68,7 @@ export default function WaitlistPage() {
 
       <div className="bg-white rounded-[20px] p-6 md:p-8 shadow-sm">
         {loading ? (
-          <div className="text-center py-10 text-ink-soft text-[0.9rem]">Loading waitlist...</div>
+          <TableSkeleton />
         ) : loadErr ? (
           <div className="text-center py-10 text-red-600 text-[0.9rem]">{loadErr}</div>
         ) : entries.length === 0 ? (

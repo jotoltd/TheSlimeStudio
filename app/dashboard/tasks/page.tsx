@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import PageHeader from "@/components/PageHeader";
 import { useToast } from "@/components/Toast";
 import { localISODate } from "@/lib/time-slots";
+import TableSkeleton from "@/components/TableSkeleton";
 
 type TaskCard = {
   id: string;
@@ -383,7 +384,7 @@ export default function TasksPage() {
       </div>
 
       {loading ? (
-        <div className="text-center py-16 text-ink-soft text-[0.9rem]">Loading board...</div>
+        <TableSkeleton />
       ) : loadErr ? (
         <div className="bg-white rounded-[20px] p-8 shadow-sm text-center text-red-600 text-[0.9rem]">{loadErr}</div>
       ) : !activeBoard ? (

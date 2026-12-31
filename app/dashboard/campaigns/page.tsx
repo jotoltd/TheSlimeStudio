@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import TableSkeleton from "@/components/TableSkeleton";
 
 type CampaignRow = {
   id: string; name: string; subject: string; audience: string;
@@ -283,7 +284,7 @@ export default function CampaignsPage() {
                 {expanded === c.id && (
                   <div className="pb-4 pl-2">
                     {detail === "loading" ? (
-                      <p className="text-[0.8rem] text-ink-soft py-2">Loading…</p>
+                      <TableSkeleton />
                     ) : detail && detail.length > 0 ? (
                       <div className="rounded-xl bg-ink/[0.03] px-4 py-3 max-h-[400px] overflow-y-auto">
                         <div className="grid grid-cols-[1fr_70px_90px_90px_110px] gap-2 text-[0.68rem] uppercase tracking-wider text-ink-soft pb-2 border-b border-ink/10">

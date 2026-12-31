@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import Pagination from "@/components/Pagination";
+import TableSkeleton from "@/components/TableSkeleton";
 
 const PAGE_SIZE = 25;
 
@@ -214,7 +215,7 @@ export default function NotificationsPage() {
       </div>
 
       {loading ? (
-        <div className="bg-white rounded-[20px] p-10 text-center text-ink-soft text-sm shadow-sm">Loading...</div>
+        <TableSkeleton />
       ) : items.length === 0 ? (
         <div className="bg-white rounded-[20px] p-10 text-center text-ink-soft text-sm shadow-sm">
           Nothing yet — new bookings, orders, gift cards and enquiries will appear here.

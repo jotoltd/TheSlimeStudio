@@ -2,8 +2,11 @@
 
 import { useEffect, useState } from "react";
 import { type Booking, type Enquiry, type Subscriber } from "@/lib/supabase";
+import { useToast } from "@/components/Toast";
+import TableSkeleton from "@/components/TableSkeleton";
 
 export default function ExportPage() {
+  const { toast } = useToast();
   const [bookings, setBookings] = useState<Booking[]>([]);
   const [enquiries, setEnquiries] = useState<Enquiry[]>([]);
   const [subscribers, setSubscribers] = useState<Subscriber[]>([]);
@@ -26,7 +29,7 @@ export default function ExportPage() {
   }
 
   function downloadCSV(filename: string, rows: Record<string, unknown>[]) {
-    if (rows.length === 0) { alert("No data to export."); return; }
+    if (rows.length === 0) { toast("No data to export.", "info"); return; }
     const headers = Object.keys(rows[0]);
     const csvLines = [
       headers.join(","),
@@ -55,7 +58,7 @@ export default function ExportPage() {
       </div>
 
       {loading ? (
-        <div className="text-center py-10 text-ink-soft text-[0.9rem]">Loading...</div>
+        <TableSkeleton />
       ) : (
         <div className="grid md:grid-cols-3 gap-6">
           <ExportCard

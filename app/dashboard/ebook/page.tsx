@@ -13,6 +13,7 @@ import {
   type EbookFaq,
   type EbookPhoto,
 } from "@/lib/ebook-content";
+import TableSkeleton from "@/components/TableSkeleton";
 
 type EbookOrder = {
   id: string;
@@ -199,7 +200,7 @@ export default function EbookAdminPage() {
           </Link>
         </div>
         {loading ? (
-          <div className="text-center py-8 text-ink-soft text-[0.9rem]">Loading…</div>
+          <TableSkeleton />
         ) : !data || data.orders.length === 0 ? (
           <div className="text-center py-8 text-ink-soft text-[0.9rem]">No eBook orders yet.</div>
         ) : (

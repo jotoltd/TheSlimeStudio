@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { type OpeningHour, type DateOverride, TIME_SLOTS as DEFAULT_SLOTS } from "@/lib/supabase";
 import { useToast } from "@/components/Toast";
 import PageHeader from "@/components/PageHeader";
+import TableSkeleton from "@/components/TableSkeleton";
 
 const DAY_NAMES = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
 const DAY_SHORT = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
@@ -265,7 +266,7 @@ export default function OpeningHoursPage() {
       <PageHeader title="Opening Hours" subtitle="Control which days you're open and what time slots are available." />
 
       {loading ? (
-        <div className="bg-white rounded-[20px] p-8 shadow-sm text-center text-ink-soft text-[0.9rem]">Loading...</div>
+        <TableSkeleton />
       ) : (
         <div className="space-y-6">
           {/* Weekly Schedule */}
