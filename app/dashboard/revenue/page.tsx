@@ -2,12 +2,14 @@
 
 import { useEffect, useState } from "react";
 import { type Booking, type Subscriber, type SubscriptionSettings, supabase } from "@/lib/supabase";
+import { localISODate } from "@/lib/time-slots";
 import TableSkeleton from "@/components/TableSkeleton";
 
 type ShopOrder = { total: number | string; payment_status: string; created_at: string };
 type EventBooking = {
   total_price: number | string;
   payment_status: string;
+  created_at?: string;
   instance?: { date?: string } | null;
 };
 type GiftCard = { initial_value: number | string; purchased_at: string | null; status?: string };
@@ -52,28 +54,40 @@ export default function RevenuePage() {
     if (ss) setSubSettings(ss as SubscriptionSettings);
 
     const paid = (status?: string | null) => status === "paid";
+    // Revenue is dated by when the money was taken (created_at /
+    // purchased_at) for every source — not the session date — so "today"
+    // and monthly totals mean the same thing everywhere.
+    const localDay = (iso?: string | null) => {
+      if (!iso) return "";
+      const d = new Date(iso);
+      return isNaN(d.getTime()) ? "" : localISODate(d);
+    };
     const all: RevenueEntry[] = [];
 
     for (const b of (bksData.bookings || []) as Booking[]) {
       if (!paid(b.payment_status)) continue;
-      all.push({ amount: Number(b.total_price) || 0, date: b.date || "", source: "bookings" });
+      const d = localDay(b.created_at);
+      if (d) all.push({ amount: Number(b.total_price) || 0, date: d, source: "bookings" });
     }
     for (const b of (evbData.bookings || []) as EventBooking[]) {
       if (!paid(b.payment_status)) continue;
-      const d = b.instance?.date;
+      const d = localDay(b.created_at);
       if (d) all.push({ amount: Number(b.total_price) || 0, date: d, source: "events" });
     }
     for (const o of (ordersData.orders || []) as ShopOrder[]) {
       if (!paid(o.payment_status)) continue;
-      all.push({ amount: Number(o.total) || 0, date: (o.created_at || "").split("T")[0], source: "shop" });
+      const d = localDay(o.created_at);
+      if (d) all.push({ amount: Number(o.total) || 0, date: d, source: "shop" });
     }
     for (const o of (ebookData.orders || []) as ShopOrder[]) {
       if (!paid(o.payment_status)) continue;
-      all.push({ amount: Number(o.total) || 0, date: (o.created_at || "").split("T")[0], source: "ebook" });
+      const d = localDay(o.created_at);
+      if (d) all.push({ amount: Number(o.total) || 0, date: d, source: "ebook" });
     }
     for (const c of (cardsData.cards || []) as GiftCard[]) {
       if (!c.purchased_at) continue;
-      all.push({ amount: Number(c.initial_value) || 0, date: c.purchased_at.split("T")[0], source: "gift_cards" });
+      const d = localDay(c.purchased_at);
+      if (d) all.push({ amount: Number(c.initial_value) || 0, date: d, source: "gift_cards" });
     }
 
     setEntries(all.filter((e) => e.amount > 0 && e.date));
@@ -117,7 +131,7 @@ export default function RevenuePage() {
     <div className="py-8 md:py-10 px-5 md:px-10">
       <div className="mb-8">
         <h1 className="font-display text-[1.6rem] md:text-[2rem]">Revenue</h1>
-        <p className="text-ink-soft text-[0.9rem] mt-1">All paid revenue — bookings, events, shop, eBook and gift cards.</p>
+        <p className="text-ink-soft text-[0.9rem] mt-1">All paid revenue, dated by when payment was taken — bookings, events, shop, eBook and gift cards.</p>
       </div>
 
       {loading ? (

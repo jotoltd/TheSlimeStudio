@@ -69,14 +69,19 @@ export default function DashboardPage() {
     const monthStart = new Date(now); monthStart.setDate(monthStart.getDate() - 30);
     const monthStartStr = dayStr(monthStart);
 
-    // Today's bookings (paid only)
+    // Revenue is dated by when the money was taken — booking/order
+    // created_at, gift card purchased_at — for EVERY source, so "Today"
+    // means "taken today" no matter what was bought.
+    const localDay = (iso?: string | null) => {
+      if (!iso) return "";
+      const d = new Date(iso);
+      return isNaN(d.getTime()) ? "" : localISODate(d);
+    };
+    const inRange = (d: string, from: string, to?: string) => d >= from && (!to || d < to);
+
+    // Today's bookings (sessions happening today, paid only)
     const today = allBookings.filter((b) => b.date === todayStr && b.payment_status === "paid");
     setTodayBookings(today.sort((a, b) => a.time_slot.localeCompare(b.time_slot)));
-
-    // Revenue from paid bookings only
-    setRevenueToday(today.reduce((sum, b) => sum + Number(b.total_price), 0));
-    setRevenueWeek(allBookings.filter((b) => b.date >= weekStartStr && b.payment_status === "paid").reduce((sum, b) => sum + Number(b.total_price), 0));
-    setRevenueMonth(allBookings.filter((b) => b.date >= monthStartStr && b.payment_status === "paid").reduce((sum, b) => sum + Number(b.total_price), 0));
 
     // Revenue from other sources: special events, shop orders, gift card sales
     const { bookings: evb } = await evbRes.json();
@@ -86,53 +91,44 @@ export default function DashboardPage() {
     const { total: custTotal } = await custRes.json();
     setCustomerCount(custTotal || 0);
 
-    type EvBooking = { id: string; name: string; quantity: number; total_price: number | string; payment_status: string; instance_id: string; event_id: string; notes?: string | null; instance?: { date?: string; start_time?: string } | null; event?: { id?: string; title?: string } | null };
+    type EvBooking = { id: string; name: string; quantity: number; total_price: number | string; payment_status: string; instance_id: string; event_id: string; created_at?: string; notes?: string | null; instance?: { date?: string; start_time?: string } | null; event?: { id?: string; title?: string } | null };
     type ShopOrder = { total: number | string; payment_status: string; created_at: string; fulfillment_status?: string };
     type GiftCardRow = { initial_value: number | string; purchased_at: string; ad_source: string | null };
 
+    const paidBookings = allBookings.filter((b) => b.payment_status === "paid");
     const paidEv = ((evb || []) as EvBooking[]).filter((b) => b.payment_status === "paid");
-    const isoDay = (iso: string) => (iso || "").split("T")[0];
+    const paidShop = ((orders || []) as ShopOrder[]).filter((o) => o.payment_status === "paid");
+    const paidEbook = ((ebookOrders || []) as ShopOrder[]).filter((o) => o.payment_status === "paid");
+    const paidCards = (cards || []) as GiftCardRow[];
     const instDate = (b: EvBooking) => b.instance?.date || "";
     const instTime = (b: EvBooking) => b.instance?.start_time || "";
     const evTitle = (b: EvBooking) => b.event?.title || "Special Event";
 
-    const evRev = (from: string, to?: string) =>
-      paidEv.filter((b) => {
-        const d = instDate(b);
-        return d && d >= from && (!to || d < to);
-      }).reduce((s: number, b) => s + Number(b.total_price || 0), 0);
-    const shopRev = (from: string) =>
-      ((orders || []) as ShopOrder[]).filter((o) => o.payment_status === "paid" && isoDay(o.created_at) >= from)
-        .reduce((s: number, o) => s + Number(o.total || 0), 0);
-    const ebookRev = (from: string) =>
-      ((ebookOrders || []) as ShopOrder[]).filter((o) => o.payment_status === "paid" && isoDay(o.created_at) >= from)
-        .reduce((s: number, o) => s + Number(o.total || 0), 0);
-    const cardRev = (from: string) =>
-      ((cards || []) as GiftCardRow[]).filter((c) => isoDay(c.purchased_at) >= from)
-        .reduce((s: number, c) => s + Number(c.initial_value || 0), 0);
+    const sumRevenue = (from: string, to?: string) =>
+      paidBookings.filter((b) => inRange(localDay(b.created_at), from, to)).reduce((s, b) => s + Number(b.total_price), 0) +
+      paidEv.filter((b) => inRange(localDay(b.created_at), from, to)).reduce((s, b) => s + Number(b.total_price || 0), 0) +
+      paidShop.filter((o) => inRange(localDay(o.created_at), from, to)).reduce((s, o) => s + Number(o.total || 0), 0) +
+      paidEbook.filter((o) => inRange(localDay(o.created_at), from, to)).reduce((s, o) => s + Number(o.total || 0), 0) +
+      paidCards.filter((c) => inRange(localDay(c.purchased_at), from, to)).reduce((s, c) => s + Number(c.initial_value || 0), 0);
 
-    const bookingRev = (from: string) =>
-      allBookings.filter((b) => b.date >= from && b.payment_status === "paid")
-        .reduce((s: number, b) => s + Number(b.total_price), 0);
-
-    setRevenueToday((prev) => prev + evRev(todayStr, tomorrowStr) + shopRev(todayStr) + ebookRev(todayStr) + cardRev(todayStr));
-    setRevenueWeek((prev) => prev + evRev(weekStartStr) + shopRev(weekStartStr) + ebookRev(weekStartStr) + cardRev(weekStartStr));
-    setRevenueMonth((prev) => prev + evRev(monthStartStr) + shopRev(monthStartStr) + ebookRev(monthStartStr) + cardRev(monthStartStr));
+    setRevenueToday(sumRevenue(todayStr, tomorrowStr));
+    setRevenueWeek(sumRevenue(weekStartStr));
+    setRevenueMonth(sumRevenue(monthStartStr));
 
     setMonthBreakdown({
-      bookings: bookingRev(monthStartStr),
-      events: evRev(monthStartStr),
-      shop: shopRev(monthStartStr),
-      ebook: ebookRev(monthStartStr),
-      cards: cardRev(monthStartStr),
+      bookings: paidBookings.filter((b) => inRange(localDay(b.created_at), monthStartStr)).reduce((s, b) => s + Number(b.total_price), 0),
+      events: paidEv.filter((b) => inRange(localDay(b.created_at), monthStartStr)).reduce((s, b) => s + Number(b.total_price || 0), 0),
+      shop: paidShop.filter((o) => inRange(localDay(o.created_at), monthStartStr)).reduce((s, o) => s + Number(o.total || 0), 0),
+      ebook: paidEbook.filter((o) => inRange(localDay(o.created_at), monthStartStr)).reduce((s, o) => s + Number(o.total || 0), 0),
+      cards: paidCards.filter((c) => inRange(localDay(c.purchased_at), monthStartStr)).reduce((s, c) => s + Number(c.initial_value || 0), 0),
     });
 
     // Ad-driven revenue this month — only real ad clicks (Meta/Google); email
     // campaigns and other tracked links are classified separately.
     const adTagged = (n: string | null | undefined) => ["meta", "google"].includes(classifyBookingSource(n));
-    const adBookings = allBookings.filter((b) => b.payment_status === "paid" && b.date >= monthStartStr && adTagged(b.notes));
-    const adEvents = paidEv.filter((b) => adTagged(b.notes) && instDate(b) >= monthStartStr);
-    const adCards = ((cards || []) as GiftCardRow[]).filter((c) => adTagged(c.ad_source) && isoDay(c.purchased_at) >= monthStartStr);
+    const adBookings = paidBookings.filter((b) => inRange(localDay(b.created_at), monthStartStr) && adTagged(b.notes));
+    const adEvents = paidEv.filter((b) => adTagged(b.notes) && inRange(localDay(b.created_at), monthStartStr));
+    const adCards = paidCards.filter((c) => adTagged(c.ad_source) && inRange(localDay(c.purchased_at), monthStartStr));
     setAdMonth({
       count: adBookings.length + adEvents.length + adCards.length,
       revenue:
@@ -250,18 +246,19 @@ export default function DashboardPage() {
         );
       })()}
 
-      {/* Revenue Stats */}
+      {/* Revenue Stats — payments received, all sources */}
+      <p className="text-[0.8rem] text-ink-soft mb-3">Payments taken — bookings, events, shop, eBook &amp; gift cards.</p>
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 md:gap-5 mb-8">
         <div className="bg-white rounded-2xl p-5 md:p-6 shadow-sm ring-1 ring-ink/[0.06] border-l-4 border-green-400">
-          <div className="text-[0.72rem] md:text-[0.8rem] text-ink-soft uppercase tracking-[0.12em] font-semibold mb-1 md:mb-2">Today&apos;s Revenue</div>
+          <div className="text-[0.72rem] md:text-[0.8rem] text-ink-soft uppercase tracking-[0.12em] font-semibold mb-1 md:mb-2">Money In Today</div>
           <div className="font-display text-[1.7rem] md:text-[2.3rem] font-bold tracking-tight">{loadingData ? "--" : `£${revenueToday.toFixed(2)}`}</div>
         </div>
         <div className="bg-white rounded-2xl p-5 md:p-6 shadow-sm ring-1 ring-ink/[0.06] border-l-4 border-sky-blue-light">
-          <div className="text-[0.72rem] md:text-[0.8rem] text-ink-soft uppercase tracking-[0.12em] font-semibold mb-1 md:mb-2">This Week</div>
+          <div className="text-[0.72rem] md:text-[0.8rem] text-ink-soft uppercase tracking-[0.12em] font-semibold mb-1 md:mb-2">Last 7 Days</div>
           <div className="font-display text-[1.7rem] md:text-[2.3rem] font-bold tracking-tight">{loadingData ? "--" : `£${revenueWeek.toFixed(2)}`}</div>
         </div>
         <div className="bg-white rounded-2xl p-5 md:p-6 shadow-sm ring-1 ring-ink/[0.06] border-l-4 border-bright-lavender">
-          <div className="text-[0.72rem] md:text-[0.8rem] text-ink-soft uppercase tracking-[0.12em] font-semibold mb-1 md:mb-2">This Month</div>
+          <div className="text-[0.72rem] md:text-[0.8rem] text-ink-soft uppercase tracking-[0.12em] font-semibold mb-1 md:mb-2">Last 30 Days</div>
           <div className="font-display text-[1.7rem] md:text-[2.3rem] font-bold tracking-tight">{loadingData ? "--" : `£${revenueMonth.toFixed(2)}`}</div>
         </div>
       </div>
@@ -269,7 +266,7 @@ export default function DashboardPage() {
       {/* Money in — this month, by source */}
       <div className="bg-white rounded-2xl p-6 md:p-7 shadow-sm mb-8">
         <div className="flex justify-between items-center mb-4">
-          <h2 className="font-display text-[1.3rem] font-bold tracking-tight">Money In — This Month</h2>
+          <h2 className="font-display text-[1.3rem] font-bold tracking-tight">Money In — Last 30 Days</h2>
           <Link href="/dashboard/ads" className="text-[0.8rem] text-bright-lavender hover:underline">Ad stats →</Link>
         </div>
         <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
