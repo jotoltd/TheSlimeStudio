@@ -1157,6 +1157,9 @@ function BookingPageInner() {
                               <div className="text-[0.75rem] text-ink-soft">
                                 {mins >= 60 ? `${mins / 60} hour` : `${mins} mins`} · £{sessionPricePerPerson(t, pricePerPerson).toFixed(2)}/person
                               </div>
+                              <div className="text-[0.7rem] text-ink-soft/80">
+                                {t === "combo" ? "Your experience will be approximately one hour" : "Your experience will be approx 30–45 mins"}
+                              </div>
                             </div>
                           </div>
                           <div className="flex-shrink-0 ml-2 text-[0.8rem] font-medium text-sky-blue-light">

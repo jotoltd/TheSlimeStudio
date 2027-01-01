@@ -530,7 +530,7 @@ function EbookInner({ settings, content }: { settings: EbookSettings; content: E
 
       {/* Sticky mobile buy bar */}
       {step === "form" && (
-        <div className="fixed bottom-0 inset-x-0 z-40 md:hidden bg-white/95 backdrop-blur border-t border-ink/10 px-4 py-3 flex items-center justify-between gap-3">
+        <div className="fixed bottom-0 inset-x-0 z-40 md:hidden bg-white/95 backdrop-blur border-t border-ink/10 px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] flex items-center justify-between gap-3">
           <div>
             <div className="font-display text-lg text-ink leading-none">£{price.toFixed(2)}</div>
             <div className="text-[0.7rem] text-ink-soft">Slime at Home Guide · PDF</div>
@@ -542,6 +542,11 @@ function EbookInner({ settings, content }: { settings: EbookSettings; content: E
       )}
 
       <Footer />
+
+      {/* Spacer so the sticky bar never covers the footer links */}
+      {step === "form" && (
+        <div className="md:hidden" style={{ height: "calc(72px + env(safe-area-inset-bottom))" }} aria-hidden="true" />
+      )}
     </div>
   );
 }

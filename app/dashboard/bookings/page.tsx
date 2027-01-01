@@ -6,7 +6,7 @@ import PageHeader from "@/components/PageHeader";
 import PaymentMethodBadge from "@/components/PaymentMethodBadge";
 import Pagination from "@/components/Pagination";
 import { useToast } from "@/components/Toast";
-import { sessionTypeFromNotes, sessionTypeSummary, stripSessionTag, SESSION_TYPES, SESSION_LABELS, type SessionType } from "@/lib/session-types";
+import { sessionTypeFromNotes, stripSessionTag, SESSION_TYPES, SESSION_LABELS, SESSION_BADGE_CLASSES, SESSION_CHIP_CLASSES, SESSION_ACCENT_CLASSES, type SessionType } from "@/lib/session-types";
 import TableSkeleton from "@/components/TableSkeleton";
 
 const PAGE_SIZE = 50;
@@ -115,14 +115,16 @@ function AdSourceBadge({ notes, className = "" }: { notes: string | null | undef
   );
 }
 
-// Squishy/combo bookings carry a "[Session:...]" tag in notes — slime is the
-// default and stays unbadged so existing rows aren't noisy.
-function SessionBadge({ notes, className = "" }: { notes: string | null | undefined; className?: string }) {
+// Every session type gets a colour-coded badge so staff can tell slime,
+// squishy and combo bookings apart at a glance. Party bookings carry no
+// session tag (they're always slime-based) so they stay unbadged here —
+// the "Party" badge already identifies them.
+function SessionBadge({ notes, isParty, className = "" }: { notes: string | null | undefined; isParty?: boolean; className?: string }) {
+  if (isParty) return null;
   const t = sessionTypeFromNotes(notes);
-  if (t === "slime") return null;
   return (
-    <span className={`text-[0.6rem] bg-sky-blue-light/20 text-sky-blue-light px-1.5 py-0.5 rounded-full font-medium ${className}`}>
-      {sessionTypeSummary(t)}
+    <span className={`text-[0.6rem] ${SESSION_BADGE_CLASSES[t]} px-1.5 py-0.5 rounded-full font-medium ${className}`}>
+      {SESSION_LABELS[t]}
     </span>
   );
 }
@@ -700,7 +702,7 @@ export default function BookingsAdminPage() {
                   <span className="ml-2 font-medium">{b.name}</span>
                   <span className="text-ink-soft ml-1">({b.people})</span>
                   {b.is_party && <span className="ml-1 text-[0.7rem] bg-bright-lavender/20 px-1.5 py-0.5 rounded-full">Party</span>}
-                  <SessionBadge notes={b.notes} className="ml-1" />
+                  <SessionBadge notes={b.notes} isParty={b.is_party} className="ml-1" />
                 </div>
                 <div className="flex items-center gap-1">
                   {b.attendance_status === "attended" && <span className="text-green-600 text-[0.75rem]">✓ Attended</span>}
@@ -791,7 +793,7 @@ export default function BookingsAdminPage() {
                         </div>
                       ))}
                       {dayBookings.slice(0, 3 - Math.min(dayEvents.length, 2)).map((b) => (
-                        <div key={b.id} className="text-[0.55rem] md:text-[0.65rem] leading-tight truncate px-1 py-0.5 rounded bg-bright-lavender/20 text-ink">
+                        <div key={b.id} className={`text-[0.55rem] md:text-[0.65rem] leading-tight truncate px-1 py-0.5 rounded ${b.is_party ? "bg-bright-lavender/30 text-ink" : SESSION_CHIP_CLASSES[sessionTypeFromNotes(b.notes)]}`}>
                           {b.time_slot} {b.name}
                         </div>
                       ))}
@@ -804,8 +806,13 @@ export default function BookingsAdminPage() {
               })}
             </div>
             <div className="flex flex-wrap gap-4 mt-4 pt-3 border-t border-ink/[0.06]">
+              {SESSION_TYPES.map((t) => (
+                <div key={t} className="flex items-center gap-1.5 text-[0.7rem] text-ink-soft">
+                  <span className={`w-3 h-3 rounded ${SESSION_CHIP_CLASSES[t].split(" ")[0]} inline-block`} /> {SESSION_LABELS[t]}
+                </div>
+              ))}
               <div className="flex items-center gap-1.5 text-[0.7rem] text-ink-soft">
-                <span className="w-3 h-3 rounded bg-bright-lavender/20 inline-block" /> Session bookings
+                <span className="w-3 h-3 rounded bg-bright-lavender/40 inline-block" /> Party
               </div>
               <div className="flex items-center gap-1.5 text-[0.7rem] text-ink-soft">
                 <span className="w-3 h-3 rounded bg-purple-200 inline-block" /> Event bookings
@@ -901,7 +908,7 @@ export default function BookingsAdminPage() {
                 ) : selectedDateBookings.length > 0 && (
                   <>
                     {(eventInstancesByDate[selectedDate] || []).length > 0 && (
-                      <h3 className="text-[0.8rem] font-semibold text-ink-soft uppercase tracking-wider mb-3">Slime Sessions</h3>
+                      <h3 className="text-[0.8rem] font-semibold text-ink-soft uppercase tracking-wider mb-3">Sessions</h3>
                     )}
                     <div className="grid sm:grid-cols-2 gap-3">
                       {selectedDateBookings.map((b) => (
@@ -979,7 +986,7 @@ export default function BookingsAdminPage() {
                         <div className="text-[0.9rem] font-medium text-ink">
                           {b.name}
                           {b.is_party && <span className="ml-1.5 text-[0.6rem] bg-bright-lavender/20 px-1.5 py-0.5 rounded-full align-middle">Party</span>}
-                          <SessionBadge notes={b.notes} className="ml-1.5 align-middle" />
+                          <SessionBadge notes={b.notes} isParty={b.is_party} className="ml-1.5 align-middle" />
                           <AdSourceBadge notes={b.notes} className="ml-1.5 align-middle" />
                         </div>
                         <div className="text-[0.8rem] text-ink-soft">{b.email}</div>
@@ -1237,7 +1244,7 @@ export default function BookingsAdminPage() {
                 {customerResults.map((b) => (
                   <div key={b.id} className={`flex items-center justify-between rounded-lg px-4 py-3 ${b.is_party ? "bg-bright-lavender/10" : "bg-ink/[0.03]"}`}>
                     <div>
-                      <div className="text-[0.9rem] font-medium">{b.name} {b.is_party && <span className="text-[0.65rem] bg-bright-lavender/20 px-1.5 py-0.5 rounded-full ml-1">Party</span>}<SessionBadge notes={b.notes} className="ml-1" /></div>
+                      <div className="text-[0.9rem] font-medium">{b.name} {b.is_party && <span className="text-[0.65rem] bg-bright-lavender/20 px-1.5 py-0.5 rounded-full ml-1">Party</span>}<SessionBadge notes={b.notes} isParty={b.is_party} className="ml-1" /></div>
                       <div className="text-[0.8rem] text-ink-soft">{new Date(b.date).toLocaleDateString("en-GB")} at {b.time_slot} · {b.people} people · £{Number(b.total_price).toFixed(2)}</div>
                       <div className="text-[0.75rem] text-ink-soft">{b.email} {b.phone && `· ${b.phone}`}</div>
                     </div>
@@ -1266,13 +1273,13 @@ function BookingCard({ b, onEdit, onCancel, cancelling }: { b: Booking; onEdit: 
   const bookedDate = new Date(b.created_at).toLocaleString("en-GB", { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" });
   const sessionDate = new Date(b.date + "T00:00:00").toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short", year: "numeric" });
   return (
-    <div className={`border rounded-xl p-4 hover:border-ink/15 transition-colors ${b.is_party ? "border-bright-lavender/30 bg-bright-lavender/[0.03]" : "border-ink/[0.08]"}`}>
+    <div className={`border rounded-xl p-4 hover:border-ink/15 transition-colors ${b.is_party ? "border-bright-lavender/30 bg-bright-lavender/[0.03]" : `border-ink/[0.08] border-l-4 ${SESSION_ACCENT_CLASSES[sessionTypeFromNotes(b.notes)]}`}`}>
       <div className="flex justify-between items-start mb-3">
         <div>
           <div className="flex items-center gap-2">
             <span className="font-display text-[1rem]">{b.time_slot}</span>
             {b.is_party && <span className="text-[0.65rem] bg-bright-lavender/20 px-1.5 py-0.5 rounded-full">Party</span>}
-            <SessionBadge notes={b.notes} className="ml-1" />
+            <SessionBadge notes={b.notes} isParty={b.is_party} className="ml-1" />
           </div>
           <div className="text-[0.8rem] text-ink-soft mt-0.5">{sessionDate}</div>
         </div>
@@ -1291,7 +1298,7 @@ function BookingCard({ b, onEdit, onCancel, cancelling }: { b: Booking; onEdit: 
         <div className="text-[0.9rem] font-medium">
           {b.name} <span className="text-[0.75rem] text-ink-soft font-normal">· {b.people} {b.people === 1 ? "person" : "people"}</span>
           <AdSourceBadge notes={b.notes} className="ml-1.5 align-middle" />
-          <SessionBadge notes={b.notes} className="ml-1.5 align-middle" />
+          <SessionBadge notes={b.notes} isParty={b.is_party} className="ml-1.5 align-middle" />
         </div>
         <div className="text-[0.8rem] text-ink-soft">{b.email}</div>
         {b.phone && <div className="text-[0.8rem] text-ink-soft">{b.phone}</div>}

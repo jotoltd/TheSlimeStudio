@@ -81,3 +81,23 @@ export function sessionParticipantLabel(type: SessionType, count: number): strin
   const [singular, plural] = SESSION_PARTICIPANTS[type];
   return count === 1 ? singular : plural;
 }
+
+// Admin colour coding — distinct hues per session type so staff can see at a
+// glance who's booked slime vs squishy vs the combo.
+export const SESSION_BADGE_CLASSES: Record<SessionType, string> = {
+  slime: "bg-emerald-100 text-emerald-700",
+  squishy: "bg-sky-200 text-sky-800",
+  combo: "bg-orange-100 text-orange-700",
+};
+
+export const SESSION_CHIP_CLASSES: Record<SessionType, string> = {
+  slime: "bg-emerald-200 text-emerald-900",
+  squishy: "bg-sky-200 text-sky-900",
+  combo: "bg-orange-200 text-orange-900",
+};
+
+export const SESSION_ACCENT_CLASSES: Record<SessionType, string> = {
+  slime: "border-l-emerald-400",
+  squishy: "border-l-sky-400",
+  combo: "border-l-orange-400",
+};

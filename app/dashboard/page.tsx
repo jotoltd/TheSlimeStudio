@@ -5,6 +5,7 @@ import Link from "next/link";
 import { type Product, type Enquiry, type Booking } from "@/lib/supabase";
 import { classifyBookingSource } from "@/lib/ad-tracking";
 import { localISODate } from "@/lib/time-slots";
+import { sessionTypeFromNotes, SESSION_BADGE_CLASSES, SESSION_LABELS } from "@/lib/session-types";
 
 export default function DashboardPage() {
   const [products, setProducts] = useState<Product[]>([]);
@@ -311,7 +312,14 @@ export default function DashboardPage() {
                       {b.time_slot}
                     </div>
                     <div>
-                      <div className="text-[0.9rem] font-medium">{b.name}</div>
+                      <div className="text-[0.9rem] font-medium">
+                        {b.name}
+                        {!b.is_party && (
+                          <span className={`ml-1.5 text-[0.6rem] ${SESSION_BADGE_CLASSES[sessionTypeFromNotes(b.notes)]} px-1.5 py-0.5 rounded-full align-middle`}>
+                            {SESSION_LABELS[sessionTypeFromNotes(b.notes)]}
+                          </span>
+                        )}
+                      </div>
                       <div className="text-[0.8rem] text-ink-soft">{b.people} {b.people === 1 ? "person" : "people"} · £{Number(b.total_price).toFixed(2)}</div>
                     </div>
                   </div>
@@ -347,7 +355,14 @@ export default function DashboardPage() {
                 .map((b) => (
                   <li key={b.id} className="flex items-center justify-between border-b border-ink/[0.06] pb-3 last:border-0 last:pb-0">
                     <div>
-                      <div className="text-[0.9rem] font-medium">{b.name}</div>
+                      <div className="text-[0.9rem] font-medium">
+                        {b.name}
+                        {!b.is_party && (
+                          <span className={`ml-1.5 text-[0.6rem] ${SESSION_BADGE_CLASSES[sessionTypeFromNotes(b.notes)]} px-1.5 py-0.5 rounded-full align-middle`}>
+                            {SESSION_LABELS[sessionTypeFromNotes(b.notes)]}
+                          </span>
+                        )}
+                      </div>
                       <div className="text-[0.8rem] text-ink-soft">
                         {new Date(`${b.date}T00:00:00`).toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" })} · {b.time_slot} · {b.people} {b.people === 1 ? "person" : "people"}
                       </div>
