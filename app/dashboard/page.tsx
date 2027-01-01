@@ -5,7 +5,8 @@ import Link from "next/link";
 import { type Product, type Enquiry, type Booking } from "@/lib/supabase";
 import { classifyBookingSource } from "@/lib/ad-tracking";
 import { localISODate } from "@/lib/time-slots";
-import { sessionTypeFromNotes, SESSION_BADGE_CLASSES, SESSION_CHIP_CLASSES, SESSION_LABELS } from "@/lib/session-types";
+import { sessionTypeFromNotes, SESSION_LABELS, sessionBadgeStyle, sessionChipStyle } from "@/lib/session-types";
+import { useSessionColors } from "@/lib/use-session-colors";
 
 export default function DashboardPage() {
   const [products, setProducts] = useState<Product[]>([]);
@@ -26,6 +27,7 @@ export default function DashboardPage() {
   const [newEnquiries, setNewEnquiries] = useState(0);
   const [waitlistCount, setWaitlistCount] = useState<number | null>(null);
   const [todayEvents, setTodayEvents] = useState<{ id: string; name: string; quantity: number; total_price: number; title: string; start_time: string }[]>([]);
+  const [sessionColors] = useSessionColors();
 
   useEffect(() => {
     loadData();
@@ -308,14 +310,14 @@ export default function DashboardPage() {
               {todayBookings.map((b) => (
                 <li key={b.id} className="flex items-center justify-between border-b border-ink/[0.06] pb-3 last:border-0 last:pb-0">
                   <div className="flex items-center gap-3">
-                    <div className={`w-12 h-12 rounded-xl grid place-items-center font-display text-[0.9rem] ${b.is_party ? "bg-bright-lavender/20" : SESSION_CHIP_CLASSES[sessionTypeFromNotes(b.notes)]}`}>
+                    <div className={`w-12 h-12 rounded-xl grid place-items-center font-display text-[0.9rem] ${b.is_party ? "bg-bright-lavender/20" : ""}`} style={b.is_party ? undefined : sessionChipStyle(sessionTypeFromNotes(b.notes), sessionColors)}>
                       {b.time_slot}
                     </div>
                     <div>
                       <div className="text-[0.9rem] font-medium">
                         {b.name}
                         {!b.is_party && (
-                          <span className={`ml-1.5 text-[0.6rem] ${SESSION_BADGE_CLASSES[sessionTypeFromNotes(b.notes)]} px-1.5 py-0.5 rounded-full align-middle`}>
+                          <span className="ml-1.5 text-[0.6rem] px-1.5 py-0.5 rounded-full align-middle" style={sessionBadgeStyle(sessionTypeFromNotes(b.notes), sessionColors)}>
                             {SESSION_LABELS[sessionTypeFromNotes(b.notes)]}
                           </span>
                         )}
@@ -358,7 +360,7 @@ export default function DashboardPage() {
                       <div className="text-[0.9rem] font-medium">
                         {b.name}
                         {!b.is_party && (
-                          <span className={`ml-1.5 text-[0.6rem] ${SESSION_BADGE_CLASSES[sessionTypeFromNotes(b.notes)]} px-1.5 py-0.5 rounded-full align-middle`}>
+                          <span className="ml-1.5 text-[0.6rem] px-1.5 py-0.5 rounded-full align-middle" style={sessionBadgeStyle(sessionTypeFromNotes(b.notes), sessionColors)}>
                             {SESSION_LABELS[sessionTypeFromNotes(b.notes)]}
                           </span>
                         )}

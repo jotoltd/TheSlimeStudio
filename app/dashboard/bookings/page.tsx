@@ -6,7 +6,8 @@ import PageHeader from "@/components/PageHeader";
 import PaymentMethodBadge from "@/components/PaymentMethodBadge";
 import Pagination from "@/components/Pagination";
 import { useToast } from "@/components/Toast";
-import { sessionTypeFromNotes, stripSessionTag, SESSION_TYPES, SESSION_LABELS, SESSION_BADGE_CLASSES, SESSION_CHIP_CLASSES, SESSION_ACCENT_CLASSES, SESSION_ROW_CLASSES, type SessionType } from "@/lib/session-types";
+import { sessionTypeFromNotes, stripSessionTag, SESSION_TYPES, SESSION_LABELS, SESSION_COLOR_DEFAULTS, SESSION_COLORS_KEY, sessionBadgeStyle, sessionChipStyle, sessionRowStyle, type SessionColors, type SessionType } from "@/lib/session-types";
+import { useSessionColors } from "@/lib/use-session-colors";
 import TableSkeleton from "@/components/TableSkeleton";
 
 const PAGE_SIZE = 50;
@@ -119,11 +120,11 @@ function AdSourceBadge({ notes, className = "" }: { notes: string | null | undef
 // squishy and combo bookings apart at a glance. Party bookings carry no
 // session tag (they're always slime-based) so they stay unbadged here —
 // the "Party" badge already identifies them.
-function SessionBadge({ notes, isParty, className = "" }: { notes: string | null | undefined; isParty?: boolean; className?: string }) {
+function SessionBadge({ notes, isParty, colors, className = "" }: { notes: string | null | undefined; isParty?: boolean; colors: SessionColors; className?: string }) {
   if (isParty) return null;
   const t = sessionTypeFromNotes(notes);
   return (
-    <span className={`text-[0.6rem] ${SESSION_BADGE_CLASSES[t]} px-1.5 py-0.5 rounded-full font-medium ${className}`}>
+    <span className={`text-[0.6rem] px-1.5 py-0.5 rounded-full font-medium ${className}`} style={sessionBadgeStyle(t, colors)}>
       {SESSION_LABELS[t]}
     </span>
   );
@@ -173,6 +174,10 @@ export default function BookingsAdminPage() {
   const [cleanupMsg, setCleanupMsg] = useState("");
   const [sortField, setSortField] = useState<"date" | "time_slot" | "people" | "total_price" | "name" | "payment_status" | "created_at">("date");
   const [sortDir, setSortDir] = useState<"asc" | "desc">("asc");
+  const [sessionColors, setSessionColors] = useSessionColors();
+  const [showColorEditor, setShowColorEditor] = useState(false);
+  const [colorDraft, setColorDraft] = useState<SessionColors>(SESSION_COLOR_DEFAULTS);
+  const [savingColors, setSavingColors] = useState(false);
 
   const loadBookings = useCallback(async () => {
     setLoading(true);
@@ -493,6 +498,27 @@ export default function BookingsAdminPage() {
     setCleaningUp(false);
   }
 
+  async function saveSessionColors() {
+    setSavingColors(true);
+    try {
+      const res = await fetch("/api/admin/content", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ entries: { [SESSION_COLORS_KEY]: JSON.stringify(colorDraft) } }),
+      });
+      if (!res.ok) {
+        toast("Failed to save session colours", "error");
+      } else {
+        setSessionColors(colorDraft);
+        setShowColorEditor(false);
+        toast("Session colours saved", "success");
+      }
+    } catch {
+      toast("Failed to save session colours", "error");
+    }
+    setSavingColors(false);
+  }
+
   async function searchCustomers() {
     const q = customerQuery.toLowerCase().trim();
     if (!q) { setCustomerResults([]); return; }
@@ -654,6 +680,13 @@ export default function BookingsAdminPage() {
             <option value="stripe">Stripe</option>
             <option value="manual">Manual</option>
           </select>
+          <button
+            onClick={() => { setColorDraft({ ...sessionColors }); setShowColorEditor(true); }}
+            className="px-3 py-2 border-2 border-ink/10 rounded-xl text-sm bg-white hover:bg-ink/5 transition-colors"
+            title="Change session type colours"
+          >
+            🎨 Colours
+          </button>
           <div className="flex rounded-lg overflow-hidden border border-ink/10 ml-auto">
             <button onClick={() => setViewMode("calendar")} className={`px-3 py-2 text-[0.8rem] font-medium transition-colors ${viewMode === "calendar" ? "bg-ink text-white" : "bg-white text-ink hover:bg-ink/5"}`}>Calendar</button>
             <button onClick={() => setViewMode("table")} className={`px-3 py-2 text-[0.8rem] font-medium transition-colors ${viewMode === "table" ? "bg-ink text-white" : "bg-white text-ink hover:bg-ink/5"}`}>Table</button>
@@ -698,13 +731,13 @@ export default function BookingsAdminPage() {
             {todaysBookings.map((b) => {
               const st = sessionTypeFromNotes(b.notes);
               return (
-              <div key={b.id} className={`flex items-center justify-between rounded-lg px-3 py-2 text-[0.85rem] ${b.is_party ? "bg-bright-lavender/10 border border-bright-lavender/20" : `${SESSION_ROW_CLASSES[st]} border-l-4 ${SESSION_ACCENT_CLASSES[st]}`}`}>
+              <div key={b.id} className={`flex items-center justify-between rounded-lg px-3 py-2 text-[0.85rem] ${b.is_party ? "bg-bright-lavender/10 border border-bright-lavender/20" : "border-l-4"}`} style={b.is_party ? undefined : sessionRowStyle(st, sessionColors)}>
                 <div>
                   <span className="font-display">{b.time_slot}</span>
                   <span className="ml-2 font-medium">{b.name}</span>
                   <span className="text-ink-soft ml-1">({b.people})</span>
                   {b.is_party && <span className="ml-1 text-[0.7rem] bg-bright-lavender/20 px-1.5 py-0.5 rounded-full">Party</span>}
-                  <SessionBadge notes={b.notes} isParty={b.is_party} className="ml-1" />
+                  <SessionBadge notes={b.notes} isParty={b.is_party} colors={sessionColors} className="ml-1" />
                 </div>
                 <div className="flex items-center gap-1">
                   {b.attendance_status === "attended" && <span className="text-green-600 text-[0.75rem]">✓ Attended</span>}
@@ -796,7 +829,7 @@ export default function BookingsAdminPage() {
                         </div>
                       ))}
                       {dayBookings.slice(0, 3 - Math.min(dayEvents.length, 2)).map((b) => (
-                        <div key={b.id} className={`text-[0.55rem] md:text-[0.65rem] leading-tight truncate px-1 py-0.5 rounded ${b.is_party ? "bg-bright-lavender/30 text-ink" : SESSION_CHIP_CLASSES[sessionTypeFromNotes(b.notes)]}`}>
+                        <div key={b.id} className={`text-[0.55rem] md:text-[0.65rem] leading-tight truncate px-1 py-0.5 rounded ${b.is_party ? "bg-bright-lavender/30 text-ink" : ""}`} style={b.is_party ? undefined : sessionChipStyle(sessionTypeFromNotes(b.notes), sessionColors)}>
                           {b.time_slot} {b.name}
                         </div>
                       ))}
@@ -811,7 +844,7 @@ export default function BookingsAdminPage() {
             <div className="flex flex-wrap gap-4 mt-4 pt-3 border-t border-ink/[0.06]">
               {SESSION_TYPES.map((t) => (
                 <div key={t} className="flex items-center gap-1.5 text-[0.7rem] text-ink-soft">
-                  <span className={`w-3 h-3 rounded ${SESSION_CHIP_CLASSES[t].split(" ")[0]} inline-block`} /> {SESSION_LABELS[t]}
+                  <span className="w-3 h-3 rounded inline-block" style={sessionChipStyle(t, sessionColors)} /> {SESSION_LABELS[t]}
                 </div>
               ))}
               <div className="flex items-center gap-1.5 text-[0.7rem] text-ink-soft">
@@ -915,7 +948,7 @@ export default function BookingsAdminPage() {
                     )}
                     <div className="grid sm:grid-cols-2 gap-3">
                       {selectedDateBookings.map((b) => (
-                        <BookingCard key={b.id} b={b} onEdit={() => startEdit(b)} onCancel={() => cancelBooking(b.id, b.name, b.payment_status, b.stripe_session_id)} cancelling={cancellingId === b.id} />
+                        <BookingCard key={b.id} b={b} colors={sessionColors} onEdit={() => startEdit(b)} onCancel={() => cancelBooking(b.id, b.name, b.payment_status, b.stripe_session_id)} cancelling={cancellingId === b.id} />
                       ))}
                     </div>
                   </>
@@ -930,7 +963,7 @@ export default function BookingsAdminPage() {
                 ) : (
                   <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-3">
                     {filteredBookings.map((b) => (
-                      <BookingCard key={b.id} b={b} onEdit={() => startEdit(b)} onCancel={() => cancelBooking(b.id, b.name, b.payment_status, b.stripe_session_id)} cancelling={cancellingId === b.id} />
+                      <BookingCard key={b.id} b={b} colors={sessionColors} onEdit={() => startEdit(b)} onCancel={() => cancelBooking(b.id, b.name, b.payment_status, b.stripe_session_id)} cancelling={cancellingId === b.id} />
                     ))}
                   </div>
                 )}
@@ -989,7 +1022,7 @@ export default function BookingsAdminPage() {
                         <div className="text-[0.9rem] font-medium text-ink">
                           {b.name}
                           {b.is_party && <span className="ml-1.5 text-[0.6rem] bg-bright-lavender/20 px-1.5 py-0.5 rounded-full align-middle">Party</span>}
-                          <SessionBadge notes={b.notes} isParty={b.is_party} className="ml-1.5 align-middle" />
+                          <SessionBadge notes={b.notes} isParty={b.is_party} colors={sessionColors} className="ml-1.5 align-middle" />
                           <AdSourceBadge notes={b.notes} className="ml-1.5 align-middle" />
                         </div>
                         <div className="text-[0.8rem] text-ink-soft">{b.email}</div>
@@ -1247,7 +1280,7 @@ export default function BookingsAdminPage() {
                 {customerResults.map((b) => (
                   <div key={b.id} className={`flex items-center justify-between rounded-lg px-4 py-3 ${b.is_party ? "bg-bright-lavender/10" : "bg-ink/[0.03]"}`}>
                     <div>
-                      <div className="text-[0.9rem] font-medium">{b.name} {b.is_party && <span className="text-[0.65rem] bg-bright-lavender/20 px-1.5 py-0.5 rounded-full ml-1">Party</span>}<SessionBadge notes={b.notes} isParty={b.is_party} className="ml-1" /></div>
+                      <div className="text-[0.9rem] font-medium">{b.name} {b.is_party && <span className="text-[0.65rem] bg-bright-lavender/20 px-1.5 py-0.5 rounded-full ml-1">Party</span>}<SessionBadge notes={b.notes} isParty={b.is_party} colors={sessionColors} className="ml-1" /></div>
                       <div className="text-[0.8rem] text-ink-soft">{new Date(b.date).toLocaleDateString("en-GB")} at {b.time_slot} · {b.people} people · £{Number(b.total_price).toFixed(2)}</div>
                       <div className="text-[0.75rem] text-ink-soft">{b.email} {b.phone && `· ${b.phone}`}</div>
                     </div>
@@ -1268,21 +1301,66 @@ export default function BookingsAdminPage() {
           </div>
         </div>
       )}
+
+      {showColorEditor && (
+        <div className="fixed inset-0 bg-black/40 flex items-center justify-center z-50 p-4" onClick={() => setShowColorEditor(false)}>
+          <div className="bg-white rounded-2xl p-6 md:p-8 max-w-sm w-full" onClick={(e) => e.stopPropagation()}>
+            <h2 className="font-display text-lg mb-1">Session Colours</h2>
+            <p className="text-[0.85rem] text-ink-soft mb-5">
+              Pick a colour for each session type — used on the calendar, booking cards and lists.
+            </p>
+            <div className="space-y-4">
+              {SESSION_TYPES.map((t) => (
+                <div key={t} className="flex items-center gap-3">
+                  <input
+                    type="color"
+                    value={colorDraft[t]}
+                    onChange={(e) => setColorDraft({ ...colorDraft, [t]: e.target.value })}
+                    className="w-11 h-11 rounded-lg border border-ink/10 cursor-pointer p-1 bg-white flex-shrink-0"
+                  />
+                  <div className="flex-1 min-w-0">
+                    <div className="text-[0.9rem] font-medium text-ink">{SESSION_LABELS[t]}</div>
+                    <div className="text-[0.75rem] text-ink-soft uppercase">{colorDraft[t]}</div>
+                  </div>
+                  <span className="text-[0.6rem] px-2 py-1 rounded-full font-medium flex-shrink-0" style={sessionBadgeStyle(t, colorDraft)}>
+                    {SESSION_LABELS[t]}
+                  </span>
+                </div>
+              ))}
+            </div>
+            <div className="flex gap-2 mt-6">
+              <button onClick={saveSessionColors} disabled={savingColors} className="flex-1 px-5 py-2.5 rounded-full bg-sky-blue-light text-ink text-[0.9rem] font-medium disabled:opacity-60">
+                {savingColors ? "Saving..." : "Save colours"}
+              </button>
+              <button onClick={() => setColorDraft({ ...SESSION_COLOR_DEFAULTS })} className="px-4 py-2.5 rounded-full bg-ink/5 text-ink text-[0.85rem] font-medium hover:bg-ink/10">
+                Reset
+              </button>
+              <button onClick={() => setShowColorEditor(false)} className="px-4 py-2.5 rounded-full bg-ink/5 text-ink text-[0.85rem] font-medium hover:bg-ink/10">
+                Cancel
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
 
-function BookingCard({ b, onEdit, onCancel, cancelling }: { b: Booking; onEdit: () => void; onCancel: () => void; cancelling: boolean }) {
+function BookingCard({ b, onEdit, onCancel, cancelling, colors }: { b: Booking; onEdit: () => void; onCancel: () => void; cancelling: boolean; colors: SessionColors }) {
   const bookedDate = new Date(b.created_at).toLocaleString("en-GB", { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" });
   const sessionDate = new Date(b.date + "T00:00:00").toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short", year: "numeric" });
+  const st = b.is_party ? null : sessionTypeFromNotes(b.notes);
   return (
-    <div className={`border rounded-xl p-4 hover:border-ink/15 transition-colors ${b.is_party ? "border-bright-lavender/30 bg-bright-lavender/[0.03]" : `border-ink/[0.08] border-l-4 ${SESSION_ACCENT_CLASSES[sessionTypeFromNotes(b.notes)]}`}`}>
+    <div
+      className={`border rounded-xl p-4 hover:border-ink/15 transition-colors ${b.is_party ? "border-bright-lavender/30 bg-bright-lavender/[0.03]" : "border-ink/[0.08] border-l-4"}`}
+      style={st ? { borderLeftColor: colors[st] } : undefined}
+    >
       <div className="flex justify-between items-start mb-3">
         <div>
           <div className="flex items-center gap-2">
             <span className="font-display text-[1rem]">{b.time_slot}</span>
             {b.is_party && <span className="text-[0.65rem] bg-bright-lavender/20 px-1.5 py-0.5 rounded-full">Party</span>}
-            <SessionBadge notes={b.notes} isParty={b.is_party} className="ml-1" />
+            <SessionBadge notes={b.notes} isParty={b.is_party} colors={colors} className="ml-1" />
           </div>
           <div className="text-[0.8rem] text-ink-soft mt-0.5">{sessionDate}</div>
         </div>
@@ -1301,7 +1379,7 @@ function BookingCard({ b, onEdit, onCancel, cancelling }: { b: Booking; onEdit: 
         <div className="text-[0.9rem] font-medium">
           {b.name} <span className="text-[0.75rem] text-ink-soft font-normal">· {b.people} {b.people === 1 ? "person" : "people"}</span>
           <AdSourceBadge notes={b.notes} className="ml-1.5 align-middle" />
-          <SessionBadge notes={b.notes} isParty={b.is_party} className="ml-1.5 align-middle" />
+          <SessionBadge notes={b.notes} isParty={b.is_party} colors={colors} className="ml-1.5 align-middle" />
         </div>
         <div className="text-[0.8rem] text-ink-soft">{b.email}</div>
         {b.phone && <div className="text-[0.8rem] text-ink-soft">{b.phone}</div>}
