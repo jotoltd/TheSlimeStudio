@@ -5,7 +5,7 @@ import Link from "next/link";
 import { type Product, type Enquiry, type Booking } from "@/lib/supabase";
 import { classifyBookingSource } from "@/lib/ad-tracking";
 import { localISODate } from "@/lib/time-slots";
-import { sessionTypeFromNotes, SESSION_BADGE_CLASSES, SESSION_LABELS } from "@/lib/session-types";
+import { sessionTypeFromNotes, SESSION_BADGE_CLASSES, SESSION_CHIP_CLASSES, SESSION_LABELS } from "@/lib/session-types";
 
 export default function DashboardPage() {
   const [products, setProducts] = useState<Product[]>([]);
@@ -308,7 +308,7 @@ export default function DashboardPage() {
               {todayBookings.map((b) => (
                 <li key={b.id} className="flex items-center justify-between border-b border-ink/[0.06] pb-3 last:border-0 last:pb-0">
                   <div className="flex items-center gap-3">
-                    <div className="w-12 h-12 rounded-xl bg-sky-blue-light/20 grid place-items-center font-display text-[0.9rem]">
+                    <div className={`w-12 h-12 rounded-xl grid place-items-center font-display text-[0.9rem] ${b.is_party ? "bg-bright-lavender/20" : SESSION_CHIP_CLASSES[sessionTypeFromNotes(b.notes)]}`}>
                       {b.time_slot}
                     </div>
                     <div>

@@ -6,7 +6,7 @@ import PageHeader from "@/components/PageHeader";
 import PaymentMethodBadge from "@/components/PaymentMethodBadge";
 import Pagination from "@/components/Pagination";
 import { useToast } from "@/components/Toast";
-import { sessionTypeFromNotes, stripSessionTag, SESSION_TYPES, SESSION_LABELS, SESSION_BADGE_CLASSES, SESSION_CHIP_CLASSES, SESSION_ACCENT_CLASSES, type SessionType } from "@/lib/session-types";
+import { sessionTypeFromNotes, stripSessionTag, SESSION_TYPES, SESSION_LABELS, SESSION_BADGE_CLASSES, SESSION_CHIP_CLASSES, SESSION_ACCENT_CLASSES, SESSION_ROW_CLASSES, type SessionType } from "@/lib/session-types";
 import TableSkeleton from "@/components/TableSkeleton";
 
 const PAGE_SIZE = 50;
@@ -695,8 +695,10 @@ export default function BookingsAdminPage() {
             <span className="text-[0.85rem] text-ink-soft">{todaysPeople} people total</span>
           </div>
           <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-2">
-            {todaysBookings.map((b) => (
-              <div key={b.id} className={`flex items-center justify-between rounded-lg px-3 py-2 text-[0.85rem] ${b.is_party ? "bg-bright-lavender/10 border border-bright-lavender/20" : "bg-ink/[0.03]"}`}>
+            {todaysBookings.map((b) => {
+              const st = sessionTypeFromNotes(b.notes);
+              return (
+              <div key={b.id} className={`flex items-center justify-between rounded-lg px-3 py-2 text-[0.85rem] ${b.is_party ? "bg-bright-lavender/10 border border-bright-lavender/20" : `${SESSION_ROW_CLASSES[st]} border-l-4 ${SESSION_ACCENT_CLASSES[st]}`}`}>
                 <div>
                   <span className="font-display">{b.time_slot}</span>
                   <span className="ml-2 font-medium">{b.name}</span>
@@ -715,7 +717,8 @@ export default function BookingsAdminPage() {
                   )}
                 </div>
               </div>
-            ))}
+              );
+            })}
           </div>
         </div>
       )}

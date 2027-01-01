@@ -101,3 +101,9 @@ export const SESSION_ACCENT_CLASSES: Record<SessionType, string> = {
   squishy: "border-l-sky-400",
   combo: "border-l-orange-400",
 };
+
+export const SESSION_ROW_CLASSES: Record<SessionType, string> = {
+  slime: "bg-emerald-50",
+  squishy: "bg-sky-50",
+  combo: "bg-orange-50",
+};
